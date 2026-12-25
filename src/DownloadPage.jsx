@@ -1,3 +1,4 @@
+import BasedOn from './BasedOn.jsx'
 import cow from './assets/about-cow.png'
 import figure from './assets/about-1.png'
 
@@ -15,6 +16,7 @@ export default function DownloadPage() {
       <img className="figure" src={figure} alt="" />
       <section className="about-text download-text">
         <h1>ரவி பாலூர் எழுத்துரு</h1>
+        <BasedOn />
         <a className="download" href={FONT} download="RaviBalur-Regular.ttf">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M12 3v12M7 10.5l5 5 5-5M4 17v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" />

@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import frame from './assets/frame.png'
+import BasedOn from './BasedOn.jsx'
 import LetterBoard from './LetterBoard.jsx'
 import { useKeyboard } from './useKeyboard.js'
 import { drawLetters } from './letterImage.js'
@@ -217,9 +218,7 @@ export default function TypingPage() {
     <section className="typing">
       <header className="typing-head">
         <h1 className="typing-title">ரவி பாலூர் எழுத்துரு</h1>
-        <p className="typing-intro">
-          நீங்கள் தட்டச்சு செய்யும் தமிழ், தஞ்சைப் பெரிய கோவில் கல்வெட்டுகளில் உள்ள சோழர் கால எழுத்துகளாக மாறும்
-        </p>
+        <BasedOn />
         {fontLink}
       </header>
       <div className="typing-area" ref={area} onClick={() => field.current.focus()}>
@@ -283,7 +282,7 @@ export default function TypingPage() {
       </div>
       <div className="typing-frame">
         <img src={frame} alt="" />
-        <p className="typing-note">{text.trim() || 'ஆங்கில எழுத்தில் தட்டச்சு செய்தாலும் தமிழாக மாறும்'}</p>
+        <p className="typing-note">{text.trim() || 'உங்கள் சொற்கள், சோழர் எழுத்தில்'}</p>
       </div>
       {/* Pressing an option must not close the phone keyboard */}
       <div
