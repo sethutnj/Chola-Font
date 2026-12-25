@@ -309,24 +309,7 @@ svg {
 }
 
 
-/* Link to the font download, under the description */
-.typing-download {
-  display: inline-flex;
-  margin-top: clamp(6px, 2dvh, 24px);
-  align-items: center;
-  gap: 0.5em;
-  min-height: 44px;
-  color: var(--brown);
-  font-size: clamp(14px, 1.45vw, 30px);
-  line-height: 1.4;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.3em;
-}
 
-.typing-download svg {
-  flex: none;
-  width: 1.3em;
-}
 
 .typing-area {
   display: flex;
@@ -445,9 +428,6 @@ svg {
   }
 
 
-  .typing-download {
-    font-size: clamp(15px, 4.3vw, 24px);
-  }
 }
 
 /* Tablets held upright: start the typing page below the larger logo */
@@ -1254,10 +1234,6 @@ svg {
   }
 
 
-  .typing-download {
-    margin-top: 2px;
-    font-size: clamp(14px, 4.1vw, 18px);
-  }
 
   .typing-area {
     width: 100%;
@@ -1697,54 +1673,27 @@ svg {
   display: none;
 }
 
-/* Clear all: on the board on computers, by the typing line elsewhere */
+/* Clear all: on the letter board, and where the board is closed also after the letter sizes */
 .typing-area {
   position: relative;
 }
 
-.clear {
+.typing-tools > .clear {
   display: none;
 }
 
 @media (max-width: 999px), (max-height: 600px), (orientation: portrait) {
-  .board-actions .board-clear {
-    display: none;
-  }
-
-  .clear {
-    position: absolute;
-    z-index: 1;
-    right: 0;
-    bottom: 100%;
+  .typing-tools > .clear {
     display: inline-flex;
-    align-items: center;
-    gap: 0.3em;
-    min-height: 44px;
-    padding: 0;
-    border: 0;
-    background: none;
-    color: var(--brown);
-    font: inherit;
-    font-size: clamp(13px, 3.9vw, 18px);
+  }
+
+  .typing-tools > .clear svg {
+    width: 1.05em;
+  }
+
+  .board-actions button {
+    flex: 1 1 auto;
     white-space: nowrap;
-    cursor: pointer;
-  }
-
-  .clear svg {
-    width: 1.15em;
-  }
-
-  :root:is([data-keyboard], [data-board]) .clear {
-    top: 0;
-    bottom: auto;
-  }
-}
-
-@media (max-height: 600px) and (orientation: landscape) {
-  .clear {
-    top: 26px;
-    bottom: auto;
-    font-size: 14px;
   }
 }
 
@@ -1771,15 +1720,7 @@ svg {
   }
 
 
-  .typing-head .typing-download {
-    display: none;
-  }
 
-  .board .typing-download {
-    display: inline-flex;
-    margin: 0 0 3.2dvh;
-    font-size: clamp(14px, 1.25vw, 26px);
-  }
 
   /* The picture gives only its top line here; the two bhutha ganas are drawn
      apart from it, smaller and lighter */
@@ -1832,13 +1773,6 @@ svg {
     padding: 0 4px;
     font-size: clamp(13px, 1.1vw, 20px);
     white-space: nowrap;
-  }
-}
-
-/* The font download link shows once: on the board only on computers */
-@media (max-width: 999px), (max-height: 600px), (orientation: portrait) {
-  .board .typing-download {
-    display: none;
   }
 }
 
@@ -1936,7 +1870,15 @@ svg {
 
 :root[data-lamp] .tree {
   mix-blend-mode: normal;
-  filter: brightness(0.75);
+}
+
+:root[data-lamp] .tree img:not(.lines),
+:root:not([data-lamp]) .tree .lines {
+  display: none;
+}
+
+:root[data-lamp] .tree .lines {
+  filter: var(--gold);
 }
 
 @media (max-width: 559px) {
@@ -2059,5 +2001,199 @@ svg {
     margin-left: 15vw;
     font-size: 12px;
     line-height: 1.35;
+  }
+}
+
+/* Upright phones: room around every element. --air grows with the height of the
+   phone, so taller phones open up more and short ones still fit on one screen. */
+@media (max-width: 559px) {
+  :root {
+    --air: clamp(6px, calc(5dvh - 21px), 22px);
+    --menu-top: calc(var(--edge-y) + var(--logo) * 0.5 + 2px + var(--air) * 0.5 + env(safe-area-inset-top));
+    --page-top: calc(var(--menu-top) + 48px + var(--air));
+  }
+
+  .typing-title::after {
+    margin: 5px 0 0;
+  }
+
+  .typing-head .based-on {
+    margin-top: calc(4px + var(--air) * 0.4);
+    line-height: 1.65;
+  }
+
+
+  .typing-area {
+    max-height: 30dvh;
+    margin-top: var(--air);
+  }
+
+  .words {
+    gap: calc(6px + var(--air) * 0.35);
+    margin-bottom: var(--air);
+  }
+
+  .words button {
+    min-height: calc(42px + var(--air) * 0.6);
+  }
+
+  .typing-tools {
+    gap: calc(5px + var(--air) * 0.5) 12px;
+    margin-top: calc(4px + var(--air));
+  }
+
+  .typing-tools .sizes {
+    gap: 12px;
+  }
+
+  :root:is([data-keyboard], [data-board]) .typing-area {
+    max-height: none;
+    margin-top: 0;
+  }
+
+  /* The other pages */
+  .contact-text > *,
+  .download-text > * {
+    margin-bottom: calc(0.25em + var(--air) * 0.5);
+  }
+
+  .contact-links a {
+    min-height: clamp(44px, calc(11dvh - 25px), 68px);
+  }
+
+  .install dl {
+    gap: calc(5px + var(--air) * 0.4);
+  }
+
+  .install dl > div {
+    padding-block: calc(3px + var(--air) * 0.3);
+  }
+}
+
+/* Two words to try are enough where the height is short */
+@media (max-width: 559px) and (max-height: 730px) {
+  .words button:nth-child(n + 3) {
+    display: none;
+  }
+}
+
+@media (max-width: 559px) {
+  .about-text h1 {
+    margin-bottom: calc(2px + var(--air) * 0.6);
+  }
+
+  /* The steps may come closer to the small drawings at the foot */
+  .download-text {
+    bottom: calc(var(--art) * 0.5);
+  }
+
+  .download-text .based-on {
+    margin-bottom: calc(2px + var(--air) * 0.8);
+  }
+
+  .download-text .install {
+    margin-top: calc(var(--air) * 0.5);
+  }
+}
+
+/* Short phones: smaller drawings under the steps, so they never touch the text */
+@media (max-width: 559px) and (max-height: 700px) {
+  .about:has(.download-text) {
+    --art: min(31vw, 15.5dvh);
+  }
+
+  .download-text {
+    bottom: 11dvh;
+  }
+}
+
+/* Right after the title: an icon that leads to the font download */
+.typing-title {
+  position: relative;
+}
+
+.typing-title h1 {
+  margin: 0;
+  font: inherit;
+}
+
+.typing-download {
+  position: absolute;
+  /* The middle of the title's line */
+  top: 0.72em;
+  left: calc(100% + 0.1em);
+  display: grid;
+  place-items: center;
+  width: max(44px, 1.3em);
+  height: max(44px, 1.3em);
+  color: var(--brown);
+  transform: translateY(-50%);
+}
+
+.typing-download svg {
+  width: 0.92em;
+}
+
+.typing-download:hover {
+  color: var(--ink);
+}
+
+/* Letter sizes, clear all and the dots choice share one row on phones */
+@media (max-width: 559px) {
+  .typing-tools {
+    column-gap: 8px;
+  }
+
+  .typing-tools .sizes {
+    gap: 8px;
+  }
+
+  .typing-tools .sizes button {
+    min-width: 46px;
+  }
+
+  .typing-tools > .clear {
+    gap: 0.25em;
+    min-height: 44px;
+    padding: 0 9px;
+  }
+
+  .typing-tools > label {
+    margin-left: auto;
+  }
+}
+
+@media (max-width: 350px) {
+  .typing-tools > .clear span {
+    display: none;
+  }
+
+  .typing-tools .sizes {
+    gap: 6px;
+  }
+
+  .typing-tools .sizes button {
+    min-width: 42px;
+  }
+
+  .typing-tools > .clear {
+    min-width: 42px;
+  }
+
+  .typing-tools > label {
+    gap: 0.35em;
+    font-size: 14.5px;
+  }
+
+  .board-actions button {
+    font-size: 13px;
+  }
+}
+
+/* Upright tablets: all options on one row */
+@media (min-width: 560px) and (max-width: 820px) and (orientation: portrait) {
+  .typing-tools {
+    column-gap: 14px;
+    font-size: clamp(14px, 2.3vw, 19px);
   }
 }

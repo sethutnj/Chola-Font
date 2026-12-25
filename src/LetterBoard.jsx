@@ -11,7 +11,7 @@ const LAST_LETTER = /([\u0b95-\u0bb9])[\u0bbe-\u0bcd]{0,2}$/
  * `before` is the text up to the caret. `onType(letters, remove)` puts letters
  * there after taking away `remove` characters; `onClear` empties the line.
  */
-export default function LetterBoard({ before, empty, onType, onClear, onClose, children }) {
+export default function LetterBoard({ before, empty, onType, onClear, onClose }) {
   const last = before.endsWith('ஸ்ரீ') ? null : before.match(LAST_LETTER)
   const base = last ? last[1] : 'க'
 
@@ -25,7 +25,6 @@ export default function LetterBoard({ before, empty, onType, onClear, onClose, c
   return (
     // Pressing a letter must not take the caret out of the typing line
     <section className="board" aria-label="எழுத்துப் பலகை" onMouseDown={(e) => e.preventDefault()}>
-      {children}
       <h2>உயிர்</h2>
       <div className="keys">{VOWELS.map((v) => key(v, () => onType(v, 0)))}</div>
       <h2>உயிர்மெய்</h2>
@@ -36,8 +35,8 @@ export default function LetterBoard({ before, empty, onType, onClear, onClose, c
       </div>
       <div className="board-actions">
         <button type="button" onClick={() => onType(' ', 0)}>இடைவெளி</button>
-        <button type="button" disabled={!before} onClick={() => onType('', 1)}>அழி</button>
-        <button type="button" className="board-clear" disabled={empty} onClick={onClear}>எல்லாம் அழி</button>
+        <button type="button" disabled={!before} onClick={() => onType('', 1)}>நீக்கு</button>
+        <button type="button" className="board-clear" disabled={empty} onClick={onClear}>எல்லாம் நீக்கு</button>
         <button type="button" className="board-close" onClick={onClose}>முடிந்தது</button>
       </div>
     </section>

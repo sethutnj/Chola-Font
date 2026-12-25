@@ -15,6 +15,9 @@ const WORDS = ['வணக்கம்', 'தஞ்சாவூர்', 'பெ�
 // Letter sizes to step through; 1 is the normal size
 const SIZES = [0.5, 0.65, 0.8, 1, 1.25, 1.5, 1.8, 2.2]
 
+// More than this would make the page slow, for example when a whole book is pasted
+const MOST = 2000
+
 const pen = document.createElement('canvas').getContext('2d')
 
 // How far to lower the field so its letters rest just above the line
@@ -43,6 +46,8 @@ export default function TypingPage() {
   const [shown, setShown] = useState(1)
   const [noDots, setNoDots] = useState(false)
   const [status, setStatus] = useState('idle')
+  // A short message in place of the note, when a pasted text is too long
+  const [notice, setNotice] = useState('')
   // Where the next letter from the board goes
   const [position, setPosition] = useState(0)
   // On phones and tablets the board opens from a button
@@ -73,9 +78,12 @@ export default function TypingPage() {
   }
 
   function show(next, position) {
-    caret.current = position
-    setPosition(position)
-    setText(next)
+    const kept = next.slice(0, MOST)
+    const place = Math.min(position, kept.length)
+    if (kept !== next) setNotice(`முதல் ${MOST} எழுத்துகள் மட்டும்`)
+    caret.current = place
+    setPosition(place)
+    setText(kept)
   }
 
   function handleChange(event) {
@@ -154,6 +162,12 @@ export default function TypingPage() {
     caret.current = null
   }, [text])
 
+  useEffect(() => {
+    if (!notice) return
+    const timer = setTimeout(() => setNotice(''), 3000)
+    return () => clearTimeout(timer)
+  }, [notice])
+
   // The styles make room for the open board
   useLayoutEffect(() => {
     const root = document.documentElement
@@ -204,40 +218,25 @@ export default function TypingPage() {
     if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) field.current.focus()
   }, [])
 
-  // Under the description; on computers, on top of the letter board instead
-  const fontLink = (
-    <a className="typing-download" href="#/download">
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M12 3v12M7 10.5l5 5 5-5M4 17v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" />
-      </svg>
-      எழுத்துருவைப் பதிவிறக்க
-    </a>
-  )
-
   return (
     <section className="typing">
       <header className="typing-head">
-        <h1 className="typing-title">ரவி பாலூர் எழுத்துரு</h1>
-        <BasedOn />
-        {fontLink}
-      </header>
-      <div className="typing-area" ref={area} onClick={() => field.current.focus()}>
-        {text && (
-          <button
-            type="button"
-            className="clear"
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={(e) => {
-              e.stopPropagation()
-              clearAll()
-            }}
+        <div className="typing-title">
+          <h1>ரவி பாலூர் எழுத்துரு</h1>
+          <a
+            className="typing-download"
+            href="#/download"
+            aria-label="எழுத்துருவைப் பதிவிறக்க"
+            title="எழுத்துருவைப் பதிவிறக்க"
           >
             <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M6 6l12 12M18 6 6 18" />
+              <path d="M12 3v12M7 10.5l5 5 5-5M4 17v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" />
             </svg>
-            எல்லாம் அழி
-          </button>
-        )}
+          </a>
+        </div>
+        <BasedOn />
+      </header>
+      <div className="typing-area" ref={area} onClick={() => field.current.focus()}>
         {!text && (
           <div className="words" role="group" aria-label="முயன்று பார்க்க" onMouseDown={(e) => e.preventDefault()}>
             {WORDS.map((w) => (
@@ -282,7 +281,7 @@ export default function TypingPage() {
       </div>
       <div className="typing-frame">
         <img src={frame} alt="" />
-        <p className="typing-note">{text.trim() || 'உங்கள் சொற்கள், சோழர் எழுத்தில்'}</p>
+        <p className="typing-note" role={notice ? 'status' : undefined}>{notice || text.trim() || 'உங்கள் சொற்கள், சோழர் எழுத்தில்'}</p>
       </div>
       {/* Pressing an option must not close the phone keyboard */}
       <div
@@ -299,6 +298,12 @@ export default function TypingPage() {
             அ+
           </button>
         </div>
+        <button type="button" className="clear" aria-label="எல்லாம் நீக்கு" disabled={!text} onClick={clearAll}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M6 6l12 12M18 6 6 18" />
+          </svg>
+          <span>நீக்கு</span>
+        </button>
         <label>
           <input type="checkbox" checked={noDots} onChange={(e) => setNoDots(e.target.checked)} />
           புள்ளி இல்லாமல்
@@ -321,9 +326,7 @@ export default function TypingPage() {
         onType={typeFromBoard}
         onClear={clearAll}
         onClose={() => setBoard(false)}
-      >
-        {fontLink}
-      </LetterBoard>
+      />
     </section>
   )
 }

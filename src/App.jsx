@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import logo from './assets/logo.png'
 import logoTimes from './assets/logo-time.png'
 import tree from './assets/banana-tree.png'
+import treeLines from './assets/banana-lines.svg?url'
 import tasc from './assets/tasc-logo.png'
 import figure from './assets/about-1.png'
 import AboutPage from './AboutPage.jsx'
@@ -90,6 +91,9 @@ function Home() {
       <div className="tree">
         <img className="leaf" src={tree} alt="" />
         <img className="bunch" src={tree} alt="" />
+        {/* With the lamp lit: the same tree as a gold line drawing, like the other pictures */}
+        <img className="leaf lines" src={treeLines} alt="" />
+        <img className="bunch lines" src={treeLines} alt="" />
       </div>
       <CowElephant />
       <img className="figure" src={figure} alt="" />
