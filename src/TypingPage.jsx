@@ -1,0 +1,330 @@
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import frame from './assets/frame.png'
+import LetterBoard from './LetterBoard.jsx'
+import { useKeyboard } from './useKeyboard.js'
+import { drawLetters } from './letterImage.js'
+import { allToTamil, toTamil } from './tamil.js'
+
+const LATIN = /[A-Za-z]/
+const PULLI = /\u0bcd/g
+
+// Words to try with one tap
+const WORDS = ['வணக்கம்', 'தஞ்சாவூர்', 'பெரிய கோவில்', 'ராஜராஜ சோழன்']
+
+// Letter sizes to step through; 1 is the normal size
+const SIZES = [0.5, 0.65, 0.8, 1, 1.25, 1.5, 1.8, 2.2]
+
+const pen = document.createElement('canvas').getContext('2d')
+
+// How far to lower the field so its letters rest just above the line
+function gapBelow(el, size) {
+  if (!el.value.trim()) return size * 0.4
+  pen.font = `${size}px 'Chola Kalvettu', 'Kavivanar', cursive`
+  const ink = pen.measureText(el.value)
+  const ascent = ink.fontBoundingBoxAscent
+  const descent = ink.fontBoundingBoxDescent
+  const lineHeight = size * 1.5
+  const padding = size * 0.1
+  const below = padding + (lineHeight - ascent - descent) / 2 + descent
+  return Math.max(0, below - ink.actualBoundingBoxDescent - size * 0.14)
+}
+
+export default function TypingPage() {
+  const area = useRef(null)
+  const field = useRef(null)
+  const caret = useRef(null)
+  useKeyboard(field)
+  // The word being typed in English letters: where it starts and its raw keys
+  const word = useRef(null)
+  const [text, setText] = useState('')
+  const [scale, setScale] = useState(1)
+  // The size really shown, which is smaller than asked when the text is long
+  const [shown, setShown] = useState(1)
+  const [noDots, setNoDots] = useState(false)
+  const [status, setStatus] = useState('idle')
+  // Where the next letter from the board goes
+  const [position, setPosition] = useState(0)
+  // On phones and tablets the board opens from a button
+  const [board, setBoard] = useState(false)
+
+  const smaller = SIZES.findLast((s) => s < shown * 0.99)
+  const larger = shown < scale * 0.99 ? undefined : SIZES.find((s) => s > scale)
+
+  async function downloadImage() {
+    setStatus('busy')
+    try {
+      await document.fonts.load("40px 'Chola Kalvettu'", 'அ')
+      const letterSize = parseFloat(field.current.style.fontSize) / area.current.clientWidth
+      const canvas = drawLetters(noDots ? text.replace(PULLI, '') : text, letterSize)
+      const blob = await new Promise((done) => canvas.toBlob(done, 'image/png'))
+      if (!blob) throw new Error('no image')
+      const link = document.createElement('a')
+      link.href = URL.createObjectURL(blob)
+      link.download = 'madhil-kalvettu.png'
+      document.body.append(link)
+      link.click()
+      link.remove()
+      setTimeout(() => URL.revokeObjectURL(link.href), 20000)
+      setStatus('idle')
+    } catch {
+      setStatus('failed')
+    }
+  }
+
+  function show(next, position) {
+    caret.current = position
+    setPosition(position)
+    setText(next)
+  }
+
+  function handleChange(event) {
+    const next = event.target.value
+    const end = event.target.selectionStart
+
+    // Phone keyboards and Tamil keyboards build a word themselves; wait for them
+    if (event.nativeEvent.isComposing) {
+      word.current = null
+      setText(next)
+      return
+    }
+
+    const active = word.current
+    const shown = active ? toTamil(active.keys) : ''
+    const wordEnd = active ? active.start + shown.length : -1
+    const grown = next.length - text.length
+    word.current = null
+
+    // One more English letter: redo the whole word by sound
+    if (grown === 1 && LATIN.test(next[end - 1])) {
+      const joins = active && end - 1 === wordEnd
+      const start = joins ? active.start : end - 1
+      const keys = (joins ? active.keys : '') + next[end - 1]
+      const tamil = toTamil(keys)
+      word.current = { start, keys }
+      show(next.slice(0, start) + tamil + next.slice(end), start + tamil.length)
+      return
+    }
+
+    // Backspace inside that word takes back one typed letter
+    if (active && event.nativeEvent.inputType === 'deleteContentBackward' && grown < 0 && end === wordEnd + grown) {
+      const keys = active.keys.slice(0, -1)
+      const tamil = toTamil(keys)
+      if (keys) word.current = { start: active.start, keys }
+      show(text.slice(0, active.start) + tamil + text.slice(wordEnd), active.start + tamil.length)
+      return
+    }
+
+    // Everything else, such as pasted text
+    show(allToTamil(next), allToTamil(next.slice(0, end)).length)
+  }
+
+  function typeFromBoard(letters, remove) {
+    word.current = null
+    // Selected letters are replaced, as with a real keyboard
+    const el = field.current
+    const typing = document.activeElement === el
+    const from = typing ? el.selectionStart : position
+    const to = typing ? el.selectionEnd : position
+    const start = to > from ? from : Math.max(0, from - remove)
+    show(text.slice(0, start) + letters + text.slice(to), start + letters.length)
+  }
+
+  function clearAll() {
+    word.current = null
+    show('', 0)
+  }
+
+  function openBoard() {
+    field.current.blur()
+    setBoard(true)
+  }
+
+  function finishWord(event) {
+    const { value, selectionStart } = event.target
+    word.current = null
+    if (LATIN.test(value)) show(allToTamil(value), allToTamil(value.slice(0, selectionStart)).length)
+  }
+
+  useLayoutEffect(() => {
+    if (caret.current === null) return
+    if (document.activeElement === field.current) {
+      field.current.setSelectionRange(caret.current, caret.current)
+    }
+    caret.current = null
+  }, [text])
+
+  // The styles make room for the open board
+  useLayoutEffect(() => {
+    const root = document.documentElement
+    if (board) root.dataset.board = ''
+    window.dispatchEvent(new Event('madhil:room'))
+    return () => {
+      delete root.dataset.board
+    }
+  }, [board])
+
+  // Shrink the letters so the whole text always fits without page scroll
+  useLayoutEffect(() => {
+    const fit = () => {
+      const el = field.current
+      const room = area.current.clientHeight
+      const largest = Math.min(area.current.clientWidth * 0.118, room * 0.36)
+      const normal = Math.max(largest, 30)
+      let size = Math.max(16, normal * scale)
+      const least = Math.min(size, 20)
+      for (;;) {
+        el.style.fontSize = `${size}px`
+        el.style.height = '0px'
+        if (el.scrollHeight <= room || size <= least) break
+        size = Math.max(least, size * 0.94)
+      }
+      el.style.height = `${Math.min(el.scrollHeight, room)}px`
+      el.style.overflowY = el.scrollHeight > room + 1 ? 'auto' : 'hidden'
+      el.style.transform = `translateY(${gapBelow(el, size)}px)`
+      // End the blinking caret just above the line; the letters stop higher still
+      area.current.style.clipPath = `inset(-100vh -100vw ${size * 0.07}px)`
+      setShown(size / normal)
+    }
+    fit()
+    let live = true
+    document.fonts.ready.then(() => live && fit())
+    window.addEventListener('resize', fit)
+    window.addEventListener('madhil:room', fit)
+    return () => {
+      live = false
+      window.removeEventListener('resize', fit)
+      window.removeEventListener('madhil:room', fit)
+    }
+  }, [text, scale, board])
+
+  useEffect(() => {
+    document.fonts.load("40px 'Chola Kalvettu'", 'அ').then(() => window.dispatchEvent(new Event('resize')))
+    // On a phone this would open the keyboard before the page is even seen
+    if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) field.current.focus()
+  }, [])
+
+  // Under the description; on computers, on top of the letter board instead
+  const fontLink = (
+    <a className="typing-download" href="#/download">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 3v12M7 10.5l5 5 5-5M4 17v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" />
+      </svg>
+      எழுத்துருவைப் பதிவிறக்க
+    </a>
+  )
+
+  return (
+    <section className="typing">
+      <header className="typing-head">
+        <h1 className="typing-title">ரவி பாலூர் எழுத்துரு</h1>
+        <p className="typing-intro">
+          நீங்கள் தட்டச்சு செய்யும் தமிழ், தஞ்சைப் பெரிய கோவில் கல்வெட்டுகளில் உள்ள சோழர் கால எழுத்துகளாக மாறும்
+        </p>
+        {fontLink}
+      </header>
+      <div className="typing-area" ref={area} onClick={() => field.current.focus()}>
+        {text && (
+          <button
+            type="button"
+            className="clear"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={(e) => {
+              e.stopPropagation()
+              clearAll()
+            }}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M6 6l12 12M18 6 6 18" />
+            </svg>
+            எல்லாம் அழி
+          </button>
+        )}
+        {!text && (
+          <div className="words" role="group" aria-label="முயன்று பார்க்க" onMouseDown={(e) => e.preventDefault()}>
+            {WORDS.map((w) => (
+              <button
+                key={w}
+                type="button"
+                aria-label={w}
+                onClick={(e) => {
+                  // Do not open the phone keyboard for this
+                  e.stopPropagation()
+                  show(w, w.length)
+                }}
+              >
+                <b aria-hidden="true">{w}</b>
+                <small aria-hidden="true">{w}</small>
+              </button>
+            ))}
+          </div>
+        )}
+        <textarea
+          ref={field}
+          className={noDots ? 'typing-field no-dots' : 'typing-field'}
+          value={text}
+          onChange={handleChange}
+          onCompositionEnd={finishWord}
+          onBlur={finishWord}
+          onFocus={() => setBoard(false)}
+          onSelect={(e) => {
+            setPosition(e.target.selectionStart)
+            const w = word.current
+            if (w && e.target.selectionStart !== w.start + toTamil(w.keys).length) word.current = null
+          }}
+          placeholder="இங்கே தட்டச்சு செய்க"
+          aria-label="இங்கே தட்டச்சு செய்க"
+          lang="ta"
+          rows={1}
+          spellCheck={false}
+          autoCapitalize="off"
+          autoCorrect="off"
+          autoComplete="off"
+        />
+      </div>
+      <div className="typing-frame">
+        <img src={frame} alt="" />
+        <p className="typing-note">{text.trim() || 'ஆங்கில எழுத்தில் தட்டச்சு செய்தாலும் தமிழாக மாறும்'}</p>
+      </div>
+      {/* Pressing an option must not close the phone keyboard */}
+      <div
+        className="typing-tools"
+        role="group"
+        aria-label="எழுத்து அமைப்புகள்"
+        onMouseDown={(e) => e.preventDefault()}
+      >
+        <div className="sizes" role="group" aria-label="எழுத்து அளவு">
+          <button type="button" aria-label="எழுத்தைச் சிறிதாக்கு" disabled={!smaller} onClick={() => setScale(smaller)}>
+            அ−
+          </button>
+          <button type="button" aria-label="எழுத்தைப் பெரிதாக்கு" disabled={!larger} onClick={() => setScale(larger)}>
+            அ+
+          </button>
+        </div>
+        <label>
+          <input type="checkbox" checked={noDots} onChange={(e) => setNoDots(e.target.checked)} />
+          புள்ளி இல்லாமல்
+        </label>
+        <button type="button" className="board-open" aria-expanded={board} onClick={openBoard}>
+          எழுத்துப் பலகை
+        </button>
+        <button type="button" className="save" disabled={!text.trim() || status === 'busy'} onClick={downloadImage}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 3v12M7 10.5l5 5 5-5M4 17v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" />
+          </svg>
+          <span aria-live="polite">
+            {status === 'busy' ? 'உருவாகிறது…' : status === 'failed' ? 'மீண்டும் முயல்க' : 'படமாகப் பதிவிறக்க'}
+          </span>
+        </button>
+      </div>
+      <LetterBoard
+        before={text.slice(0, position)}
+        empty={!text}
+        onType={typeFromBoard}
+        onClear={clearAll}
+        onClose={() => setBoard(false)}
+      >
+        {fontLink}
+      </LetterBoard>
+    </section>
+  )
+}
