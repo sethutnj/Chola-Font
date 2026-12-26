@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import frame from './assets/frame.png'
+import ChangingTitle from './ChangingTitle.jsx'
 import BasedOn from './BasedOn.jsx'
 import LetterBoard from './LetterBoard.jsx'
 import { useKeyboard } from './useKeyboard.js'
@@ -7,7 +8,11 @@ import { drawLetters } from './letterImage.js'
 import { allToTamil, toTamil } from './tamil.js'
 
 const LATIN = /[A-Za-z]/
-const PULLI = /\u0bcd/g
+
+// Without the dots, as on the stones. ஸ்ரீ and the letters carved as one stay joined;
+// the font keeps the joined ones, dotless, at these places of its own.
+const JOINED = { 'ஸ்ரீ': 'ஸ்ரீ', 'ட்டு': '\ue001', 'ண்டு': '\ue002', 'ன்றா': '\ue003' }
+const dotless = (text) => text.replace(/ஸ்ரீ|ட்டு|ண்டு|ன்றா|\u0bcd/g, (part) => JOINED[part] ?? '')
 
 // Words to try with one tap
 const WORDS = ['வணக்கம்', 'தஞ்சாவூர்', 'பெரிய கோவில்', 'ராஜராஜ சோழன்']
@@ -23,7 +28,7 @@ const pen = document.createElement('canvas').getContext('2d')
 // How far to lower the field so its letters rest just above the line
 function gapBelow(el, size) {
   if (!el.value.trim()) return size * 0.4
-  pen.font = `${size}px 'Chola Kalvettu', 'Kavivanar', cursive`
+  pen.font = `${size}px 'Ravi Balur', 'Kavivanar', cursive`
   const ink = pen.measureText(el.value)
   const ascent = ink.fontBoundingBoxAscent
   const descent = ink.fontBoundingBoxDescent
@@ -34,6 +39,7 @@ function gapBelow(el, size) {
 }
 
 export default function TypingPage() {
+  const note = useRef(null)
   const area = useRef(null)
   const field = useRef(null)
   const caret = useRef(null)
@@ -59,9 +65,9 @@ export default function TypingPage() {
   async function downloadImage() {
     setStatus('busy')
     try {
-      await document.fonts.load("40px 'Chola Kalvettu'", 'அ')
+      await document.fonts.load("40px 'Ravi Balur'", 'அ')
       const letterSize = parseFloat(field.current.style.fontSize) / area.current.clientWidth
-      const canvas = drawLetters(noDots ? text.replace(PULLI, '') : text, letterSize)
+      const canvas = drawLetters(noDots ? dotless(text) : text, letterSize)
       const blob = await new Promise((done) => canvas.toBlob(done, 'image/png'))
       if (!blob) throw new Error('no image')
       const link = document.createElement('a')
@@ -212,8 +218,38 @@ export default function TypingPage() {
     }
   }, [text, scale, board])
 
+  // Today's letters between the figures: the whole text, smaller when it is long.
+  // Beyond that it scrolls, and stays at the end that is being typed.
+  useLayoutEffect(() => {
+    const fit = () => {
+      const el = note.current
+      el.style.fontSize = ''
+      el.style.maxHeight = ''
+      let size = parseFloat(getComputedStyle(el).fontSize)
+      while (el.scrollHeight > el.clientHeight + 1 && size > 14) {
+        size = Math.max(14, size * 0.94)
+        el.style.fontSize = `${size}px`
+      }
+      // Only whole rows, never half a letter
+      const long = el.scrollHeight > el.clientHeight + 1
+      el.style.overflowY = long ? 'auto' : 'hidden'
+      if (long) {
+        const row = parseFloat(getComputedStyle(el).lineHeight)
+        el.style.maxHeight = `${Math.floor((el.clientHeight + 1) / row) * row}px`
+      }
+      el.scrollTop = el.scrollHeight
+    }
+    fit()
+    window.addEventListener('resize', fit)
+    window.addEventListener('madhil:room', fit)
+    return () => {
+      window.removeEventListener('resize', fit)
+      window.removeEventListener('madhil:room', fit)
+    }
+  }, [text, notice, board])
+
   useEffect(() => {
-    document.fonts.load("40px 'Chola Kalvettu'", 'அ').then(() => window.dispatchEvent(new Event('resize')))
+    document.fonts.load("40px 'Ravi Balur'", 'அ').then(() => window.dispatchEvent(new Event('resize')))
   }, [])
 
   // Ready to type as soon as the page opens
@@ -235,7 +271,7 @@ export default function TypingPage() {
     <section className="typing">
       <header className="typing-head">
         <div className="typing-title">
-          <h1>ரவி பாலூர் எழுத்துரு</h1>
+          <ChangingTitle text="இரவி பாளூர் எழுத்துரு" still={text !== ''} href="#/download" />
           <a
             className="typing-download"
             href="#/download"
@@ -294,7 +330,7 @@ export default function TypingPage() {
       </div>
       <div className="typing-frame">
         <img src={frame} alt="" />
-        <p className="typing-note" role={notice ? 'status' : undefined}>{notice || text.trim() || 'உங்கள் சொற்கள், சோழர் எழுத்தில்'}</p>
+        <p className="typing-note" ref={note} role={notice ? 'status' : undefined}>{notice || text.trim() || 'உங்கள் சொற்கள், சோழர் எழுத்தில்'}</p>
       </div>
       {/* Pressing an option must not close the phone keyboard */}
       <div
@@ -311,19 +347,21 @@ export default function TypingPage() {
             அ+
           </button>
         </div>
-        <button type="button" className="clear" aria-label="எல்லாம் நீக்கு" disabled={!text} onClick={clearAll}>
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M6 6l12 12M18 6 6 18" />
-          </svg>
-          <span>நீக்கு</span>
-        </button>
         {/* On: with the dots. Off: without them, as on the old stones */}
         <button type="button" className="dots" role="switch" aria-checked={!noDots} onClick={() => setNoDots(!noDots)}>
           புள்ளி
           <i aria-hidden="true" />
         </button>
-        <button type="button" className="board-open" aria-expanded={board} onClick={openBoard}>
-          எழுத்துப் பலகை
+        <button type="button" className="board-open" aria-label="எழுத்துப் பலகை" title="எழுத்துப் பலகை" aria-expanded={board} onClick={openBoard}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 6h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM7 10h.01M10.3 10h.01M13.7 10h.01M17 10h.01M8 14.2h8" />
+          </svg>
+        </button>
+        <button type="button" className="clear" aria-label="எல்லாம் நீக்கு" disabled={!text} onClick={clearAll}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M6 6l12 12M18 6 6 18" />
+          </svg>
+          <span>எல்லாம் நீக்கு</span>
         </button>
         <button type="button" className="save" disabled={!text.trim() || status === 'busy'} onClick={downloadImage}>
           <svg viewBox="0 0 24 24" aria-hidden="true">

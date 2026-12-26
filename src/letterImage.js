@@ -1,6 +1,6 @@
 // Draws only the letters, on a transparent background
 
-const FONT = "'Chola Kalvettu', 'Kavivanar', cursive"
+const FONT = "'Ravi Balur', 'Kavivanar', cursive"
 const INK = '#000000'
 const ROOM = 2400
 const MARGIN = 40

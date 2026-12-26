@@ -1,6 +1,6 @@
 @font-face {
-  font-family: 'Chola Kalvettu';
-  src: url('./assets/CholaKalvettu-Regular.ttf') format('truetype');
+  font-family: 'Ravi Balur';
+  src: url('/RaviBalur-Regular.ttf?v=1.21') format('truetype');
   font-display: swap;
 }
 
@@ -25,6 +25,8 @@ body {
   --sheet: rgb(240 222 178 / 75%);
   --wall: url('./assets/b.webp');
   /* The light over the wall. By day: the same shape as in the evening, but light, and softening the bright paper */
+  /* How strongly a button shows while it cannot be used */
+  --off: 0.72;
   --light: radial-gradient(75% 70% at 50% 48%, rgb(226 184 118 / 34%), rgb(168 112 52 / 34%) 70%, rgb(104 60 22 / 48%) 130%);
   --edge-x: max(2.7vw, 14px);
   --edge-y: 3dvh;
@@ -333,7 +335,7 @@ svg {
   background: none;
   color: inherit;
   caret-color: var(--caret);
-  font-family: 'Chola Kalvettu', 'Kavivanar', cursive;
+  font-family: 'Ravi Balur', 'Kavivanar', cursive;
   line-height: 1.5;
   text-align: center;
   text-shadow: 0.02em 0.03em 0.05em rgb(var(--shade-rgb) / 40%);
@@ -363,12 +365,12 @@ svg {
 .typing-note {
   position: absolute;
   inset: 16% 25% 6%;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
   height: fit-content;
+  max-height: 78%;
   margin: auto;
   overflow: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(var(--brown-rgb) / 55%) transparent;
   font-size: clamp(14px, calc(var(--frame) * 0.026), 28px);
   line-height: 1.55;
   text-align: center;
@@ -663,7 +665,7 @@ svg {
 }
 
 .typing-tools button:disabled {
-  opacity: 0.45;
+  opacity: var(--off);
   cursor: default;
 }
 
@@ -1466,7 +1468,7 @@ svg {
 
 .words b,
 .key b {
-  font-family: 'Chola Kalvettu', 'Kavivanar', cursive;
+  font-family: 'Ravi Balur', 'Kavivanar', cursive;
   font-weight: 400;
 }
 
@@ -1522,7 +1524,7 @@ svg {
 }
 
 .key small {
-  font-size: max(11px, calc(var(--rows) * 0.23));
+  font-size: clamp(14px, calc(var(--rows) * 0.265), 17px);
   line-height: 1.15;
 }
 
@@ -1538,7 +1540,7 @@ svg {
 }
 
 .board-actions button:disabled {
-  opacity: 0.45;
+  opacity: var(--off);
   cursor: default;
 }
 
@@ -1549,7 +1551,7 @@ svg {
 
 @media (max-width: 1200px) {
   .keys .key b {
-    font-size: min(calc(var(--rows) * 0.36), 1.3vw);
+    font-size: min(calc(var(--rows) * 0.36), 1.5vw);
   }
 }
 
@@ -1639,15 +1641,43 @@ svg {
   }
 }
 
-/* Phones: no sample words, so the page stays plain */
-@media (max-width: 559px) {
-  .words {
+/* Less height: two words are enough */
+@media (max-height: 640px) {
+  .words button:nth-child(n + 3) {
     display: none;
   }
 }
 
-/* Less height: two words are enough */
-@media (max-height: 640px) {
+/* Phones: the sample words fill the room between the description and the typing line */
+@media (max-width: 559px) {
+  .words {
+    margin-block: auto;
+  }
+}
+
+@media (max-width: 559px) and (min-height: 601px) {
+  .words button:nth-child(n + 3) {
+    display: flex;
+  }
+}
+
+/* One row of three, where two rows would press on the typing line */
+@media (max-width: 559px) and (min-height: 601px) and (max-height: 760px) {
+  .words {
+    flex-wrap: nowrap;
+  }
+
+  .words button {
+    padding-inline: 8px;
+    white-space: nowrap;
+  }
+
+  .words button:nth-child(n + 4) {
+    display: none;
+  }
+}
+
+@media (max-width: 350px) and (min-height: 601px) and (max-height: 760px) {
   .words button:nth-child(n + 3) {
     display: none;
   }
@@ -1739,6 +1769,7 @@ svg {
 
   .typing-note {
     inset: 14% 19% 4%;
+    max-height: 82%;
   }
 }
 
@@ -1749,7 +1780,7 @@ svg {
   }
 
   .board .forms .key:last-child small {
-    font-size: min(max(11px, calc(var(--rows) * 0.23)), 1vw);
+    font-size: clamp(12px, 1vw, 15px);
   }
 
   .board-actions button {
@@ -1784,6 +1815,7 @@ svg {
 }
 
 :root[data-lamp] {
+  --off: 0.5;
   --ink: #f4dfb4;
   --ink-rgb: 244 223 180;
   --brown: #e3ae66;
@@ -1912,7 +1944,7 @@ svg {
 .based-on {
   margin: 0.35em 0 0;
   color: var(--brown);
-  font-family: 'Chola Kalvettu', 'Kavivanar', cursive;
+  font-family: 'Ravi Balur', 'Kavivanar', cursive;
   font-size: clamp(16px, 1.45vw, 30px);
   line-height: 1.6;
   text-wrap: balance;
@@ -2067,11 +2099,16 @@ svg {
 /* Short phones: smaller drawings under the steps, so they never touch the text */
 @media (max-width: 559px) and (max-height: 700px) {
   .about:has(.download-text) {
-    --art: min(31vw, 15.5dvh);
+    --art: min(28vw, 13dvh);
   }
 
   .download-text {
-    bottom: 11dvh;
+    bottom: 8.5dvh;
+  }
+
+  .download-text .based-on {
+    margin-bottom: calc(2px + var(--air) * 0.5);
+    line-height: 1.38;
   }
 }
 
@@ -2090,16 +2127,21 @@ svg {
   /* The middle of the title's line */
   top: 0.72em;
   left: calc(100% + 0.1em);
-  display: grid;
-  place-items: center;
-  width: max(44px, 1.3em);
-  height: max(44px, 1.3em);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 44px;
+  padding: 0 8px;
   color: var(--brown);
+  text-decoration: none;
+  text-shadow: none;
+  white-space: nowrap;
   transform: translateY(-50%);
 }
 
 .typing-download svg {
-  width: 0.92em;
+  flex: none;
+  width: max(18px, 0.8em);
 }
 
 .typing-download:hover {
@@ -2130,10 +2172,6 @@ svg {
 @media (max-width: 350px) {
   .typing-tools > .clear {
     min-width: 42px;
-  }
-
-  .typing-tools > .clear span {
-    display: none;
   }
 
   .typing-tools .sizes {
@@ -2176,56 +2214,328 @@ svg {
     margin-left: -10px;
   }
 
-  .typing-tools > .dots,
-  .typing-tools > .save {
-    box-sizing: border-box;
-    min-height: 48px;
-    /* Wide enough that they always take a row of their own */
-    flex: 1 1 50%;
-    margin-top: calc(var(--air) * 0.5);
-    white-space: nowrap;
-  }
-
-  /* Right end of the first row, over the download */
-  .typing-tools > .board-open {
-    margin-left: auto;
-    padding-right: 0;
-  }
-
-  .typing-tools > .dots {
-    position: relative;
-    flex-basis: 40%;
-    justify-content: flex-start;
-    padding-left: 0;
-  }
-
-  /* One line across both, which stays even when the download is not ready */
-  .typing-tools > .dots::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: calc(100vw - var(--edge-x) * 2);
-    border-top: 1px solid rgb(var(--ink-rgb) / 25%);
-    pointer-events: none;
-  }
-
-  .typing-tools > .save {
-    justify-content: flex-end;
-    margin-left: -8px;
-    padding-right: 0;
-  }
-
   .typing-tools button:not(:disabled):active {
     background: none;
     opacity: 0.55;
   }
 }
 
-/* Phones, upright or sideways: the letter board comes before the dots choice */
-@media (max-width: 559px), (max-height: 600px) and (max-width: 940px) and (orientation: landscape) {
-  .typing-tools > .dots,
+/* Phones, by day: deeper lines, so the small drawings show on the softer paper */
+@media (max-width: 559px) {
+  :root:not([data-lamp]) .about :is(.cow:not(.pair), .pair img:not(.animal), .figure) {
+    filter: brightness(0.55);
+  }
+}
+
+/* The font's name stays on one line on phones, with room for the download icon */
+@media (max-width: 559px) {
+  .typing-title {
+    font-size: clamp(16px, 5.5vw, 26px);
+  }
+
+  .download-text h1 {
+    font-size: clamp(17px, 6vw, 28px);
+  }
+
+  .typing-title h1,
+  .download-text h1 {
+    white-space: nowrap;
+  }
+}
+
+/* Upright tablets: the longer name leaves room for its icon */
+@media (min-width: 560px) and (max-width: 820px) and (orientation: portrait) {
+  .typing-title {
+    font-size: clamp(24px, 5.2vw, 42px);
+  }
+}
+
+/* Phones held sideways: the name one word to a line, with its icon beside it */
+@media (max-height: 600px) and (orientation: landscape) {
+  .typing-title {
+    width: min-content;
+    font-size: 16px;
+    line-height: 1.35;
+  }
+
+  /* Beside the short first word */
+  .typing-download {
+    left: 2.9em;
+  }
+}
+
+/* The smallest phones held sideways: the whole download page without scrolling */
+@media (max-height: 600px) and (max-width: 620px) and (orientation: landscape) {
+  .download-text {
+    right: 11vw;
+    left: 11vw;
+  }
+
+  .download-text h1 {
+    font-size: 18px;
+    line-height: 1.25;
+  }
+
+  .install {
+    margin-left: 9vw;
+    font-size: 11px;
+    line-height: 1.3;
+  }
+}
+
+/* The typing page title: Chola letters turn into today's, one after another, again and again */
+.changing-word {
+  display: inline-grid;
+  justify-items: center;
+  align-items: baseline;
+  white-space: nowrap;
+}
+
+.changing-word > span {
+  grid-area: 1 / 1;
+}
+
+.changing i {
+  display: inline-block;
+  font-style: normal;
+  animation: 2.6s calc(var(--at) * 0.09s) both;
+}
+
+.changing .then {
+  color: var(--brown);
+  font-family: 'Ravi Balur', 'Kavivanar', cursive;
+  /* As wide as today's letters, and lifted clear of the line below */
+  position: relative;
+  top: -0.08em;
+  font-size: 1.17em;
+  line-height: 1;
+}
+
+.changing .then i {
+  animation-name: letter-then;
+}
+
+.changing .now i {
+  animation-name: letter-now;
+}
+
+/* At rest in today's letters; quickly so when typing begins during the change */
+.changing:is(.done, .settling) i {
+  animation: none;
+}
+
+.changing:is(.done, .settling) .then {
+  visibility: hidden;
+}
+
+.changing.settling .now {
+  animation: settle 0.4s ease;
+}
+
+@keyframes settle {
+  from { opacity: 0.3; }
+}
+
+@keyframes letter-then {
+  0%, 75% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: translateY(-0.14em); }
+}
+
+@keyframes letter-now {
+  0%, 80% { opacity: 0; transform: translateY(0.14em); }
+  100% { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .changing i {
+    animation: none;
+  }
+
+  .changing .then {
+    display: none;
+  }
+}
+
+/* Letter board: room inside the keys for the larger letters of today */
+.key b {
+  line-height: 1.08;
+}
+
+.key small {
+  line-height: 1.12;
+}
+
+/* ஔ is the widest vowel */
+.board h2:first-child + .keys .key:nth-child(12) b {
+  font-size: min(calc(var(--rows) * 0.34), 1.3vw);
+}
+
+/* ஸ்ரீ is the tallest letter */
+.board .keys:not(.forms) .key:nth-child(23) b {
+  font-size: calc(var(--rows) * 0.27);
+}
+
+.board .keys:not(.forms) .key:nth-child(23) small {
+  font-size: max(13px, calc(var(--rows) * 0.25));
+}
+
+@media (max-width: 350px), (max-height: 600px) and (max-width: 720px) and (orientation: landscape) {
+  .board .forms .key:last-child small {
+    font-size: 12.5px;
+  }
+}
+
+@media (max-width: 999px), (max-height: 600px), (orientation: portrait) {
+  .board h2:first-child + .keys .key:nth-child(12) b {
+    font-size: calc(var(--rows) * 0.34);
+  }
+}
+
+/* Phones: four rows of today's letters between the figures */
+@media (max-width: 559px) {
+  .typing-note {
+    inset: 11% 24.5% 1%;
+    max-height: 88%;
+    line-height: 1.4;
+  }
+}
+
+.changing a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* The way to type without a Tamil keyboard: a keyboard to tap */
+.typing-tools > .board-open svg {
+  width: 30px;
+}
+
+/* The smallest phones held sideways: all options stay on one row */
+@media (max-height: 600px) and (max-width: 640px) and (orientation: landscape) {
+  .typing-tools {
+    column-gap: 6px;
+  }
+
+  .typing-tools > .clear {
+    padding: 0;
+  }
+
+  .typing-tools > .clear span {
+    display: none;
+  }
+}
+
+/* Phones: the typing line stands on its options, with no room between. First the look of
+   the letters, with the letter board at the right end; below, what to do with the text. */
+@media (max-width: 559px) {
+  .typing-area {
+    flex: 1 1 0;
+    min-height: 0;
+    max-height: none;
+  }
+
+  .typing-field {
+    flex: none;
+  }
+
+  .typing-tools {
+    display: grid;
+    flex: none;
+    grid-template-columns: auto 1fr auto;
+    gap: 0;
+    margin-top: calc(2px + var(--air) * 0.5);
+  }
+
+  .typing-tools > button {
+    margin: 0;
+    padding: 0;
+  }
+
+  .typing-tools > .dots {
+    justify-self: start;
+    margin-left: 10px;
+  }
+
+  .typing-tools > .board-open {
+    position: relative;
+    justify-content: flex-end;
+  }
+
+  .typing-tools > .clear {
+    grid-area: 2 / 1 / 3 / 4;
+    justify-self: start;
+    padding: 0;
+  }
+
   .typing-tools > .save {
-    order: 1;
+    grid-area: 2 / 1 / 3 / 4;
+    justify-self: end;
+  }
+
+  /* One thin line between the two rows */
+  .typing-tools > .board-open::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: calc(100vw - var(--edge-x) * 2);
+    border-top: 1px solid rgb(var(--ink-rgb) / 25%);
+    pointer-events: none;
+  }
+
+  /* Above an open keyboard */
+  :root[data-keyboard] .typing-tools > .board-open::after {
+    width: calc(100vw - 28px);
+  }
+
+}
+
+/* Tablets: the same two rows, in the middle */
+@media (min-width: 560px) and (min-height: 601px) and (max-width: 999px), (min-width: 560px) and (orientation: portrait) {
+  .typing-tools {
+    display: grid;
+    grid-template-columns: auto auto auto;
+    justify-content: center;
+    gap: 6px 26px;
+  }
+
+  .typing-tools > .dots {
+    justify-self: start;
+  }
+
+  .typing-tools > .board-open {
+    justify-self: end;
+  }
+
+  .typing-tools > .clear {
+    grid-area: 2 / 1 / 3 / 3;
+    justify-self: start;
+  }
+}
+
+/* Short phones: a little tighter, so both rows stay on the screen */
+@media (max-width: 559px) and (max-height: 600px) {
+  .typing-tools > button {
+    min-height: 42px;
+  }
+}
+
+/* Large upright tablets: the typing line nearer the middle */
+@media (min-width: 821px) and (orientation: portrait) {
+  .typing {
+    bottom: 24dvh;
+  }
+}
+
+@media (max-width: 559px) and (max-height: 600px) {
+  .words button {
+    min-height: 44px;
+  }
+}
+
+/* Phones, upright or sideways: no description here; it is on the download page */
+@media (max-width: 559px), (max-height: 600px) and (orientation: landscape) {
+  .typing-head .based-on {
+    display: none;
   }
 }

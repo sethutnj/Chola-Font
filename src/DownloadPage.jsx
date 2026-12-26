@@ -15,7 +15,7 @@ export default function DownloadPage() {
       <img className="cow" src={cow} alt="" />
       <img className="figure" src={figure} alt="" />
       <section className="about-text download-text">
-        <h1>ரவி பாலூர் எழுத்துரு</h1>
+        <h1>இரவி பாளூர் எழுத்துரு</h1>
         <BasedOn />
         <a className="download" href={FONT} download="RaviBalur-Regular.ttf">
           <svg viewBox="0 0 24 24" aria-hidden="true">
