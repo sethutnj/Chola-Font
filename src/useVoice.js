@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 
 // The browser's own speech recognition. Firefox has none. Safari, and every browser on an
-// iPhone or iPad, uses Apple's, which does not know Tamil and refuses even with permission.
+// iPhone or iPad, uses Apple's, which does not know Tamil and refuses even with permission:
+// the button still asks for the microphone there, then says so.
 const recognizer = () => window.SpeechRecognition ?? window.webkitSpeechRecognition
-export const canListen = Boolean(recognizer()) && !navigator.vendor.startsWith('Apple')
+export const canListen = Boolean(recognizer())
 
 const NO_TAMIL = 'இந்த உலாவியில் தமிழ்க் குரல் வசதி இல்லை'
 
@@ -14,6 +15,12 @@ const PROBLEMS = {
   network: 'குரல் சேவை கிடைக்கவில்லை',
   'service-not-allowed': NO_TAMIL,
   'language-not-supported': NO_TAMIL,
+}
+
+// By now the microphone is allowed, so Apple's "not allowed" is about the language
+function refusal(error) {
+  if (error === 'not-allowed' && navigator.vendor.startsWith('Apple')) return NO_TAMIL
+  return PROBLEMS[error] ?? PROBLEMS.network
 }
 
 // Blocked for good: the browser no longer lets the page ask, only the person can undo it
@@ -88,7 +95,7 @@ export function useVoice({ onWords, onProblem }) {
     }
     voice.onerror = (event) => {
       if (!mine() || event.error === 'aborted') return
-      onProblem(PROBLEMS[event.error] ?? PROBLEMS.network)
+      onProblem(refusal(event.error))
     }
     voice.onend = () => {
       if (!mine()) return
