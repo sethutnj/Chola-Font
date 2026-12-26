@@ -2679,8 +2679,22 @@ svg {
     margin-right: -16px;
   }
 
+  .typing-tools > .board-open {
+    grid-column: 4;
+  }
+
   .typing-tools > .save {
     grid-area: 2 / 3 / 3 / 5;
     justify-self: end;
+  }
+}
+
+/* A phone on its side: the frame is low, so a message must fit three lines */
+@media (max-height: 600px) and (orientation: landscape) {
+  .typing-note[data-notice] {
+    inset: 8% 24% 0;
+    max-height: 100%;
+    font-size: 12px;
+    line-height: 1.3;
   }
 }

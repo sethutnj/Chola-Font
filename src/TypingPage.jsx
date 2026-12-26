@@ -217,7 +217,8 @@ export default function TypingPage() {
 
   useEffect(() => {
     if (!notice) return
-    const timer = setTimeout(() => setNotice(''), 3000)
+    // Longer messages stay longer
+    const timer = setTimeout(() => setNotice(''), notice.length > 35 ? 9000 : 3000)
     return () => clearTimeout(timer)
   }, [notice])
 
@@ -383,7 +384,7 @@ export default function TypingPage() {
       </div>
       <div className="typing-frame">
         <img src={frame} alt="" />
-        <p className="typing-note" ref={note} role={notice || voice.listening ? 'status' : undefined}>{notice || text.trim() || (voice.listening ? 'கேட்கிறது… தமிழில் பேசுங்கள்' : 'உங்கள் சொற்கள், சோழர் எழுத்தில்')}</p>
+        <p className="typing-note" data-notice={notice ? '' : undefined} ref={note} role={notice || voice.listening ? 'status' : undefined}>{notice || text.trim() || (voice.listening ? 'கேட்கிறது… தமிழில் பேசுங்கள்' : 'உங்கள் சொற்கள், சோழர் எழுத்தில்')}</p>
       </div>
       {/* Pressing an option must not close the phone keyboard */}
       <div

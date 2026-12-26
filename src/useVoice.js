@@ -1,14 +1,45 @@
 import { useEffect, useRef, useState } from 'react'
 
-// The browser's own speech recognition. Chrome, Edge and Safari have it; Firefox does not.
+// The browser's own speech recognition. Firefox has none. Safari, and every browser on an
+// iPhone or iPad, uses Apple's, which does not know Tamil and refuses even with permission.
 const recognizer = () => window.SpeechRecognition ?? window.webkitSpeechRecognition
-export const canListen = Boolean(recognizer())
+export const canListen = Boolean(recognizer()) && !navigator.vendor.startsWith('Apple')
+
+const NO_TAMIL = 'இந்த உலாவியில் தமிழ்க் குரல் வசதி இல்லை'
 
 const PROBLEMS = {
   'not-allowed': 'ஒலிவாங்கிக்கு அனுமதி தேவை',
   'audio-capture': 'ஒலிவாங்கி கிடைக்கவில்லை',
   'no-speech': 'பேச்சு கேட்கவில்லை, மீண்டும் முயல்க',
   network: 'குரல் சேவை கிடைக்கவில்லை',
+  'service-not-allowed': NO_TAMIL,
+  'language-not-supported': NO_TAMIL,
+}
+
+// Blocked for good: the browser no longer lets the page ask, only the person can undo it
+const BLOCKED = 'உலாவி அமைப்பில் ஒலிவாங்கியை அனுமதிக்கவும்'
+
+async function permission() {
+  try {
+    return (await navigator.permissions.query({ name: 'microphone' })).state
+  } catch {
+    return 'unknown'
+  }
+}
+
+// Ask for the microphone unless it is already allowed. Gives the problem, if any.
+async function ask() {
+  if (!navigator.mediaDevices || (await permission()) === 'granted') return ''
+  try {
+    const sound = await navigator.mediaDevices.getUserMedia({ audio: true })
+    // Only the permission was wanted; the recognizer opens the microphone itself
+    sound.getTracks().forEach((track) => track.stop())
+    return ''
+  } catch (error) {
+    if (error.name === 'NotFoundError') return PROBLEMS['audio-capture']
+    if (error.name !== 'NotAllowedError') return ''
+    return (await permission()) === 'denied' ? BLOCKED : PROBLEMS['not-allowed']
+  }
 }
 
 // Spoken Tamil to text. onWords gets everything heard since the start, again and again
@@ -32,8 +63,18 @@ export function useVoice({ onWords, onProblem }) {
     setListening(false)
   }
 
-  function start() {
+  async function start() {
     cancel()
+    // Holds the place while the browser asks; typing or a new tap takes it away
+    const asking = { abort() {}, stop() {} }
+    current.current = asking
+    const problem = await ask()
+    if (current.current !== asking) return
+    current.current = null
+    if (problem) {
+      onProblem(problem)
+      return
+    }
     const voice = new (recognizer())()
     voice.lang = 'ta-IN'
     voice.interimResults = true
@@ -47,7 +88,7 @@ export function useVoice({ onWords, onProblem }) {
     }
     voice.onerror = (event) => {
       if (!mine() || event.error === 'aborted') return
-      onProblem(PROBLEMS[event.error] ?? (event.error === 'service-not-allowed' ? PROBLEMS['not-allowed'] : PROBLEMS.network))
+      onProblem(PROBLEMS[event.error] ?? PROBLEMS.network)
     }
     voice.onend = () => {
       if (!mine()) return
