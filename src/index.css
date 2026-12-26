@@ -1,6 +1,6 @@
 @font-face {
   font-family: 'Ravi Balur';
-  src: url('/RaviBalur-Regular.ttf?v=1.21') format('truetype');
+  src: url('/RaviBalur-Regular.ttf?v=1.22') format('truetype');
   font-display: swap;
 }
 
@@ -597,9 +597,17 @@ svg {
   padding: 0.35em 1.1em;
   border: 1.5px solid var(--brown);
   border-radius: 6px;
+  background: none;
+  color: inherit;
+  font: inherit;
   font-size: 1.15em;
-  text-decoration: none;
+  cursor: pointer;
   transition: background 0.2s ease;
+}
+
+/* Room for the longer words, so the button keeps its width */
+.download span {
+  min-width: 8.6em;
 }
 
 .download:hover {
@@ -1596,9 +1604,20 @@ svg {
     display: none;
   }
 
-  .board .keys {
+  .board .keys,
+  .consonants {
     grid-template-columns: repeat(8, minmax(0, 1fr));
     margin-bottom: 7px;
+  }
+
+  .consonants {
+    display: grid;
+    grid-auto-rows: var(--rows);
+    gap: 4px;
+  }
+
+  .consonants .keys {
+    display: contents;
   }
 
   .keys .key b {
@@ -1835,7 +1854,7 @@ svg {
   content: '';
   position: absolute;
   inset: 0;
-  background: radial-gradient(48% 52% at 50% 50%, rgb(255 165 60 / 20%), transparent);
+  background: radial-gradient(48% 52% at 50% 50%, rgb(255 165 60 / 10%), transparent);
   pointer-events: none;
   animation: glow 5s ease-in-out infinite alternate;
 }
@@ -2371,11 +2390,11 @@ svg {
 }
 
 /* ஸ்ரீ is the tallest letter */
-.board .keys:not(.forms) .key:nth-child(23) b {
+.board .grantha .key:nth-child(n + 5) b {
   font-size: calc(var(--rows) * 0.27);
 }
 
-.board .keys:not(.forms) .key:nth-child(23) small {
+.board .grantha .key:nth-child(n + 5) small {
   font-size: max(13px, calc(var(--rows) * 0.25));
 }
 

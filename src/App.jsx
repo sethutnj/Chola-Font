@@ -46,7 +46,7 @@ function usePage() {
 
 const LINKS = [
   ['about', 'அறிமுகம்'],
-  ['enter', 'சோழர் எழுத்துரு'],
+  ['enter', 'எழுத்துரு'],
   ['contact', 'தொடர்பு'],
 ]
 

@@ -38,6 +38,22 @@ function gapBelow(el, size) {
   return Math.max(0, below - ink.actualBoundingBoxDescent - size * 0.14)
 }
 
+// A computer, worked with a mouse or a touchpad
+const MOUSE = '(hover: hover) and (pointer: fine)'
+
+const HINT = 'இங்கே தட்டச்சு செய்க'
+
+// The largest size at which the hint, half as large as the letters, stays on one line
+// and below the sample words
+function hintSize(area) {
+  const words = area.querySelector('.words')
+  pen.font = "100px 'Kavivanar', cursive"
+  // The field keeps 0.2 of the size free on each side
+  const oneLine = (area.clientWidth * 0.97) / (pen.measureText(HINT).width / 200 + 0.4)
+  // The field is 1.7 times the size, lowered by 0.4
+  return Math.min(oneLine, (area.clientHeight - (words?.offsetHeight ?? 0) - 10) / 1.7)
+}
+
 export default function TypingPage() {
   const note = useRef(null)
   const area = useRef(null)
@@ -192,6 +208,7 @@ export default function TypingPage() {
       const largest = Math.min(area.current.clientWidth * 0.118, room * 0.36)
       const normal = Math.max(largest, 30)
       let size = Math.max(16, normal * scale)
+      if (!text) size = Math.min(size, Math.max(normal, hintSize(area.current)))
       const least = Math.min(size, 20)
       for (;;) {
         el.style.fontSize = `${size}px`
@@ -204,7 +221,8 @@ export default function TypingPage() {
       el.style.transform = `translateY(${gapBelow(el, size)}px)`
       // End the blinking caret just above the line; the letters stop higher still
       area.current.style.clipPath = `inset(-100vh -100vw ${size * 0.07}px)`
-      setShown(size / normal)
+      // With nothing typed yet, the size asked for is kept for the letters to come
+      setShown(text ? size / normal : scale)
     }
     fit()
     let live = true
@@ -252,13 +270,16 @@ export default function TypingPage() {
     document.fonts.load("40px 'Ravi Balur'", 'அ').then(() => window.dispatchEvent(new Event('resize')))
   }, [])
 
-  // Ready to type as soon as the page opens
-  useLayoutEffect(() => field.current.focus({ preventScroll: true }), [])
+  // Computers only: ready to type as soon as the page opens. On phones and tablets the
+  // field waits for a tap, so their keyboard does not come up by itself.
+  useLayoutEffect(() => {
+    if (window.matchMedia(MOUSE).matches) field.current.focus({ preventScroll: true })
+  }, [])
 
   // With a mouse the caret comes back after a click anywhere else. Not on phones, where
   // a tap outside is how the keyboard is closed, nor for buttons pressed from a keyboard.
   useEffect(() => {
-    if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return
+    if (!window.matchMedia(MOUSE).matches) return
     const back = (event) => {
       if (!event.detail || !window.getSelection().isCollapsed) return
       requestAnimationFrame(() => field.current?.focus({ preventScroll: true }))
@@ -318,8 +339,8 @@ export default function TypingPage() {
             const w = word.current
             if (w && e.target.selectionStart !== w.start + toTamil(w.keys).length) word.current = null
           }}
-          placeholder="இங்கே தட்டச்சு செய்க"
-          aria-label="இங்கே தட்டச்சு செய்க"
+          placeholder={HINT}
+          aria-label={HINT}
           lang="ta"
           rows={1}
           spellCheck={false}

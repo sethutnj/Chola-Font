@@ -1,5 +1,6 @@
 const VOWELS = [...'அஆஇஈஉஊஎஏஐஒஓஔஃ']
-const CONSONANTS = [...'கஙசஞடணதநபமயரலவழளறனஜஷஸஹ', 'ஸ்ரீ']
+const CONSONANTS = [...'கஙசஞடணதநபமயரலவழளறன']
+const GRANTHA = [...'ஜஷஸஹ', 'க்ஷ', 'ஸ்ரீ']
 // The dot first, then the plain letter, then the vowel signs in order
 const SIGNS = ['\u0bcd', '', '\u0bbe', '\u0bbf', '\u0bc0', '\u0bc1', '\u0bc2', '\u0bc6', '\u0bc7', '\u0bc8', '\u0bca', '\u0bcb', '\u0bcc']
 
@@ -27,8 +28,13 @@ export default function LetterBoard({ before, empty, onType, onClear, onClose })
     <section className="board" aria-label="எழுத்துப் பலகை" onMouseDown={(e) => e.preventDefault()}>
       <h2>உயிர்</h2>
       <div className="keys">{VOWELS.map((v) => key(v, () => onType(v, 0)))}</div>
-      <h2>உயிர்மெய்</h2>
-      <div className="keys">{CONSONANTS.map((c) => key(c, () => onType(c, 0)))}</div>
+      {/* Two groups on computers; on phones and tablets they run on as one */}
+      <div className="consonants">
+        <h2>உயிர்மெய்</h2>
+        <div className="keys">{CONSONANTS.map((c) => key(c, () => onType(c, 0)))}</div>
+        <h2>கிரந்தம்</h2>
+        <div className="keys grantha">{GRANTHA.map((c) => key(c, () => onType(c, 0)))}</div>
+      </div>
       <h2>{base} வரிசை</h2>
       <div className="keys forms">
         {SIGNS.map((sign) => key(base + sign, () => onType(base + sign, last ? last[0].length : 0)))}
