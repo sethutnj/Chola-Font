@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from 'react'
 import CowElephant from './CowElephant.jsx'
+import dancer from './assets/about-dancer.png'
 import figure from './assets/about-1.png'
 
 const SMALLEST = 13.5
@@ -37,6 +38,7 @@ export default function AboutPage() {
 
   return (
     <div className="about">
+      <img className="dancer" src={dancer} alt="" decoding="sync" />
       <CowElephant />
       <img className="figure" src={figure} alt="" />
       <article className="about-text" ref={box} tabIndex={0} aria-label="அறிமுகம்" onScroll={(e) => hint(e.currentTarget)}>

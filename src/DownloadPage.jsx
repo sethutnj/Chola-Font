@@ -1,7 +1,5 @@
 import { useEffect, useState } from 'react'
 import BasedOn from './BasedOn.jsx'
-import cow from './assets/about-cow.png'
-import figure from './assets/about-1.png'
 
 const STEPS = [
   ['விண்டோஸ் (Windows)', 'பதிவிறக்கிய கோப்பின் மேல் வலது சொடுக்கு செய்து, “Install” என்பதைத் தேர்வு செய்க'],
@@ -35,8 +33,6 @@ function DownloadButton() {
 export default function DownloadPage() {
   return (
     <div className="about">
-      <img className="cow" src={cow} alt="" />
-      <img className="figure" src={figure} alt="" />
       <section className="about-text download-text">
         <h1>இரவி பாளூர் எழுத்துரு</h1>
         <BasedOn />

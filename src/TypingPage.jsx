@@ -4,6 +4,7 @@ import ChangingTitle from './ChangingTitle.jsx'
 import BasedOn from './BasedOn.jsx'
 import LetterBoard from './LetterBoard.jsx'
 import { useKeyboard } from './useKeyboard.js'
+import { canListen, useVoice } from './useVoice.js'
 import { drawLetters } from './letterImage.js'
 import { allToTamil, toTamil } from './tamil.js'
 
@@ -75,6 +76,33 @@ export default function TypingPage() {
   // On phones and tablets the board opens from a button
   const [board, setBoard] = useState(false)
 
+  // Spoken words go between the text before the caret and the text after it
+  const around = useRef(['', ''])
+  const voice = useVoice({
+    onWords(words) {
+      const [before, after] = around.current
+      word.current = null
+      const start = before + (before && !/\s$/.test(before) ? ' ' : '') + allToTamil(words)
+      show(start + (after && !/^\s/.test(after) ? ' ' : '') + after, start.length)
+    },
+    onProblem: setNotice,
+  })
+
+  function toggleVoice() {
+    if (voice.listening) {
+      voice.stop()
+      return
+    }
+    const el = field.current
+    const typing = document.activeElement === el
+    around.current = [
+      text.slice(0, typing ? el.selectionStart : position),
+      text.slice(typing ? el.selectionEnd : position),
+    ]
+    setNotice('')
+    voice.start()
+  }
+
   const smaller = SIZES.findLast((s) => s < shown * 0.99)
   const larger = shown < scale * 0.99 ? undefined : SIZES.find((s) => s > scale)
 
@@ -109,6 +137,7 @@ export default function TypingPage() {
   }
 
   function handleChange(event) {
+    voice.cancel()
     const next = event.target.value
     const end = event.target.selectionStart
 
@@ -150,6 +179,7 @@ export default function TypingPage() {
   }
 
   function typeFromBoard(letters, remove) {
+    voice.cancel()
     word.current = null
     // Selected letters are replaced, as with a real keyboard
     const el = field.current
@@ -161,6 +191,7 @@ export default function TypingPage() {
   }
 
   function clearAll() {
+    voice.cancel()
     word.current = null
     show('', 0)
   }
@@ -317,6 +348,7 @@ export default function TypingPage() {
                 onClick={(e) => {
                   // Do not open the phone keyboard for this
                   e.stopPropagation()
+                  voice.cancel()
                   show(w, w.length)
                 }}
               >
@@ -351,7 +383,7 @@ export default function TypingPage() {
       </div>
       <div className="typing-frame">
         <img src={frame} alt="" />
-        <p className="typing-note" ref={note} role={notice ? 'status' : undefined}>{notice || text.trim() || 'உங்கள் சொற்கள், சோழர் எழுத்தில்'}</p>
+        <p className="typing-note" ref={note} role={notice || voice.listening ? 'status' : undefined}>{notice || text.trim() || (voice.listening ? 'கேட்கிறது… தமிழில் பேசுங்கள்' : 'உங்கள் சொற்கள், சோழர் எழுத்தில்')}</p>
       </div>
       {/* Pressing an option must not close the phone keyboard */}
       <div
@@ -373,6 +405,22 @@ export default function TypingPage() {
           புள்ளி
           <i aria-hidden="true" />
         </button>
+        {canListen && (
+          <button
+            type="button"
+            className="voice"
+            aria-label={voice.listening ? 'கேட்பதை நிறுத்து' : 'பேசித் தட்டச்சு செய்க'}
+            title={voice.listening ? 'கேட்பதை நிறுத்து' : 'பேசித் தட்டச்சு செய்க'}
+            aria-pressed={voice.listening}
+            onClick={toggleVoice}
+          >
+            <i aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <path d="M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7" />
+              </svg>
+            </i>
+          </button>
+        )}
         <button type="button" className="board-open" aria-label="எழுத்துப் பலகை" title="எழுத்துப் பலகை" aria-expanded={board} onClick={openBoard}>
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M4 6h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM7 10h.01M10.3 10h.01M13.7 10h.01M17 10h.01M8 14.2h8" />
