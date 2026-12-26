@@ -214,8 +214,21 @@ export default function TypingPage() {
 
   useEffect(() => {
     document.fonts.load("40px 'Chola Kalvettu'", 'அ').then(() => window.dispatchEvent(new Event('resize')))
-    // On a phone this would open the keyboard before the page is even seen
-    if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) field.current.focus()
+  }, [])
+
+  // Ready to type as soon as the page opens
+  useLayoutEffect(() => field.current.focus({ preventScroll: true }), [])
+
+  // With a mouse the caret comes back after a click anywhere else. Not on phones, where
+  // a tap outside is how the keyboard is closed, nor for buttons pressed from a keyboard.
+  useEffect(() => {
+    if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return
+    const back = (event) => {
+      if (!event.detail || !window.getSelection().isCollapsed) return
+      requestAnimationFrame(() => field.current?.focus({ preventScroll: true }))
+    }
+    document.addEventListener('click', back)
+    return () => document.removeEventListener('click', back)
   }, [])
 
   return (
@@ -304,10 +317,11 @@ export default function TypingPage() {
           </svg>
           <span>நீக்கு</span>
         </button>
-        <label>
-          <input type="checkbox" checked={noDots} onChange={(e) => setNoDots(e.target.checked)} />
-          புள்ளி இல்லாமல்
-        </label>
+        {/* On: with the dots. Off: without them, as on the old stones */}
+        <button type="button" className="dots" role="switch" aria-checked={!noDots} onClick={() => setNoDots(!noDots)}>
+          புள்ளி
+          <i aria-hidden="true" />
+        </button>
         <button type="button" className="board-open" aria-expanded={board} onClick={openBoard}>
           எழுத்துப் பலகை
         </button>

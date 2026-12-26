@@ -15,8 +15,8 @@ body {
 :root {
   --ink: #482b0a;
   --ink-rgb: 72 43 10;
-  --brown: #70341a;
-  --brown-rgb: 112 52 26;
+  --brown: #5e2912;
+  --brown-rgb: 94 41 18;
   --shade-rgb: 59 35 11;
   --caret: #8c2f14;
   --on-brown: #fff3d6;
@@ -24,7 +24,8 @@ body {
   --box: rgb(255 246 220 / 38%);
   --sheet: rgb(240 222 178 / 75%);
   --wall: url('./assets/b.webp');
-  --evening: linear-gradient(transparent, transparent);
+  /* The light over the wall. By day: the same shape as in the evening, but light, and softening the bright paper */
+  --light: radial-gradient(75% 70% at 50% 48%, rgb(226 184 118 / 34%), rgb(168 112 52 / 34%) 70%, rgb(104 60 22 / 48%) 130%);
   --edge-x: max(2.7vw, 14px);
   --edge-y: 3dvh;
   --below-logo: calc(var(--edge-y) + 22px - var(--menu-size) * 0.42 + var(--logo) * 0.502);
@@ -38,7 +39,7 @@ body {
   overflow: hidden;
   color: var(--ink);
   font-family: 'Kavivanar', cursive;
-  background: var(--evening), var(--wall) center / cover no-repeat;
+  background: var(--light), var(--wall) center / cover no-repeat;
 }
 
 /* Desktop: same place and size as the about screen design.
@@ -637,8 +638,7 @@ svg {
   font-size: clamp(14px, 1.25vw, 24px);
 }
 
-.typing-tools button,
-.typing-tools label {
+.typing-tools button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -667,47 +667,42 @@ svg {
   cursor: default;
 }
 
-.typing-tools button:not(:disabled):hover,
-.typing-tools label:hover {
+.typing-tools button:not(:disabled):hover {
   color: var(--ink);
 }
 
-.typing-tools input {
+/* The dots switch: the small diamond of the menu line slides along a track */
+.typing-tools .dots i {
   position: relative;
   flex: none;
   box-sizing: border-box;
-  width: 1.15em;
-  height: 1.15em;
-  margin: 0;
+  width: 2.3em;
+  height: 1.25em;
   border: 1.5px solid currentColor;
-  border-radius: 0.2em;
-  appearance: none;
-  background: var(--box);
-  color: inherit;
-  cursor: pointer;
+  border-radius: 1em;
+  transition: background 0.2s ease;
 }
 
-/* Ticked: the small diamond of the menu line */
-.typing-tools input::before {
+.typing-tools .dots i::before {
   content: '';
   position: absolute;
-  inset: 0;
-  width: 0.56em;
-  height: 0.56em;
-  margin: auto;
+  top: calc(50% - 0.29em);
+  left: 0.3em;
+  width: 0.58em;
+  height: 0.58em;
   background: currentColor;
   rotate: 45deg;
-  scale: 0;
-  transition: scale 0.2s ease;
+  transition: left 0.2s ease;
 }
 
-.typing-tools input:checked::before {
-  scale: 1;
+.typing-tools .dots[aria-checked='true'] i {
+  border-color: var(--brown);
+  background: var(--brown);
 }
 
-.typing-tools input:focus-visible {
-  outline: 2px solid currentColor;
-  outline-offset: 3px;
+.typing-tools .dots[aria-checked='true'] i::before {
+  left: calc(100% - 0.88em);
+  background: var(--on-brown);
 }
 
 .typing-tools svg {
@@ -1644,21 +1639,10 @@ svg {
   }
 }
 
+/* Phones: no sample words, so the page stays plain */
 @media (max-width: 559px) {
   .words {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 6px;
-    margin-bottom: 0;
-  }
-
-  .words button {
-    min-height: 43px;
-    padding: 0 4px;
-  }
-
-  .words b {
-    font-size: clamp(15px, 4.6vw, 20px);
+    display: none;
   }
 }
 
@@ -1810,7 +1794,7 @@ svg {
   --paper: #1a0f07;
   --box: rgb(255 200 120 / 9%);
   --sheet: rgb(32 18 8 / 88%);
-  --evening: radial-gradient(75% 70% at 50% 48%, rgb(74 38 10 / 74%), rgb(24 13 6 / 90%) 70%, rgb(14 8 4 / 94%));
+  --light: radial-gradient(75% 70% at 50% 48%, rgb(74 38 10 / 74%), rgb(24 13 6 / 90%) 70%, rgb(14 8 4 / 94%));
   --gold: brightness(0) invert(78%) sepia(38%) saturate(560%) hue-rotate(352deg);
 }
 
@@ -2028,15 +2012,6 @@ svg {
     margin-top: var(--air);
   }
 
-  .words {
-    gap: calc(6px + var(--air) * 0.35);
-    margin-bottom: var(--air);
-  }
-
-  .words button {
-    min-height: calc(42px + var(--air) * 0.6);
-  }
-
   .typing-tools {
     gap: calc(5px + var(--air) * 0.5) 12px;
     margin-top: calc(4px + var(--air));
@@ -2067,13 +2042,6 @@ svg {
 
   .install dl > div {
     padding-block: calc(3px + var(--air) * 0.3);
-  }
-}
-
-/* Two words to try are enough where the height is short */
-@media (max-width: 559px) and (max-height: 730px) {
-  .words button:nth-child(n + 3) {
-    display: none;
   }
 }
 
@@ -2138,7 +2106,7 @@ svg {
   color: var(--ink);
 }
 
-/* Letter sizes, clear all and the dots choice share one row on phones */
+/* Letter sizes, clear all and the letter board share one row on phones */
 @media (max-width: 559px) {
   .typing-tools {
     column-gap: 8px;
@@ -2157,13 +2125,13 @@ svg {
     min-height: 44px;
     padding: 0 9px;
   }
-
-  .typing-tools > label {
-    margin-left: auto;
-  }
 }
 
 @media (max-width: 350px) {
+  .typing-tools > .clear {
+    min-width: 42px;
+  }
+
   .typing-tools > .clear span {
     display: none;
   }
@@ -2176,15 +2144,6 @@ svg {
     min-width: 42px;
   }
 
-  .typing-tools > .clear {
-    min-width: 42px;
-  }
-
-  .typing-tools > label {
-    gap: 0.35em;
-    font-size: 14.5px;
-  }
-
   .board-actions button {
     font-size: 13px;
   }
@@ -2195,5 +2154,78 @@ svg {
   .typing-tools {
     column-gap: 14px;
     font-size: clamp(14px, 2.3vw, 19px);
+  }
+}
+
+/* Phones: plain words and thin lines in place of boxes. The places to touch stay as large. */
+@media (max-width: 559px) {
+  .typing-tools .sizes button,
+  .typing-tools > button {
+    border: 0;
+    border-radius: 0;
+    background: none;
+  }
+
+  .typing-tools {
+    row-gap: 0;
+  }
+
+  .typing-tools .sizes {
+    gap: 0;
+    /* The first letter lines up with the edge of the page */
+    margin-left: -10px;
+  }
+
+  .typing-tools > .dots,
+  .typing-tools > .save {
+    box-sizing: border-box;
+    min-height: 48px;
+    /* Wide enough that they always take a row of their own */
+    flex: 1 1 50%;
+    margin-top: calc(var(--air) * 0.5);
+    white-space: nowrap;
+  }
+
+  /* Right end of the first row, over the download */
+  .typing-tools > .board-open {
+    margin-left: auto;
+    padding-right: 0;
+  }
+
+  .typing-tools > .dots {
+    position: relative;
+    flex-basis: 40%;
+    justify-content: flex-start;
+    padding-left: 0;
+  }
+
+  /* One line across both, which stays even when the download is not ready */
+  .typing-tools > .dots::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: calc(100vw - var(--edge-x) * 2);
+    border-top: 1px solid rgb(var(--ink-rgb) / 25%);
+    pointer-events: none;
+  }
+
+  .typing-tools > .save {
+    justify-content: flex-end;
+    margin-left: -8px;
+    padding-right: 0;
+  }
+
+  .typing-tools button:not(:disabled):active {
+    background: none;
+    opacity: 0.55;
+  }
+}
+
+/* Phones, upright or sideways: the letter board comes before the dots choice */
+@media (max-width: 559px), (max-height: 600px) and (max-width: 940px) and (orientation: landscape) {
+  .typing-tools > .dots,
+  .typing-tools > .save {
+    order: 1;
   }
 }

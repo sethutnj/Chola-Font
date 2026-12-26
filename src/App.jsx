@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import logo from './assets/logo.png'
 import logoTimes from './assets/logo-time.png'
 import tree from './assets/banana-tree.png'
@@ -24,8 +25,21 @@ function usePage() {
   const [page, setPage] = useState(readPage)
   useEffect(() => {
     const update = () => setPage(readPage())
+    // Phones open the keyboard only while a tap is being handled, so the typing
+    // page is put up within the tap itself, not after the address has changed
+    const tap = (event) => {
+      if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+      if (!event.target.closest?.('a[href="#/enter"]') || readPage() === 'enter') return
+      event.preventDefault()
+      flushSync(() => setPage('enter'))
+      window.location.hash = '#/enter'
+    }
     window.addEventListener('hashchange', update)
-    return () => window.removeEventListener('hashchange', update)
+    document.addEventListener('click', tap)
+    return () => {
+      window.removeEventListener('hashchange', update)
+      document.removeEventListener('click', tap)
+    }
   }, [])
   return page
 }
