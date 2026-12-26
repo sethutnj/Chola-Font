@@ -3,8 +3,9 @@ import frame from './assets/frame.png'
 import ChangingTitle from './ChangingTitle.jsx'
 import BasedOn from './BasedOn.jsx'
 import LetterBoard from './LetterBoard.jsx'
+import VoiceGuide from './VoiceGuide.jsx'
 import { useKeyboard } from './useKeyboard.js'
-import { canListen, useVoice } from './useVoice.js'
+import { canListen, needsGuide, useVoice } from './useVoice.js'
 import { drawLetters } from './letterImage.js'
 import { allToTamil, toTamil } from './tamil.js'
 
@@ -75,6 +76,7 @@ export default function TypingPage() {
   const [position, setPosition] = useState(0)
   // On phones and tablets the board opens from a button
   const [board, setBoard] = useState(false)
+  const [guide, setGuide] = useState(false)
 
   // Spoken words go between the text before the caret and the text after it
   const around = useRef(['', ''])
@@ -89,6 +91,10 @@ export default function TypingPage() {
   })
 
   function toggleVoice() {
+    if (needsGuide) {
+      setGuide(true)
+      return
+    }
     if (voice.listening) {
       voice.stop()
       return
@@ -449,6 +455,7 @@ export default function TypingPage() {
         onClear={clearAll}
         onClose={() => setBoard(false)}
       />
+      {guide && <VoiceGuide onClose={() => setGuide(false)} onType={() => field.current.focus()} />}
     </section>
   )
 }
