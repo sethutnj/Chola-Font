@@ -11,7 +11,7 @@ export function points(source, [x, y, w, h], side) {
   return { canvas, image: pen.getImageData(0, 0, canvas.width, canvas.height) }
 }
 
-// Hands pictures to the reader and gets back what it found, or null
+// Hands pictures to the reader and gets back what it found, or null; `careful` takes longer
 export function useReader() {
   const worker = useRef(null)
   const waiting = useRef(new Map())
@@ -34,11 +34,11 @@ export function useReader() {
   }, [])
   const next = useRef(0)
   return useCallback(
-    (image) =>
+    (image, careful = false) =>
       new Promise((done) => {
         const id = ++next.current
         waiting.current.set(id, done)
-        worker.current.postMessage({ id, image: { width: image.width, height: image.height, data: image.data } }, [
+        worker.current.postMessage({ id, careful, image: { width: image.width, height: image.height, data: image.data } }, [
           image.data.buffer,
         ])
       }),

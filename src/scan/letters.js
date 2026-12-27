@@ -83,7 +83,31 @@ function strokes(picture, reach, light) {
 
 // Carved lines on rough stone: long dark (or light) lines about `thick` wide, however faint,
 // while the grain of the stone, which has no direction, is averaged away
-function grooves(picture, thick, light) {
+// The picture with its edge drawn out, so lines close to it are followed to their end
+function widen({ width, height, data }, by) {
+  const w = width + 2 * by
+  const h = height + 2 * by
+  const out = new Float32Array(w * h)
+  for (let y = 0; y < h; y++) {
+    const v = Math.min(height - 1, Math.max(0, y - by)) * width
+    for (let x = 0; x < w; x++) out[y * w + x] = data[v + Math.min(width - 1, Math.max(0, x - by))]
+  }
+  return { width: w, height: h, data: out }
+}
+
+function grooves(small, thick, light) {
+  const by = Math.ceil(thick * 1.2) + 1
+  const picture = widen(small, by)
+  const mask = follow(picture, thick, light)
+  const out = new Uint8Array(small.width * small.height)
+  for (let y = 0; y < small.height; y++) {
+    const from = (y + by) * picture.width + by
+    out.set(mask.subarray(from, from + small.width), y * small.width)
+  }
+  return out
+}
+
+function follow(picture, thick, light) {
   const { width, height } = picture
   const { data } = blur(picture, Math.max(1, Math.round(thick / 5)))
   const best = new Float32Array(width * height)
@@ -210,12 +234,8 @@ export function findLetters(picture, { light = false, thick = 0 } = {}) {
     ? grooves(picture, thick, light)
     : strokes(blur(picture, Math.max(1, Math.round(small / 300))), Math.max(8, Math.round(small / 9)), light)
   let all = parts(mask, width, height).filter((p) => p.points.length > Math.max(12, thick * thick * 1.5))
-  // Letters cut by the edge can't be read; frames, stains and cracks fill the picture
-  const edge = thick ? Math.round(thick * 1.15) + 1 : -1
-  all = all.filter(
-    (p) => p.x0 > edge && p.y0 > edge && p.x1 < width - edge && p.y1 < height - edge &&
-      wide(p) < width * 0.92 && high(p) < height * 0.92,
-  )
+  // Frames, stains and long cracks fill the picture
+  all = all.filter((p) => wide(p) < width * 0.92 && high(p) < height * 0.92)
   if (!all.length) return { lines: [], width, height }
   const big = Math.max(...all.map(high))
   const tall = middle(all.filter((p) => high(p) > big * 0.3).map(high))

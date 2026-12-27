@@ -133,7 +133,7 @@ export default function ScanPage() {
     setState('still')
     setResult(null)
     setBusy(true)
-    const got = await read(image)
+    const got = await read(image, true)
     if (latest.current !== id) return
     setBusy(false)
     setResult(got ?? { lines: [], boxes: [] })

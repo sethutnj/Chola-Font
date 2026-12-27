@@ -281,7 +281,7 @@ export default function MarkPage() {
       const base = { photo, width: canvas.width, height: canvas.height, address: URL.createObjectURL(photo), letters: [], text: '' }
       setWork({ ...base, id })
       setBusy(true)
-      const got = await read(image)
+      const got = await read(image, true)
       if (count.current !== id) return
       const letters = (got?.letters ?? []).map((l, i) => ({
         ...l,
