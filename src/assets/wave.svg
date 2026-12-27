@@ -1,4 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="36" height="20" viewBox="0 0 36 20">
-  <path d="M-18 10q9 16 18 0t18 0t18 0t18 0" fill="none" stroke="#70341a" stroke-width="2.6"/>
-  <g fill="#70341a"><circle cx="9" cy="13" r="2.2"/><circle cx="27" cy="7" r="2.2"/></g>
+<svg xmlns="http://www.w3.org/2000/svg" width="64.5" height="20" viewBox="0 0 64.5 20">
+  <!-- The creeper above the typing frame, without its straight line; repeats sideways -->
+  <g fill="none" stroke="#70341a" stroke-width="2.3" stroke-linecap="round">
+    <path d="M-25.250 3.500C-13.500 3.500-5 16.800 7 16.800S27.500 3.500 39.250 3.500 59.500 16.800 71.500 16.800"/>
+    <path d="M5.200 9.800C9 7.700 13.800 9 12.600 12.600 11.700 15.300 9.300 16.600 7 16.800"/>
+    <path d="M32.200 9.600C33.500 14.600 43 15 44 10 44.500 6.800 41 5.600 37.500 6.500"/>
+  </g>
 </svg>

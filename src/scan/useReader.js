@@ -1,0 +1,47 @@
+import { useCallback, useEffect, useRef } from 'react'
+
+// A part of a video or picture as plain points, no longer than `side`
+export function points(source, [x, y, w, h], side) {
+  const scale = Math.min(1, side / Math.max(w, h))
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.max(1, Math.round(w * scale))
+  canvas.height = Math.max(1, Math.round(h * scale))
+  const pen = canvas.getContext('2d', { willReadFrequently: true })
+  pen.drawImage(source, x, y, w, h, 0, 0, canvas.width, canvas.height)
+  return { canvas, image: pen.getImageData(0, 0, canvas.width, canvas.height) }
+}
+
+// Hands pictures to the reader and gets back what it found, or null
+export function useReader() {
+  const worker = useRef(null)
+  const waiting = useRef(new Map())
+  useEffect(() => {
+    const jobs = waiting.current
+    const w = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' })
+    w.onmessage = ({ data }) => {
+      jobs.get(data.id)?.(data.failed ? null : data)
+      jobs.delete(data.id)
+    }
+    w.onerror = () => {
+      jobs.forEach((done) => done(null))
+      jobs.clear()
+    }
+    worker.current = w
+    return () => {
+      w.terminate()
+      jobs.clear()
+    }
+  }, [])
+  const next = useRef(0)
+  return useCallback(
+    (image) =>
+      new Promise((done) => {
+        const id = ++next.current
+        waiting.current.set(id, done)
+        worker.current.postMessage({ id, image: { width: image.width, height: image.height, data: image.data } }, [
+          image.data.buffer,
+        ])
+      }),
+    [],
+  )
+}

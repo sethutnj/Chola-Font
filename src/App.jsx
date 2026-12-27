@@ -11,10 +11,13 @@ import ContactPage from './ContactPage.jsx'
 import DownloadPage from './DownloadPage.jsx'
 import CowElephant from './CowElephant.jsx'
 import Lamp from './Lamp.jsx'
+import MarkPage from './MarkPage.jsx'
 import DrawnImage from './DrawnImage.jsx'
+import ScanPage from './ScanPage.jsx'
 import TypingPage from './TypingPage.jsx'
 
-const PAGES = ['enter', 'about', 'download', 'contact']
+// 'mark' is in no menu: the club opens it by its address, #/mark
+const PAGES = ['enter', 'about', 'download', 'contact', 'scan', 'mark']
 
 function readPage() {
   const name = window.location.hash.replace(/^#\/?/, '')
@@ -47,6 +50,7 @@ function usePage() {
 const LINKS = [
   ['about', 'அறிமுகம்'],
   ['enter', 'எழுத்துரு'],
+  ['download', 'பதிவிறக்கம்'],
   ['contact', 'தொடர்பு'],
 ]
 
@@ -76,6 +80,8 @@ function Menu({ page }) {
       {LINKS.map(([name, label]) => (
         <a
           key={name}
+          className={`to-${name}`}
+          aria-label={label}
           href={`#/${name}`}
           aria-current={page === name ? 'page' : undefined}
           onPointerEnter={(e) => e.pointerType === 'mouse' && setPointed(name)}
@@ -83,17 +89,22 @@ function Menu({ page }) {
           onFocus={(e) => e.target.matches(':focus-visible') && setPointed(name)}
           onBlur={() => setPointed(null)}
         >
-          {label}
+          {/* On phones the icon stands for the word */}
+          {name === 'download' && (
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 3v12M7 10.5l5 5 5-5M4 17v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" />
+            </svg>
+          )}
+          <span>{label}</span>
         </a>
       ))}
-      {place && <i className="mark" style={place} aria-hidden="true" />}
+      {place && <i className={`mark under-${target}`} style={place} aria-hidden="true" />}
       <Lamp />
-      <button type="button" className="search" aria-label="தேடல்">
+      <a className="to-scan" aria-label="கல்வெட்டு வாசிக்க" href="#/scan" aria-current={page === 'scan' ? 'page' : undefined}>
         <svg viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="10.5" cy="10.5" r="6.5" />
-          <path d="M15.5 15.5 21 21" />
+          <path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3M3 12h18" />
         </svg>
-      </button>
+      </a>
     </nav>
   )
 }
@@ -142,6 +153,8 @@ export default function App() {
       {page === 'about' && <AboutPage />}
       {page === 'download' && <DownloadPage />}
       {page === 'contact' && <ContactPage />}
+      {page === 'scan' && <ScanPage />}
+      {page === 'mark' && <MarkPage />}
     </main>
   )
 }

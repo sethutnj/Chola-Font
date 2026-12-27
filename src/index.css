@@ -177,7 +177,7 @@ button:focus-visible {
     opacity: 0.6;
   }
 
-  .menu .search:hover svg {
+  .menu .to-scan:hover svg {
     rotate: -14deg;
     scale: 1.12;
   }
@@ -198,20 +198,19 @@ button:focus-visible {
   }
 }
 
-.search {
-  color: inherit;
-  display: grid;
-  place-items: center;
+.menu .to-scan {
+  justify-content: center;
   width: 44px;
   height: 44px;
   margin-right: -10px;
-  padding: 0;
-  border: 0;
-  background: none;
-  cursor: pointer;
 }
 
-.search svg {
+/* An icon: it takes the colour of the page being read, not the line */
+.menu .mark.under-scan {
+  display: none;
+}
+
+.menu .to-scan svg {
   width: 1.35em;
   font-size: max(17px, var(--menu-size));
 }
@@ -1064,7 +1063,7 @@ svg {
 }
 
 /* ---------- Phones ----------
-   One layout for every page: logo and search on top, the menu in one row
+   One layout for every page: logo and scan icon on top, the menu in one row
    under them, then the page, always starting at the same height. */
 @media (max-width: 559px) {
   :root {
@@ -1095,7 +1094,7 @@ svg {
     border-bottom: 1px solid rgb(var(--ink-rgb) / 30%);
   }
 
-  .menu .search {
+  .menu .to-scan {
     position: absolute;
     right: -10px;
     bottom: calc(100% + 6px);
@@ -1885,7 +1884,7 @@ svg {
 
 /* Brown line drawings turn gold */
 :root[data-lamp] :is(.logo, .cow:not(.pair), .pair img, .figure, .dancer, .temple, .typing-frame img, .hero img, .hero canvas:not(.dust)),
-:root[data-lamp] :is(.typing-frame, .typing-title, .about-text h1)::after,
+:root[data-lamp] :is(.typing-frame, .typing-title, .about-text h1, :is(.scan, .marking) > h1)::after,
 :root[data-lamp] .typing-frame::before {
   filter: var(--gold);
 }
@@ -2141,32 +2140,6 @@ svg {
   font: inherit;
 }
 
-.typing-download {
-  position: absolute;
-  /* The middle of the title's line */
-  top: 0.72em;
-  left: calc(100% + 0.1em);
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  min-height: 44px;
-  padding: 0 8px;
-  color: var(--brown);
-  text-decoration: none;
-  text-shadow: none;
-  white-space: nowrap;
-  transform: translateY(-50%);
-}
-
-.typing-download svg {
-  flex: none;
-  width: max(18px, 0.8em);
-}
-
-.typing-download:hover {
-  color: var(--ink);
-}
-
 /* Letter sizes, clear all and the letter board share one row on phones */
 @media (max-width: 559px) {
   .typing-tools {
@@ -2275,11 +2248,6 @@ svg {
     width: min-content;
     font-size: 16px;
     line-height: 1.35;
-  }
-
-  /* Beside the short first word */
-  .typing-download {
-    left: 2.9em;
   }
 }
 
@@ -2826,4 +2794,578 @@ svg {
   .voice-guide .guide-close {
     top: 2px;
   }
+}
+
+/* The font download: a word in the menu, and where that has no room an icon beside the lamp */
+.menu .to-download svg {
+  display: none;
+  width: 1.3em;
+  font-size: max(17px, var(--menu-size));
+}
+
+@media (max-width: 699px), (max-height: 600px) and (orientation: landscape) {
+  .menu .to-download {
+    order: 1;
+    justify-content: center;
+    width: 44px;
+  }
+
+  .menu .to-download svg {
+    display: block;
+  }
+
+  .menu .to-download span,
+  .menu .mark.under-download {
+    display: none;
+  }
+
+  .menu :is(.lamp, .to-scan) {
+    order: 2;
+  }
+}
+
+@media (max-width: 559px) {
+  .menu .to-download {
+    position: absolute;
+    right: 78px;
+    bottom: calc(100% + 6px);
+  }
+}
+
+/* ---------- Reading an inscription ----------
+   The camera and the reading: one above the other on upright screens, side by side on wide ones */
+.scan {
+  position: absolute;
+  inset: calc(var(--below-logo) + 2dvh) var(--edge-x) calc(2.5dvh + env(safe-area-inset-bottom));
+  display: grid;
+  grid-template: 'title' auto 'view' minmax(0, 1.15fr) 'tools' auto 'text' minmax(0, 1fr) / minmax(0, 1fr);
+  gap: 12px;
+  width: min(100% - 2 * var(--edge-x), 720px);
+  margin-inline: auto;
+  font-size: clamp(16px, 1.3vw, 21px);
+}
+
+:is(.scan, .marking) > h1 {
+  grid-area: title;
+  width: fit-content;
+  margin: 0;
+  font-size: clamp(22px, 2.3vw, 38px);
+  font-weight: 400;
+  line-height: 1.35;
+}
+
+:is(.scan, .marking) > h1::after {
+  content: '';
+  display: block;
+  width: 72%;
+  height: 0.36em;
+  margin-top: 0.1em;
+  background: url('./assets/wave.svg') left center / auto 100% round;
+}
+
+.scan-view {
+  grid-area: view;
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgb(var(--brown-rgb) / 55%);
+  border-radius: 10px;
+  background: #1d120a;
+}
+
+.scan-view :is(video, canvas) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.scan-view video {
+  object-fit: cover;
+}
+
+.scan-view canvas {
+  object-fit: contain;
+}
+
+.scan:not(.is-live) .scan-view video,
+.scan:not(.is-still) .scan-view canvas,
+.scan:not(.is-live) .scan-frame {
+  visibility: hidden;
+}
+
+/* Four corners; what lies outside is not read */
+.scan-frame {
+  --corner: #ffd479;
+  position: absolute;
+  inset: 12% 6% 22%;
+  background:
+    linear-gradient(var(--corner) 0 0) 0 0 / 26px 3px,
+    linear-gradient(var(--corner) 0 0) 0 0 / 3px 26px,
+    linear-gradient(var(--corner) 0 0) 100% 0 / 26px 3px,
+    linear-gradient(var(--corner) 0 0) 100% 0 / 3px 26px,
+    linear-gradient(var(--corner) 0 0) 0 100% / 26px 3px,
+    linear-gradient(var(--corner) 0 0) 0 100% / 3px 26px,
+    linear-gradient(var(--corner) 0 0) 100% 100% / 26px 3px,
+    linear-gradient(var(--corner) 0 0) 100% 100% / 3px 26px;
+  background-repeat: no-repeat;
+  box-shadow: 0 0 0 100vmax rgb(20 10 2 / 38%);
+}
+
+.scan-hint {
+  position: absolute;
+  inset: auto 0 0;
+  margin: 0;
+  padding: 0.5em 1em;
+  color: #fff3d6;
+  font-size: 0.92em;
+  line-height: 1.45;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.scan:not(.is-live) .scan-hint {
+  inset: 0;
+  display: grid;
+  place-content: center;
+}
+
+.scan-tools {
+  grid-area: tools;
+  display: flex;
+  gap: 10px;
+}
+
+.scan-tools button {
+  flex: 1;
+  min-height: 46px;
+  padding: 4px 10px;
+  border: 1px solid rgb(var(--brown-rgb) / 60%);
+  border-radius: 6px;
+  color: var(--brown);
+  background: none;
+  font: inherit;
+  line-height: 1.3;
+  cursor: pointer;
+}
+
+.scan-tools .scan-main {
+  color: var(--on-brown);
+  background: var(--brown);
+}
+
+.scan-text {
+  grid-area: text;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(var(--brown-rgb) / 45%) transparent;
+}
+
+.scan-text p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.scan-text h2 {
+  margin: 0;
+  color: var(--brown);
+  font-size: 0.86em;
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+.scan-carved {
+  min-height: 1.5em;
+  margin-bottom: 8px;
+  font-family: 'Ravi Balur', 'Kavivanar', cursive;
+  font-size: 1.75em;
+  line-height: 1.5;
+}
+
+.scan-today {
+  font-size: 1.3em;
+  line-height: 1.5;
+}
+
+.scan-text .scan-empty,
+.scan-text .scan-note {
+  margin-top: 6px;
+  font-size: 0.86em;
+  line-height: 1.5;
+  opacity: 0.85;
+}
+
+@media (max-width: 559px) {
+  .scan {
+    inset: var(--page-top) var(--edge-x) calc(10px + env(safe-area-inset-bottom));
+    gap: 10px;
+    width: auto;
+  }
+}
+
+/* Wide screens and phones held sideways: the camera on the left, the reading beside it */
+@media (min-width: 560px) and (orientation: landscape) {
+  .scan {
+    grid-template: auto minmax(0, 1fr) auto / minmax(0, 1.35fr) minmax(0, 1fr);
+    grid-template-areas: 'view title' 'view text' 'tools text';
+    column-gap: clamp(18px, 3vw, 52px);
+    width: min(100% - 2 * var(--edge-x), 1240px);
+  }
+}
+
+/* Low screens: the title gives its room to the reading */
+@media (max-height: 600px) {
+  .scan {
+    row-gap: 8px;
+  }
+
+  .scan > h1 {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+}
+
+@media (max-height: 600px) and (max-width: 559px) {
+  .scan {
+    grid-template-rows: 0 minmax(0, 1.15fr) auto minmax(0, 1fr);
+  }
+}
+
+@media (max-height: 600px) and (min-width: 560px) and (orientation: landscape) {
+  .scan {
+    top: max(11dvh, calc(var(--edge-y) + 50px + env(safe-area-inset-top)));
+    left: calc(var(--edge-x) + var(--logo) * 0.85);
+    width: auto;
+    gap: 8px;
+  }
+}
+
+/* ---------- Marking letters, for the club ---------- */
+.marking {
+  position: absolute;
+  inset: calc(var(--below-logo) + 2dvh) var(--edge-x) calc(2.5dvh + env(safe-area-inset-bottom));
+  display: grid;
+  grid-template: 'title' auto 'main' minmax(0, 1fr) 'panel' auto 'note' auto / minmax(0, 1fr);
+  gap: 10px;
+  max-width: 760px;
+  margin-inline: auto;
+  font-size: clamp(16px, 1.3vw, 20px);
+}
+
+.marking :is(button, input, textarea) {
+  color: inherit;
+  font: inherit;
+}
+
+.marking button {
+  cursor: pointer;
+}
+
+.marking button:disabled {
+  opacity: var(--off);
+  cursor: default;
+}
+
+.marking .scan-tools .scan-main {
+  color: var(--on-brown);
+}
+
+.marking-photo {
+  grid-area: main;
+  overflow: hidden;
+  border: 1px solid rgb(var(--brown-rgb) / 55%);
+  border-radius: 10px;
+  background: #1d120a;
+}
+
+.marking-photo svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.marking-photo rect {
+  fill: rgb(255 212 121 / 6%);
+  stroke: #ffd479;
+  stroke-width: 1.5px;
+  vector-effect: non-scaling-stroke;
+}
+
+.marking-photo text {
+  fill: #fff3d6;
+  stroke: #1d120a;
+  stroke-width: 0.18em;
+  paint-order: stroke;
+}
+
+.marking-photo .sure rect {
+  stroke: #8fe08a;
+}
+
+.marking-photo .chosen rect,
+.marking-photo .drawn {
+  fill: rgb(255 255 255 / 18%);
+  stroke: #fff;
+  stroke-width: 3px;
+}
+
+.marking-panel {
+  grid-area: panel;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+}
+
+/* Always as high as with a letter chosen, so the picture does not jump */
+.marking-letter {
+  display: flex;
+  align-items: center;
+  align-content: flex-start;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-height: 44px;
+}
+
+.marking-panel > * {
+  flex: none;
+}
+
+@media (max-width: 559px) {
+  .marking-letter {
+    min-height: 94px;
+  }
+}
+
+.marking-letter p {
+  margin: 0;
+  font-size: 0.92em;
+  line-height: 1.4;
+}
+
+.marking-letter button {
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 2px 10px;
+  border: 1px solid rgb(var(--brown-rgb) / 60%);
+  border-radius: 6px;
+  background: none;
+}
+
+.marking-letter button[aria-pressed='true'] {
+  color: var(--on-brown);
+  background: var(--brown);
+}
+
+.marking :is(input:not([type]), textarea) {
+  box-sizing: border-box;
+  border: 1px solid rgb(var(--brown-rgb) / 60%);
+  border-radius: 6px;
+  color: var(--ink);
+  background: var(--box);
+}
+
+.marking-letter input {
+  flex: none;
+  width: 72px;
+  height: 44px;
+  padding: 0 8px;
+  text-align: center;
+}
+
+.marking label {
+  color: var(--brown);
+  font-size: 0.86em;
+}
+
+.marking textarea {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  padding: 6px 10px;
+  font-size: max(16px, 1.1em);
+  line-height: 1.5;
+  resize: none;
+}
+
+.marking-start {
+  grid-area: main / main / panel / main;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.marking-start > * {
+  flex: none;
+}
+
+.marking-start ol {
+  margin: 0;
+  padding-left: 1.4em;
+  line-height: 1.6;
+}
+
+.marking-count {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+.marking-count h2 {
+  margin: 0;
+  font-size: 1.05em;
+  font-weight: 400;
+}
+
+.marking-count button {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  color: var(--brown);
+  background: none;
+}
+
+.marking-count svg {
+  width: 1.3em;
+}
+
+.marking-start ul {
+  flex: 1 1 130px;
+  min-height: 130px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.marking-start li:has(.marking-open) {
+  display: flex;
+  align-items: center;
+  border-top: 1px solid rgb(var(--ink-rgb) / 25%);
+}
+
+.marking-open {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+
+.marking-open img {
+  flex: none;
+  width: 84px;
+  height: 48px;
+  border-radius: 4px;
+  object-fit: cover;
+}
+
+.marking-open span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.marking-drop {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: none;
+}
+
+.marking-drop svg {
+  width: 18px;
+}
+
+.marking-note {
+  margin: 0;
+  font-size: 0.86em;
+  line-height: 1.45;
+}
+
+.marking > .marking-note {
+  grid-area: note;
+  color: var(--brown);
+}
+
+.marking > .marking-note:empty {
+  display: none;
+}
+
+@media (max-width: 559px) {
+  .marking {
+    inset: var(--page-top) var(--edge-x) calc(10px + env(safe-area-inset-bottom));
+  }
+}
+
+/* Wide screens: the picture on the left, the corrections beside it */
+@media (min-width: 900px) and (orientation: landscape), (min-width: 560px) and (max-height: 600px) {
+  .marking.is-open {
+    grid-template: 'title title' auto 'main panel' minmax(0, 1fr) 'note note' auto / minmax(0, 1.7fr) minmax(0, 1fr);
+    column-gap: clamp(14px, 2.4vw, 40px);
+    max-width: 1300px;
+  }
+}
+
+@media (max-height: 600px) {
+  .marking.is-open > h1 {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+}
+
+@media (max-height: 600px) and (min-width: 560px) {
+  .marking {
+    top: max(11dvh, calc(var(--edge-y) + 50px + env(safe-area-inset-top)));
+    left: calc(var(--edge-x) + var(--logo) * 0.85);
+  }
+
+  .marking.is-open {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    column-gap: 12px;
+  }
+
+  .is-open .marking-panel {
+    overflow-y: auto;
+  }
+
+  .is-open .scan-tools button {
+    padding-inline: 4px;
+  }
+}
+
+/* A phone's keyboard is up: only the picture and what is being typed */
+.marking.is-typing {
+  z-index: 3;
+  top: var(--seen-top);
+  bottom: auto;
+  left: 0;
+  right: 0;
+  box-sizing: border-box;
+  height: var(--seen-height);
+  max-width: none;
+  padding: 8px var(--edge-x);
+  background: var(--light), var(--wall) center / cover;
+}
+
+.marking.is-typing :is(h1, .scan-tools) {
+  display: none;
 }

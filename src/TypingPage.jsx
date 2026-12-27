@@ -331,16 +331,6 @@ export default function TypingPage() {
       <header className="typing-head">
         <div className="typing-title">
           <ChangingTitle text="இரவி பாளூர் எழுத்துரு" still={text !== ''} href="#/download" />
-          <a
-            className="typing-download"
-            href="#/download"
-            aria-label="எழுத்துருவைப் பதிவிறக்க"
-            title="எழுத்துருவைப் பதிவிறக்க"
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M12 3v12M7 10.5l5 5 5-5M4 17v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" />
-            </svg>
-          </a>
         </div>
         <BasedOn />
       </header>
@@ -359,7 +349,7 @@ export default function TypingPage() {
                   show(w, w.length)
                 }}
               >
-                <b aria-hidden="true">{w}</b>
+                <b aria-hidden="true">{noDots ? dotless(w) : w}</b>
                 <small aria-hidden="true">{w}</small>
               </button>
             ))}
@@ -378,7 +368,8 @@ export default function TypingPage() {
             const w = word.current
             if (w && e.target.selectionStart !== w.start + toTamil(w.keys).length) word.current = null
           }}
-          placeholder={HINT}
+          // In today's letters, whose font has no joined ones of its own
+          placeholder={noDots ? HINT.replaceAll('\u0bcd', '') : HINT}
           aria-label={HINT}
           lang="ta"
           rows={1}
