@@ -2953,6 +2953,17 @@ svg {
   background: var(--brown);
 }
 
+/* Alone in the middle while the camera is on */
+.scan-tools .scan-take {
+  flex: 0 1 calc(50% - 5px);
+  margin-inline: auto;
+}
+
+.scan-take:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
 .scan-text {
   grid-area: text;
   overflow-y: auto;
@@ -3018,6 +3029,17 @@ svg {
   font-size: 0.86em;
   line-height: 1.5;
   opacity: 0.85;
+}
+
+.scan-text .is-other {
+  font-size: 1.1em;
+  opacity: 1;
+}
+
+@media (max-height: 600px) and (max-width: 640px) and (orientation: landscape) {
+  .scan-text .is-other {
+    font-size: 0.9em;
+  }
 }
 
 @media (max-width: 559px) {

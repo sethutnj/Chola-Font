@@ -102,7 +102,7 @@ export function toPicture({ width, height, data }) {
 
 // Reads a picture: lines of { options, dot, gap, box }, with how sure it is over all
 // With a `fitter` carved letters are also matched with the font's, and the
-// surer of the two readings is given: slower, for still pictures
+// surer of the two readings is given, with the one before it as `first`: slower, for still pictures
 export function readPicture(picture, reader, fitter) {
   const one = (light, thick, from = picture, fit = null) => {
     const { lines, tall, width } = findLetters(from, { light, thick })
@@ -171,7 +171,7 @@ export function readPicture(picture, reader, fitter) {
     const matched = arrange(pick(all.filter((l) => l.options[0].share > ENOUGH)))
     // Some photos read better one way, some the other: the surer reading is taken,
     // unless it is sure only because it left most letters out
-    if (matched.sure > quick.sure && matched.count > quick.count * 0.6) return matched
+    if (matched.sure > quick.sure && matched.count > quick.count * 0.6) return { ...matched, first: quick.lines }
   }
   return quick
 }

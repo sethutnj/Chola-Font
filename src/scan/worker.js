@@ -5,6 +5,8 @@ import { makeFitter } from './fit.js'
 import { makeReader } from './letters.js'
 import { makeFinder } from './lookup.js'
 import { readPicture, toPicture } from './read.js'
+import { isTamil } from './script.js'
+import { likeInscription } from './stone.js'
 import { toToday } from './tamil.js'
 
 // Reads away from the page, so the camera keeps moving while it thinks
@@ -38,10 +40,15 @@ const published = async (lines) => {
   }
 }
 
-self.onmessage = async ({ data: { id, image, careful } }) => {
+self.onmessage = async ({ data: { id, image, careful, only } }) => {
   try {
     const reader = await ready
-    const { lines } = readPicture(toPicture(image), reader, careful ? await matching() : null)
+    const picture = toPicture(image)
+    const nothing = (kind) => self.postMessage({ id, kind, boxes: [], lines: [], letters: [] })
+    // Other pictures are not read at all
+    if (only && likeInscription(image, picture) < 0) return nothing('other')
+    const { lines, first = lines } = readPicture(picture, reader, careful ? await matching() : null)
+    if (only && !isTamil(first)) return nothing('unclear')
     self.postMessage({
       id,
       width: image.width,

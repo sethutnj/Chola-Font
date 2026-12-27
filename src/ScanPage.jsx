@@ -1,10 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { points, useReader } from './scan/useReader.js'
 
-// How large a picture is read: small for the moving camera, larger for a still one
-const LIVE = 720
+// How large a picture is read
 const STILL = 1100
-const PAUSE = 350
 
 const HINTS = {
   opening: 'கேமரா திறக்கிறது…',
@@ -12,6 +10,10 @@ const HINTS = {
   denied: 'கேமராவுக்கு அனுமதி இல்லை. அனுமதி தந்து மீண்டும் முயலுக, அல்லது படம் ஒன்றைத் தேர்ந்தெடுக்க',
   none: 'நேரடிக் கேமரா இங்கே இயங்கவில்லை. கல்வெட்டைப் படம் எடுத்து வாசிக்கலாம்',
 }
+
+// Why nothing was read
+const OTHER = 'இது கல்வெட்டுப் படம் போல் தெரியவில்லை.'
+const UNCLEAR = 'தமிழ் எழுத்துகள் தெளிவாகத் தெரியவில்லை. தமிழ்க் கல்வெட்டின் அருகில் சென்று, ஒன்றிரண்டு வரிகளை மட்டும் நேராகக் காட்டுக'
 
 // The dots are left out, as on the stones; only ஸ்ரீ needs its own to be drawn as one letter
 const carved = (text) =>
@@ -62,8 +64,6 @@ function framed(video, frame) {
   const y = Math.max(0, (box.top - all.top - top) / scale)
   return [x, y, Math.min(w - x, box.width / scale), Math.min(h - y, box.height / scale)]
 }
-
-const strength = (result) => result.boxes.reduce((s, b) => s + b.share - 0.4, 0)
 
 export default function ScanPage() {
   const video = useRef(null)
@@ -121,36 +121,6 @@ export default function ScanPage() {
     }
   }, [wantsCamera, attempt])
 
-  // Reading the moving picture, again and again
-  useEffect(() => {
-    if (state !== 'live') return
-    let gone = false
-    let timer = 0
-    let shown = null
-    let since = 0
-    const look = async () => {
-      if (!document.hidden && video.current?.videoWidth) {
-        const { image } = points(video.current, framed(video.current, frame.current), LIVE)
-        const got = await read(image)
-        if (gone) return
-        // A blurred moment does not wipe away a good reading at once
-        const now = performance.now()
-        const better = got?.boxes.length && (!shown || strength(got) >= strength(shown) * 0.75)
-        if (got && (better || now - since > 2500)) {
-          shown = got.boxes.length ? got : null
-          since = now
-          setResult(got)
-        }
-      }
-      timer = setTimeout(look, PAUSE)
-    }
-    look()
-    return () => {
-      gone = true
-      clearTimeout(timer)
-    }
-  }, [state, read])
-
   const readStill = async (source, part) => {
     const id = ++latest.current
     const { canvas, image } = points(source, part, STILL)
@@ -162,7 +132,7 @@ export default function ScanPage() {
     setState('still')
     setResult(null)
     setBusy(true)
-    const got = await read(image, true)
+    const got = await read(image, { careful: true, only: true })
     if (latest.current !== id) return
     setBusy(false)
     setResult(got ?? { lines: [], boxes: [] })
@@ -214,6 +184,12 @@ export default function ScanPage() {
   const canMove = Boolean(navigator.mediaDevices?.getUserMedia)
   const blocked = state === 'denied' || state === 'none'
 
+  let message = 'படம் எடுத்ததும் வாசித்த எழுத்துகள் இங்கே தோன்றும்'
+  if (busy) message = 'வாசிக்கிறது…'
+  else if (result?.kind === 'other') message = `${OTHER} தமிழ்க் கல்வெட்டைப் படம் எடுக்க, அல்லது அதன் படம் ஒன்றைத் தேர்ந்தெடுக்க`
+  else if (state === 'still') message = UNCLEAR
+  else if (blocked) message = ''
+
   return (
     <section className={`scan is-${state}`}>
       <h1>கல்வெட்டு வாசிப்பு</h1>
@@ -226,9 +202,9 @@ export default function ScanPage() {
       </div>
 
       <div className="scan-tools">
-        {state === 'live' && (
-          <button type="button" className="scan-main" onClick={freeze}>
-            இதை வாசிக்க
+        {wantsCamera && (
+          <button type="button" className="scan-main scan-take" disabled={state !== 'live'} onClick={freeze}>
+            படம் எடுக்க
           </button>
         )}
         {((state === 'still' && canMove) || state === 'denied') && (
@@ -241,9 +217,11 @@ export default function ScanPage() {
             படம் எடுக்க
           </button>
         )}
-        <button type="button" onClick={() => choose.current.click()}>
-          படம் தேர்ந்தெடுக்க
-        </button>
+        {!wantsCamera && (
+          <button type="button" onClick={() => choose.current.click()}>
+            படம் தேர்ந்தெடுக்க
+          </button>
+        )}
         <input ref={take} type="file" accept="image/*" capture="environment" hidden onChange={picked} />
         <input ref={choose} type="file" accept="image/*" hidden onChange={picked} />
       </div>
@@ -268,15 +246,7 @@ export default function ScanPage() {
           </>
         )}
         {!lines.length && (
-          <p className="scan-empty">
-            {busy
-              ? 'வாசிக்கிறது…'
-              : state === 'still'
-                ? 'எழுத்துகள் தெரியவில்லை. அருகில் சென்று, ஒன்றிரண்டு வரிகளை மட்டும் நேராகக் காட்டுக'
-                : blocked
-                  ? ''
-                  : 'வாசித்த எழுத்துகள் இங்கே தோன்றும்'}
-          </p>
+          <p className={result?.kind === 'other' ? 'scan-empty is-other' : 'scan-empty'}>{message}</p>
         )}
         {lines.length > 0 && <p className="scan-note">இது தானியங்கி வாசிப்பு; பிழைகள் இருக்கலாம்</p>}
       </div>
