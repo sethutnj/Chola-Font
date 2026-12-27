@@ -17,7 +17,9 @@ const JOINED = { 'ஸ்ரீ': 'ஸ்ரீ', 'ட்டு': '\ue001', 'ண�
 const dotless = (text) => text.replace(/ஸ்ரீ|ட்டு|ண்டு|ன்றா|\u0bcd/g, (part) => JOINED[part] ?? '')
 
 // Words to try with one tap
-const WORDS = ['வணக்கம்', 'தஞ்சாவூர்', 'பெரிய கோவில்', 'ராஜராஜ சோழன்']
+const WORDS = ['வணக்கம்', 'தஞ்சாவூர்', 'பெரிய கோவில்', 'ராஜராஜ சோழன்', 'குந்தவை']
+
+const SAMPLES = 'மாதிரிச் சொற்களை முயன்று பாருங்கள்'
 
 // Letter sizes to step through; 1 is the normal size
 const SIZES = [0.5, 0.65, 0.8, 1, 1.25, 1.5, 1.8, 2.2]
@@ -48,7 +50,7 @@ const HINT = 'இங்கே தட்டச்சு செய்க'
 // The largest size at which the hint, half as large as the letters, stays on one line
 // and below the sample words
 function hintSize(area) {
-  const words = area.querySelector('.words')
+  const words = area.querySelector('.samples')
   pen.font = "100px 'Kavivanar', cursive"
   // The field keeps 0.2 of the size free on each side
   const oneLine = (area.clientWidth * 0.97) / (pen.measureText(HINT).width / 200 + 0.4)
@@ -56,12 +58,17 @@ function hintSize(area) {
   return Math.min(oneLine, (area.clientHeight - (words?.offsetHeight ?? 0) - 10) / 1.7)
 }
 
+// Scrolled down to its last row, or short enough to be seen whole
+const atEnd = (el) => el.scrollTop >= el.scrollHeight - el.clientHeight - 2
+
 export default function TypingPage() {
   const note = useRef(null)
   const area = useRef(null)
   const field = useRef(null)
   const caret = useRef(null)
   useKeyboard(field)
+  // Whether the field and the note were last left at their ends, to keep that on a turned phone
+  const ends = useRef({ field: true, note: true })
   // The word being typed in English letters: where it starts and its raw keys
   const word = useRef(null)
   const [text, setText] = useState('')
@@ -240,8 +247,10 @@ export default function TypingPage() {
 
   // Shrink the letters so the whole text always fits without page scroll
   useLayoutEffect(() => {
-    const fit = () => {
+    const fit = (changed) => {
       const el = field.current
+      const seen = el.scrollTop
+      const whole = el.style.overflowY !== 'auto'
       const room = area.current.clientHeight
       const largest = Math.min(area.current.clientWidth * 0.118, room * 0.36)
       const normal = Math.max(largest, 30)
@@ -256,29 +265,39 @@ export default function TypingPage() {
       }
       el.style.height = `${Math.min(el.scrollHeight, room)}px`
       el.style.overflowY = el.scrollHeight > room + 1 ? 'auto' : 'hidden'
+      // Letters added at the end are always seen; otherwise it stays where it was scrolled to
+      const place = document.activeElement === el ? el.selectionStart : position
+      if (place >= text.length && (changed || ends.current.field)) el.scrollTop = el.scrollHeight
+      // No longer seen whole, as when the keyboard opens: about where the next letter goes
+      else if (whole) el.scrollTop = (place / text.length) * el.scrollHeight - room / 2
+      else el.scrollTop = seen
+      ends.current.field = atEnd(el)
       el.style.transform = `translateY(${gapBelow(el, size)}px)`
+      area.current.style.setProperty('--size', `${size}px`)
       // End the blinking caret just above the line; the letters stop higher still
       area.current.style.clipPath = `inset(-100vh -100vw ${size * 0.07}px)`
       // With nothing typed yet, the size asked for is kept for the letters to come
       setShown(text ? size / normal : scale)
     }
-    fit()
+    const refit = () => fit(false)
+    fit(true)
     let live = true
-    document.fonts.ready.then(() => live && fit())
-    window.addEventListener('resize', fit)
-    window.addEventListener('madhil:room', fit)
+    document.fonts.ready.then(() => live && refit())
+    window.addEventListener('resize', refit)
+    window.addEventListener('madhil:room', refit)
     return () => {
       live = false
-      window.removeEventListener('resize', fit)
-      window.removeEventListener('madhil:room', fit)
+      window.removeEventListener('resize', refit)
+      window.removeEventListener('madhil:room', refit)
     }
   }, [text, scale, board])
 
   // Today's letters between the figures: the whole text, smaller when it is long.
-  // Beyond that it scrolls, and stays at the end that is being typed.
+  // Beyond that it scrolls, and goes to the end when something is typed.
   useLayoutEffect(() => {
-    const fit = () => {
+    const fit = (changed) => {
       const el = note.current
+      const seen = el.scrollTop
       el.style.fontSize = ''
       el.style.maxHeight = ''
       let size = parseFloat(getComputedStyle(el).fontSize)
@@ -293,14 +312,16 @@ export default function TypingPage() {
         const row = parseFloat(getComputedStyle(el).lineHeight)
         el.style.maxHeight = `${Math.floor((el.clientHeight + 1) / row) * row}px`
       }
-      el.scrollTop = el.scrollHeight
+      el.scrollTop = changed || ends.current.note ? el.scrollHeight : seen
+      ends.current.note = atEnd(el)
     }
-    fit()
-    window.addEventListener('resize', fit)
-    window.addEventListener('madhil:room', fit)
+    const refit = () => fit(false)
+    fit(true)
+    window.addEventListener('resize', refit)
+    window.addEventListener('madhil:room', refit)
     return () => {
-      window.removeEventListener('resize', fit)
-      window.removeEventListener('madhil:room', fit)
+      window.removeEventListener('resize', refit)
+      window.removeEventListener('madhil:room', refit)
     }
   }, [text, notice, board])
 
@@ -336,23 +357,26 @@ export default function TypingPage() {
       </header>
       <div className="typing-area" ref={area} onClick={() => field.current.focus()}>
         {!text && (
-          <div className="words" role="group" aria-label="முயன்று பார்க்க" onMouseDown={(e) => e.preventDefault()}>
-            {WORDS.map((w) => (
-              <button
-                key={w}
-                type="button"
-                aria-label={w}
-                onClick={(e) => {
-                  // Do not open the phone keyboard for this
-                  e.stopPropagation()
-                  voice.cancel()
-                  show(w, w.length)
-                }}
-              >
-                <b aria-hidden="true">{noDots ? dotless(w) : w}</b>
-                <small aria-hidden="true">{w}</small>
-              </button>
-            ))}
+          <div className="samples" role="group" aria-labelledby="samples-title" onMouseDown={(e) => e.preventDefault()}>
+            <p id="samples-title">{SAMPLES}</p>
+            <div className="words">
+              {WORDS.map((w) => (
+                <button
+                  key={w}
+                  type="button"
+                  aria-label={w}
+                  onClick={(e) => {
+                    // Do not open the phone keyboard for this
+                    e.stopPropagation()
+                    voice.cancel()
+                    show(w, w.length)
+                  }}
+                >
+                  <b aria-hidden="true">{noDots ? dotless(w) : w}</b>
+                  <small aria-hidden="true">{w}</small>
+                </button>
+              ))}
+            </div>
           </div>
         )}
         <textarea
@@ -360,6 +384,7 @@ export default function TypingPage() {
           className={noDots ? 'typing-field no-dots' : 'typing-field'}
           value={text}
           onChange={handleChange}
+          onScroll={(e) => (ends.current.field = atEnd(e.target))}
           onCompositionEnd={finishWord}
           onBlur={finishWord}
           onFocus={() => setBoard(false)}
@@ -378,14 +403,17 @@ export default function TypingPage() {
           autoCorrect="off"
           autoComplete="off"
         />
+        {/* Phones and tablets: a blinking cursor before the hint until the field is tapped */}
+        <span className="waiting" aria-hidden="true">{noDots ? HINT.replaceAll('\u0bcd', '') : HINT}</span>
       </div>
       <div className="typing-frame">
         <img src={frame} alt="" />
-        <p className="typing-note" data-notice={notice ? '' : undefined} ref={note} role={notice || voice.listening ? 'status' : undefined}>{notice || text.trim() || (voice.listening ? 'கேட்கிறது… தமிழில் பேசுங்கள்' : 'உங்கள் சொற்கள், சோழர் எழுத்தில்')}</p>
+        <p className="typing-note" data-notice={notice ? '' : undefined} ref={note} onScroll={(e) => (ends.current.note = atEnd(e.target))} role={notice || voice.listening ? 'status' : undefined}>{notice || text.trim() || (voice.listening ? 'கேட்கிறது… தமிழில் பேசுங்கள்' : 'உங்கள் சொற்கள், சோழர் எழுத்தில்')}</p>
       </div>
       {/* Pressing an option must not close the phone keyboard */}
       <div
         className="typing-tools"
+        data-empty={text ? undefined : ''}
         role="group"
         aria-label="எழுத்து அமைப்புகள்"
         onMouseDown={(e) => e.preventDefault()}
