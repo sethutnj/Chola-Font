@@ -144,7 +144,7 @@ export function readPicture(picture, reader, fitter) {
     return kept
   }
   // Each width shows some letters better than the others
-  const passes = [75, 50, 34, 23, 16, 11].map((n) => ({ n, set: pick(at(n)) }))
+  const passes = [100, 75, 50, 34, 23, 16, 11].map((n) => ({ n, set: pick(at(n)) }))
   const learned = pick(passes.flatMap((p) => p.set))
   const quick = arrange(learned)
   if (worth(quick) < worth(best)) return best

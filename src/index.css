@@ -2965,6 +2965,15 @@ svg {
   overflow-wrap: anywhere;
 }
 
+.scan-text .scan-training {
+  margin-bottom: 8px;
+  padding-left: 10px;
+  border-left: 2px solid var(--brown);
+  color: var(--brown);
+  font-size: 0.86em;
+  line-height: 1.5;
+}
+
 .scan-text h2 {
   margin: 0;
   color: var(--brown);
@@ -2984,6 +2993,23 @@ svg {
 .scan-today {
   font-size: 1.3em;
   line-height: 1.5;
+}
+
+.scan-published {
+  font-size: 1.3em;
+  line-height: 1.6;
+}
+
+.scan-published span {
+  opacity: 0.6;
+}
+
+.scan-published + .scan-note {
+  margin-bottom: 14px;
+}
+
+.scan-note a {
+  color: inherit;
 }
 
 .scan-text .scan-empty,

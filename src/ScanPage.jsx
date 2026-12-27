@@ -20,6 +20,35 @@ const carved = (text) =>
     .map((part) => part.replaceAll('\u0bcd', ''))
     .join('ஸ்ரீ')
 
+// The published words the picture shows, with a word or two around them where its edge cut the line
+function Passage({ no, rows }) {
+  return (
+    <>
+      <h2>பதிப்பித்த நூலில் உள்ள வாசகம்</h2>
+      <div className="scan-published">
+        {rows.map(({ line, words, from, to }) => (
+          <p key={line}>
+            <span>{words.slice(0, from).trim().split(' ').slice(-2).join(' ')} </span>
+            {words.slice(from, to)}
+            <span> {words.slice(to).trim().split(' ').slice(0, 2).join(' ')}</span>
+          </p>
+        ))}
+      </div>
+      <p className="scan-note">
+        தென்னிந்தியக் கல்வெட்டுகள், தொகுதி 2, எண் {no}. இதே வாசகம் வேறு இடங்களிலும் இருக்கலாம். மூலம்:{' '}
+        <a href="https://dharmalekha.info" target="_blank" rel="noopener noreferrer">
+          தர்மா திட்டம்
+        </a>{' '}
+        (
+        <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">
+          CC BY-SA 4.0
+        </a>
+        ), தமிழ் எழுத்துக்கு மாற்றப்பட்டது
+      </p>
+    </>
+  )
+}
+
 // The part of the video inside the frame drawn over it
 function framed(video, frame) {
   const all = video.getBoundingClientRect()
@@ -220,8 +249,10 @@ export default function ScanPage() {
       </div>
 
       <div className="scan-text" aria-live="polite" tabIndex={0}>
+        <p className="scan-training">இது ஒரு தொடக்க முயற்சி. இன்னும் கற்று வருகிறோம்; விரைவில் சிறப்பாகும்</p>
         {lines.length > 0 && (
           <>
+            {result.passage && <Passage {...result.passage} />}
             <h2>கல்வெட்டில் உள்ளபடி</h2>
             <div className="scan-carved">
               {lines.map((line, i) => (
