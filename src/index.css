@@ -40,6 +40,8 @@ body {
   --brown-rgb: 94 41 18;
   --shade-rgb: 59 35 11;
   --caret: #8c2f14;
+  --right: #35621f;
+  --wrong: #a3240f;
   --on-brown: #fff3d6;
   --paper: #d9bd85;
   --box: rgb(255 246 220 / 38%);
@@ -52,6 +54,8 @@ body {
   --edge-y: 3dvh;
   --below-logo: calc(var(--edge-y) + 22px - var(--menu-size) * 0.42 + var(--logo) * 0.502);
   --menu-size: clamp(17px, 1.6vw, 30px);
+  /* The title of every page but the home page */
+  --title: clamp(24px, 2.3vw, 44px);
   --logo: clamp(108px, min(14vw, 32dvh), 336px);
 }
 
@@ -312,7 +316,7 @@ svg {
 
 .typing-title {
   margin: 0;
-  font-size: clamp(18px, 2.2vw, 46px);
+  font-size: var(--title);
   font-weight: 400;
   line-height: 1.45;
   text-shadow: 0.03em 0.05em 0.07em rgb(var(--shade-rgb) / 40%);
@@ -439,7 +443,7 @@ svg {
 }
 
 .about-text h1 {
-  font-size: 1.9em;
+  font-size: var(--title);
   font-weight: 400;
   line-height: 1.4;
   text-shadow: 0.03em 0.05em 0.07em rgb(var(--shade-rgb) / 40%);
@@ -1166,6 +1170,8 @@ svg {
   --brown-rgb: 227 174 102;
   --shade-rgb: 0 0 0;
   --caret: #ffb84a;
+  --right: #a9d67c;
+  --wrong: #ff9a7a;
   --on-brown: #2a1608;
   --paper: #1a0f07;
   --box: rgb(255 200 120 / 9%);
@@ -1210,7 +1216,7 @@ svg {
 
 /* Brown line drawings turn gold */
 :root[data-lamp] :is(.logo, .cow:not(.pair), .pair img, .figure, .dancer, .temple, .typing-frame img, .hero img, .hero canvas:not(.dust)),
-:root[data-lamp] :is(.typing-frame, .typing-title, .about-text h1, :is(.scan, .marking) > h1)::after,
+:root[data-lamp] :is(.typing-frame, .typing-title, .about-text h1, :is(.scan, .marking) > h1, .lesson h1)::after,
 :root[data-lamp] .typing-frame::before {
   filter: var(--gold);
 }
@@ -1518,7 +1524,7 @@ svg {
   grid-area: title;
   width: fit-content;
   margin: 0;
-  font-size: clamp(22px, 2.3vw, 38px);
+  font-size: var(--title);
   font-weight: 400;
   line-height: 1.35;
 }
@@ -2178,6 +2184,14 @@ svg {
   cursor: pointer;
 }
 
+/* The font manual, opened beside the page */
+.manual {
+  display: grid;
+  box-sizing: border-box;
+  min-width: 0;
+  place-items: center;
+}
+
 .how:hover {
   text-decoration-thickness: 2px;
 }
@@ -2498,6 +2512,292 @@ svg {
 
 :root[data-lamp] .side-lamp::before {
   border-color: #e0b06c;
+}
+
+/* ---------- Learning the letters, and practising them ----------
+   The page itself never scrolls. The learn page fits all its cards on the screen;
+   the practice page lets its cards scroll between the settings and the buttons. */
+.lesson {
+  --columns: 7;
+  --tallest: 190px;
+  position: absolute;
+  inset: calc(var(--below-logo) + 1dvh) var(--edge-x) calc(2.5dvh + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: clamp(8px, 1.5dvh, 16px);
+  font-size: clamp(16px, 1.25vw, 21px);
+}
+
+.lesson p {
+  margin: 0;
+}
+
+.lesson header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.lesson h1 {
+  width: fit-content;
+  margin: 0;
+  font-size: var(--title);
+  font-weight: 400;
+  line-height: 1.35;
+}
+
+.lesson h1::after {
+  content: '';
+  display: block;
+  width: 72%;
+  height: 0.36em;
+  margin-top: 0.1em;
+  background: url('./assets/wave.svg') left center / auto 100% round;
+}
+
+.lesson button:where(:not(.card)),
+.lesson-go {
+  box-sizing: border-box;
+  min-height: 44px;
+  margin: 0;
+  padding: 2px 12px;
+  border: 1px solid rgb(var(--brown-rgb) / 50%);
+  border-radius: 6px;
+  background: none;
+  color: var(--brown);
+  font: inherit;
+  line-height: 1.3;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.lesson-go {
+  display: grid;
+  flex: none;
+  place-items: center;
+  text-decoration: none;
+}
+
+.lesson button[aria-pressed='true'],
+.lesson .main {
+  border-color: var(--brown);
+  background: var(--brown);
+  color: var(--on-brown);
+}
+
+.lesson button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.groups {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.groups button {
+  flex: none;
+  min-width: 44px;
+}
+
+.lesson-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+
+/* The same letters on white sheets, to print */
+.print-cards {
+  display: grid;
+  flex: none;
+  min-height: 44px;
+  margin-left: auto;
+  color: var(--brown);
+  text-underline-offset: 0.3em;
+  place-items: center;
+}
+
+.counts {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.counts button {
+  min-width: 44px;
+  padding: 2px 6px;
+}
+
+.cards {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  grid-auto-rows: minmax(0, var(--tallest));
+  gap: clamp(6px, 0.8vw, 12px);
+  min-height: 0;
+  outline: none;
+}
+
+.card {
+  position: relative;
+  container-type: size;
+  border: 1px solid rgb(var(--brown-rgb) / 35%);
+  border-radius: 8px;
+  background: var(--box);
+}
+
+.card b {
+  font-family: 'Ravi Balur', 'Kavivanar', cursive;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+/* A consonant that opens its row */
+button.card {
+  margin: 0;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: border-color 0.2s, background-color 0.2s;
+}
+
+button.card:active {
+  border-color: var(--brown);
+  background-color: rgb(var(--brown-rgb) / 14%);
+}
+
+@media (--mouse) {
+  button.card:hover {
+    border-color: var(--brown);
+    background-color: rgb(var(--brown-rgb) / 10%);
+  }
+}
+
+/* Learning: today's letter in the corner, the Chola letter in the middle */
+.card small {
+  position: absolute;
+  top: 3cqh;
+  left: 8px;
+  color: var(--brown);
+  font-size: clamp(14px, min(17cqh, 27cqw), 26px);
+  line-height: 1.3;
+}
+
+.card > b {
+  position: absolute;
+  inset: 20cqh 0 0;
+  display: grid;
+  place-items: center;
+  font-size: min(42cqw, 48cqh);
+  line-height: 1;
+}
+
+/* Letters with a sign on both sides, and க்ஷ */
+.card.wide > b {
+  font-size: min(33cqw, 48cqh);
+}
+
+/* Practising: the Chola letter above, the answer under it */
+.practice .cards {
+  --columns: 6;
+  grid-auto-rows: minmax(158px, 215px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(var(--brown-rgb) / 45%) transparent;
+}
+
+.practice .card > b {
+  inset: 0 0 52px;
+  font-size: min(32cqw, 32cqh);
+}
+
+.practice .card > :is(strong, .choices) {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  left: 6px;
+  height: 44px;
+}
+
+.practice strong {
+  display: grid;
+  place-items: center;
+  color: var(--brown);
+  font-size: 1.3em;
+  font-weight: 400;
+}
+
+.choices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.lesson .choices button {
+  padding: 0;
+  font-size: clamp(14px, 11cqw, 20px);
+  white-space: nowrap;
+}
+
+.lesson .choices button:not([aria-pressed='true']) {
+  color: var(--ink);
+}
+
+.lesson .choices button[aria-pressed='true'] {
+  color: #fff;
+}
+
+/* White cannot be read on the gold of the evening */
+:root[data-lamp] .lesson .choices button[aria-pressed='true'] {
+  background: #9a4f1c;
+}
+
+.lesson .choices .wide {
+  font-size: clamp(11.5px, 9cqw, 19px);
+}
+
+.practice .card svg {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 22px;
+  stroke-width: 2.6;
+}
+
+.card[data-mark='right'] {
+  border-color: var(--right);
+}
+
+.card[data-mark='wrong'] {
+  border-color: var(--wrong);
+}
+
+.card[data-mark='right'] svg {
+  color: var(--right);
+}
+
+.card[data-mark='wrong'] svg {
+  color: var(--wrong);
+}
+
+.practice footer {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+}
+
+.practice footer p {
+  flex: 1;
+  color: var(--brown);
+  font-size: 1.15em;
 }
 
 /* Every screen but the desktop */
@@ -2845,6 +3145,24 @@ svg {
   .scan {
     width: auto;
   }
+
+  /* Learning and practising */
+  .groups {
+    flex-wrap: nowrap;
+    margin-inline: calc(var(--edge-x) * -1);
+    padding-inline: var(--edge-x);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .practice .cards {
+    grid-auto-rows: minmax(132px, 165px);
+  }
+
+  .lesson button,
+  .lesson-go {
+    white-space: nowrap;
+  }
 }
 
 /* Tablets, upright and sideways */
@@ -2917,6 +3235,7 @@ svg {
     --edge-y: 10px;
     --logo: clamp(86px, 26vw, 124px);
     --menu-size: clamp(14px, 4.4vw, 19px);
+    --title: clamp(18px, 5.6vw, 25px);
     --art: min(41vw, 20dvh);
     --air: clamp(6px, calc(5dvh - 21px), 22px);
     --menu-top: calc(var(--edge-y) + var(--logo) * 0.5 + 2px + var(--air) * 0.5 + env(safe-area-inset-top));
@@ -2999,7 +3318,6 @@ svg {
 
   .typing-title {
     line-height: 1.4;
-    font-size: clamp(16px, 5.5vw, 26px);
   }
 
   .typing-area {
@@ -3137,7 +3455,6 @@ svg {
   }
 
   .about-text h1 {
-    font-size: 26px;
     margin-bottom: calc(2px + var(--air) * 0.6);
   }
 
@@ -3247,7 +3564,6 @@ svg {
   }
 
   .download-text h1 {
-    font-size: clamp(17px, 6vw, 28px);
     white-space: nowrap;
   }
 
@@ -3272,6 +3588,16 @@ svg {
     flex: 1;
     min-width: 0;
     font-size: clamp(13px, 3.8vw, 15px);
+  }
+
+  /* The manual on a line of its own under the two */
+  .about .download-text > .actions {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+
+  .manual {
+    flex: 1 0 100%;
   }
 
   .about .download-text .who > p:not(.based-on) {
@@ -3304,11 +3630,71 @@ svg {
   .board .forms .key:last-child small {
     font-size: clamp(12.5px, 3.9vw, 14px);
   }
+
+  /* Learning and practising */
+  .lesson {
+    --columns: 4;
+    --tallest: 130px;
+    inset: var(--page-top) var(--edge-x) calc(10px + env(safe-area-inset-bottom));
+    gap: 8px;
+    font-size: clamp(13px, 3.9vw, 15px);
+  }
+
+  .lesson-bar {
+    font-size: clamp(12.5px, 3.7vw, 14px);
+  }
+
+  .cards.many {
+    --columns: 5;
+  }
+
+  .counts > span {
+    display: none;
+  }
+
+  .counts {
+    gap: 4px;
+  }
+
+  .lesson-bar {
+    gap: 4px 8px;
+  }
+
+  .practice .cards {
+    --columns: 2;
+  }
+
+  .practice footer {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px 8px;
+  }
+
+  .practice footer button {
+    padding-inline: 4px;
+  }
+
+  .practice footer .main {
+    grid-column: 1 / -1;
+  }
+
+  .practice footer p {
+    grid-column: 1 / -1;
+    text-align: center;
+  }
+
+  .practice footer p:empty {
+    display: none;
+  }
 }
 
 /* ---------- Phones held sideways, and very low windows ---------- */
 @media (--phone-side) {
   /* Everywhere */
+  :root {
+    --title: 20px;
+  }
+
   .menu .mark {
     bottom: -1px;
   }
@@ -3362,7 +3748,6 @@ svg {
 
   .typing-title {
     width: min-content;
-    font-size: 16px;
     line-height: 1.35;
   }
 
@@ -3401,10 +3786,6 @@ svg {
 
   .contact-text > * {
     margin-bottom: 0.4em;
-  }
-
-  .contact-text h1 {
-    font-size: 1.6em;
   }
 
   .contact-links {
@@ -3477,7 +3858,6 @@ svg {
   }
 
   .download-text h1 {
-    font-size: clamp(18px, 3.2vw, 24px);
     line-height: 1.4;
   }
 
@@ -3591,6 +3971,54 @@ svg {
   .board .forms .key:last-child small {
     font-size: clamp(12.5px, 1.75vw, 14px);
   }
+
+  /* Learning and practising */
+  .lesson {
+    top: max(11dvh, calc(var(--edge-y) + 50px + env(safe-area-inset-top)));
+    left: calc(var(--edge-x) + var(--logo) * 0.85);
+    gap: 6px;
+    font-size: 15px;
+  }
+
+  .lesson h1,
+  .lesson-hint {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+
+  /* The way to the other page stands in the free space under the logo */
+  .lesson-go {
+    position: absolute;
+    top: 46px;
+    right: calc(100% + 10px);
+    width: calc(var(--logo) * 0.85 - 10px);
+    padding: 4px;
+    font-size: 13px;
+    white-space: normal;
+    text-align: center;
+  }
+
+  .print-cards {
+    position: absolute;
+    top: 96px;
+    right: calc(100% + 10px);
+    width: calc(var(--logo) * 0.85 - 10px);
+    font-size: 13px;
+    line-height: 1.3;
+    text-align: center;
+  }
+
+  .lesson header {
+    display: contents;
+  }
+
+  .lesson:not(.practice) .cards {
+    --columns: 9;
+  }
+
+  .practice .cards {
+    --columns: 4;
+  }
 }
 
 /* ---------- Tablets ---------- */
@@ -3599,7 +4027,8 @@ svg {
   :root {
     /* Small tablets: logo and menu side by side */
     --logo: clamp(120px, 44vw - 130px, 208px);
-    --menu-size: clamp(15px, 2.2vw, 17px);
+    --menu-size: clamp(13.5px, 2.2vw, 17px);
+    --title: clamp(28px, 4.2vw, 36px);
   }
 
   /* Home page */
@@ -3640,10 +4069,6 @@ svg {
   .typing-head .based-on {
     font-size: clamp(14px, 4.3vw, 18px);
     line-height: 1.5;
-  }
-
-  .typing-title {
-    font-size: clamp(24px, 5.2vw, 42px);
   }
 
   /* About page */
@@ -3688,6 +4113,16 @@ svg {
   .menu {
     gap: clamp(10px, 2.4vw, 44px);
   }
+
+  /* Learning and practising */
+  .lesson {
+    --columns: 4;
+    font-size: 18px;
+  }
+
+  .practice .cards {
+    --columns: 4;
+  }
 }
 
 /* ---------- Tablets held sideways, and narrow windows ---------- */
@@ -3725,6 +4160,11 @@ svg {
 
   :root[data-board] {
     --seen-height: calc(100dvh - var(--board));
+  }
+
+  /* Learning and practising */
+  .practice .cards {
+    --columns: 5;
   }
 }
 
@@ -3872,6 +4312,17 @@ svg {
   .forms .key b {
     font-size: min(calc(var(--rows) * 0.36), 1.5vw);
   }
+
+  /* Learning: all the rows on one line */
+  .groups {
+    flex-wrap: nowrap;
+  }
+
+  .groups button {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding-inline: 4px;
+  }
 }
 
 /* Desktops with a mouse */
@@ -3934,8 +4385,16 @@ svg {
 
 /* ---------- Three small additions ---------- */
 
-/* Very short phones: the scan title gives its room to the reading */
+/* Very short phones: the scan title gives its room to the reading, and the line above the cards to them */
 @media (--phone) and (height <= 600px) {
+  .groups + .lesson-bar .lesson-hint {
+    display: none;
+  }
+
+  .print-cards {
+    min-height: 32px;
+  }
+
   .scan > h1,
   .marking.is-open > h1 {
     position: absolute;

@@ -113,6 +113,9 @@ export default function DownloadPage() {
           <button type="button" className="how" aria-controls="font-pages" onClick={() => setInstall(!install)}>
             {install ? 'யார் இவர்?' : 'நிறுவுவது எப்படி?'}
           </button>
+          <a className="how manual" href={`${import.meta.env.BASE_URL}RaviBalur-Font-Manual.pdf`} target="_blank" rel="noopener">
+            எழுத்துரு கையேடு (PDF)
+          </a>
         </div>
       </section>
     </div>

@@ -8,8 +8,14 @@ import { useKeyboard } from './useKeyboard.js'
 import { canListen, needsGuide, useVoice } from './useVoice.js'
 import { drawLetters } from './letterImage.js'
 import { allToTamil, toTamil } from './tamil.js'
+import { allToDigits, allToNumerals } from './numbers.js'
 
 const LATIN = /[A-Za-z]/
+const DIGIT = /[0-9]/
+
+// What the keys of one word or one number give, and the same for a whole text
+const converted = (keys) => (DIGIT.test(keys) ? allToNumerals(keys) : toTamil(keys))
+const allConverted = (text) => allToNumerals(allToTamil(text))
 
 // Without the dots, as on the stones. ஸ்ரீ and the letters carved as one stay joined;
 // the font keeps the joined ones, dotless, at these places of its own.
@@ -73,7 +79,7 @@ export default function TypingPage() {
   useKeyboard(field)
   // Whether the field and the note were last left at their ends, to keep that on a turned phone
   const ends = useRef({ field: true, note: true })
-  // The word being typed in English letters: where it starts and its raw keys
+  // The word being typed in English letters, or the number: where it starts and its raw keys
   const word = useRef(null)
   const [text, setText] = useState('')
   const [scale, setScale] = useState(1)
@@ -120,7 +126,7 @@ export default function TypingPage() {
     onWords(words) {
       const [before, after] = around.current
       word.current = null
-      const start = before + (before && !/\s$/.test(before) ? ' ' : '') + allToTamil(words)
+      const start = before + (before && !/\s$/.test(before) ? ' ' : '') + allConverted(words)
       show(start + (after && !/^\s/.test(after) ? ' ' : '') + after, start.length)
     },
     onProblem: setNotice,
@@ -191,17 +197,20 @@ export default function TypingPage() {
     }
 
     const active = word.current
-    const shown = active ? toTamil(active.keys) : ''
+    const shown = active ? converted(active.keys) : ''
     const wordEnd = active ? active.start + shown.length : -1
     const grown = next.length - text.length
     word.current = null
 
-    // One more English letter: redo the whole word by sound
-    if (grown === 1 && LATIN.test(next[end - 1])) {
-      const joins = active && end - 1 === wordEnd
-      const start = joins ? active.start : end - 1
-      const keys = (joins ? active.keys : '') + next[end - 1]
-      const tamil = toTamil(keys)
+    // One more English letter or digit: redo the whole word by sound, or the whole number
+    const kind = [LATIN, DIGIT].find((k) => k.test(next[end - 1]))
+    if (grown === 1 && kind) {
+      const joins = active && end - 1 === wordEnd && kind.test(active.keys)
+      // A number met again after the caret was elsewhere goes on from its digits
+      const before = joins || kind === LATIN ? '' : (next.slice(0, end - 1).match(/[௦-௲]+$/)?.[0] ?? '')
+      const start = joins ? active.start : end - 1 - before.length
+      const keys = (joins ? active.keys : allToDigits(before)) + next[end - 1]
+      const tamil = converted(keys)
       word.current = { start, keys }
       show(next.slice(0, start) + tamil + next.slice(end), start + tamil.length)
       return
@@ -210,14 +219,14 @@ export default function TypingPage() {
     // Backspace inside that word takes back one typed letter
     if (active && event.nativeEvent.inputType === 'deleteContentBackward' && grown < 0 && end === wordEnd + grown) {
       const keys = active.keys.slice(0, -1)
-      const tamil = toTamil(keys)
+      const tamil = converted(keys)
       if (keys) word.current = { start: active.start, keys }
       show(text.slice(0, active.start) + tamil + text.slice(wordEnd), active.start + tamil.length)
       return
     }
 
     // Everything else, such as pasted text
-    show(allToTamil(next), allToTamil(next.slice(0, end)).length)
+    show(allConverted(next), allConverted(next.slice(0, end)).length)
   }
 
   function typeFromBoard(letters, remove) {
@@ -246,7 +255,7 @@ export default function TypingPage() {
   function finishWord(event) {
     const { value, selectionStart } = event.target
     word.current = null
-    if (LATIN.test(value)) show(allToTamil(value), allToTamil(value.slice(0, selectionStart)).length)
+    if (LATIN.test(value) || DIGIT.test(value)) show(allConverted(value), allConverted(value.slice(0, selectionStart)).length)
   }
 
   useLayoutEffect(() => {
@@ -427,7 +436,7 @@ export default function TypingPage() {
           onSelect={(e) => {
             setPosition(e.target.selectionStart)
             const w = word.current
-            if (w && e.target.selectionStart !== w.start + toTamil(w.keys).length) word.current = null
+            if (w && e.target.selectionStart !== w.start + converted(w.keys).length) word.current = null
           }}
           // In today's letters, whose font has no joined ones of its own
           placeholder={noDots ? HINT.replaceAll('\u0bcd', '') : HINT}
@@ -444,7 +453,7 @@ export default function TypingPage() {
       </div>
       <div className="typing-frame">
         <img src={frame} alt="" />
-        <p className="typing-note" data-notice={notice ? '' : undefined} ref={note} onScroll={(e) => (ends.current.note = atEnd(e.target))} role={notice || voice.listening ? 'status' : undefined}>{notice || text.trim() || (voice.listening ? 'கேட்கிறது… தமிழில் பேசுங்கள்' : 'உங்கள் சொற்கள், சோழர் எழுத்தில்')}</p>
+        <p className="typing-note" data-notice={notice ? '' : undefined} ref={note} onScroll={(e) => (ends.current.note = atEnd(e.target))} role={notice || voice.listening ? 'status' : undefined}>{notice || allToDigits(text.trim()) || (voice.listening ? 'கேட்கிறது… தமிழில் பேசுங்கள்' : 'உங்கள் சொற்கள், சோழர் எழுத்தில்')}</p>
       </div>
       {/* Pressing an option must not close the phone keyboard */}
       <div

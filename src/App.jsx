@@ -13,13 +13,16 @@ import Emblems, { SealRow } from './Emblems.jsx'
 import HangingLamp from './HangingLamp.jsx'
 import Kolam from './Kolam.jsx'
 import Lamp, { lampFor } from './Lamp.jsx'
+import LearnPage from './LearnPage.jsx'
 import MarkPage from './MarkPage.jsx'
 import DrawnImage from './DrawnImage.jsx'
+import PracticePage from './PracticePage.jsx'
 import ScanPage from './ScanPage.jsx'
 import TypingPage from './TypingPage.jsx'
 
+// 'practice' is reached from the learn page, and 'learn' stays marked in the menu there.
 // 'mark' is in no menu: the club opens it by its address, #/mark
-const PAGES = ['enter', 'about', 'download', 'contact', 'scan', 'mark']
+const PAGES = ['enter', 'learn', 'practice', 'about', 'download', 'contact', 'scan', 'mark']
 
 function readPage() {
   const name = window.location.hash.replace(/^#\/?/, '')
@@ -52,6 +55,7 @@ function usePage() {
 const LINKS = [
   ['about', 'அறிமுகம்'],
   ['enter', 'எழுத்துரு'],
+  ['learn', 'கற்க'],
   ['download', 'பதிவிறக்கம்'],
   ['contact', 'தொடர்புக்கு'],
 ]
@@ -164,9 +168,11 @@ export default function App() {
           <img src={logo} alt="மதில்" />
         </a>
       )}
-      {page !== 'home' && <Menu page={page} />}
+      {page !== 'home' && <Menu page={page === 'practice' ? 'learn' : page} />}
       {page === 'home' && <Home />}
       {page === 'enter' && <TypingPage />}
+      {page === 'learn' && <LearnPage />}
+      {page === 'practice' && <PracticePage />}
       {page === 'about' && <AboutPage />}
       {page === 'download' && <DownloadPage />}
       {page === 'contact' && <ContactPage />}
