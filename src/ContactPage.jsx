@@ -43,7 +43,7 @@ export default function ContactPage() {
   return (
     <div className="about">
       <picture>
-        <source media="(max-width: 559px)" srcSet={templePhone} />
+        <source media="(width < 600px) and (orientation: portrait)" srcSet={templePhone} />
         <img className="temple" src={temple} alt="" />
       </picture>
       <section className="about-text contact-text">

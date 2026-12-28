@@ -27,6 +27,8 @@ const secure = {
 export default defineConfig({
   // Addresses start from the page itself, so the site also works in a folder such as /Chola-Font/
   base: './',
+  // Lets the screen sizes have names (@custom-media, at the top of src/index.css)
+  css: { transformer: 'lightningcss', lightningcss: { drafts: { customMedia: true } } },
   plugins: [react(), secure],
   server: { port: 5180, strictPort: true },
 })
