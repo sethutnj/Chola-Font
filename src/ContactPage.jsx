@@ -3,14 +3,6 @@ import templePhone from './assets/temple-phone.svg?url'
 
 const LINKS = [
   {
-    name: 'அழைக்க',
-    text: '96008 88370',
-    href: 'tel:+919600888370',
-    icon: (
-      <path d="M6.5 3H4.6A1.6 1.6 0 0 0 3 4.7C3.5 13.3 10.7 20.5 19.3 21a1.6 1.6 0 0 0 1.7-1.6v-3.2l-4.7-1.6-2 2.3a14 14 0 0 1-6.2-6.2l2.3-2L8.8 3z" />
-    ),
-  },
-  {
     name: 'மின்னஞ்சல்',
     text: 'thanjavurastroclub@gmail.com',
     href: 'mailto:thanjavurastroclub@gmail.com',
@@ -54,7 +46,7 @@ export default function ContactPage() {
         <img className="temple" src={temple} alt="" />
       </picture>
       <section className="about-text contact-text">
-        <h1>தொடர்பு</h1>
+        <h1>தொடர்புக்கு</h1>
         <p className="contact-club">தஞ்சாவூர் வானியல் மற்றும் அறிவியல் கழகம்</p>
         <p>உங்கள் கருத்துகளை எங்களிடம் தெரிவியுங்கள்</p>
         <ul className="contact-links">

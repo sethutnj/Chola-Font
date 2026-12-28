@@ -51,7 +51,7 @@ const LINKS = [
   ['about', 'அறிமுகம்'],
   ['enter', 'எழுத்துரு'],
   ['download', 'பதிவிறக்கம்'],
-  ['contact', 'தொடர்பு'],
+  ['contact', 'தொடர்புக்கு'],
 ]
 
 function Menu({ page }) {

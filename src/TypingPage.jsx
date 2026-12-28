@@ -21,6 +21,10 @@ const WORDS = ['வணக்கம்', 'தஞ்சாவூர்', 'பெ�
 
 const SAMPLES = 'மாதிரிச் சொற்களை முயன்று பாருங்கள்'
 
+// They come only for someone who does not type: this long after the page opens, and
+// this long after the last touch or key once something has been typed and cleared
+const WAIT = 10_000
+
 // Letter sizes to step through; 1 is the normal size
 const SIZES = [0.5, 0.65, 0.8, 1, 1.25, 1.5, 1.8, 2.2]
 
@@ -84,6 +88,31 @@ export default function TypingPage() {
   // On phones and tablets the board opens from a button
   const [board, setBoard] = useState(false)
   const [guide, setGuide] = useState(false)
+  const [samples, setSamples] = useState(false)
+  const typed = useRef(false)
+  const empty = text === ''
+
+  useEffect(() => {
+    if (!empty) {
+      typed.current = true
+      return
+    }
+    let timer = setTimeout(() => setSamples(true), WAIT)
+    const again = () => {
+      clearTimeout(timer)
+      timer = setTimeout(() => setSamples(true), WAIT)
+    }
+    if (typed.current) {
+      window.addEventListener('pointerdown', again)
+      window.addEventListener('keydown', again)
+    }
+    return () => {
+      clearTimeout(timer)
+      window.removeEventListener('pointerdown', again)
+      window.removeEventListener('keydown', again)
+      setSamples(false)
+    }
+  }, [empty])
 
   // Spoken words go between the text before the caret and the text after it
   const around = useRef(['', ''])
@@ -357,7 +386,14 @@ export default function TypingPage() {
       </header>
       <div className="typing-area" ref={area} onClick={() => field.current.focus()}>
         {!text && (
-          <div className="samples" role="group" aria-labelledby="samples-title" onMouseDown={(e) => e.preventDefault()}>
+          // Their place is kept while they are away, so nothing moves when they come
+          <div
+            className="samples"
+            data-away={samples ? undefined : ''}
+            role="group"
+            aria-labelledby="samples-title"
+            onMouseDown={(e) => e.preventDefault()}
+          >
             <p id="samples-title">{SAMPLES}</p>
             <div className="words">
               {WORDS.map((w) => (

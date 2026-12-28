@@ -1,5 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import BasedOn from './BasedOn.jsx'
+import Lotus from './Lotus.jsx'
+import { moreBelow } from './moreBelow.js'
 
 const STEPS = [
   ['விண்டோஸ் (Windows)', 'பதிவிறக்கிய கோப்பின் மேல் வலது சொடுக்கு செய்து, “Install” என்பதைத் தேர்வு செய்க'],
@@ -31,23 +33,69 @@ function DownloadButton() {
 }
 
 export default function DownloadPage() {
+  const box = useRef(null)
+  const [install, setInstall] = useState(false)
+
+  useLayoutEffect(() => {
+    const look = () => box.current && moreBelow(box.current)
+    look()
+    document.fonts.ready.then(look)
+    document.fonts.addEventListener('loadingdone', look)
+    window.addEventListener('resize', look)
+    return () => {
+      document.fonts.removeEventListener('loadingdone', look)
+      window.removeEventListener('resize', look)
+    }
+  }, [])
+
   return (
     <div className="about">
-      <section className="about-text download-text">
+      <section
+        className="about-text download-text"
+        ref={box}
+        tabIndex={0}
+        aria-label="இரவி பாளூர் எழுத்துரு"
+        onScroll={(e) => moreBelow(e.currentTarget)}
+      >
         <h1>இரவி பாளூர் எழுத்துரு</h1>
-        <BasedOn />
-        <DownloadButton />
-        <div className="install">
-          <h2>நிறுவுவது எப்படி? (How to install)</h2>
-          <dl>
-            {STEPS.map(([device, step]) => (
-              <div key={device}>
-                <dt>{device}</dt>
-                <dd>{step}</dd>
-              </div>
-            ))}
-          </dl>
-          <p>நிறுவிய பின், எழுத்துருப் பட்டியலில் “Ravi Balur” என்ற பெயரில் இருக்கும்</p>
+        <blockquote className="carved">
+          உடையார் கோயிலில் கல்லில் எழுத்து வெட்டுவிக்கின்ற …{' '}
+          <mark>
+            <Lotus />
+            இரவி பாளூர்
+            <Lotus />
+          </mark>
+        </blockquote>
+        {/* Both lie in the same place, so nothing moves when they change */}
+        <div className="pages" id="font-pages">
+          <div className="who" data-away={install ? '' : undefined}>
+            <h2>யார் இந்த இரவி பாளூர்?</h2>
+            <p>
+              தஞ்சைப் பெரிய கோவிலின் கல்வெட்டுகளை வெட்டுவித்தவர் யார் என்பதை, அங்குள்ள ஒரு கல்வெட்டே சொல்கிறது.
+              அருமொழிதேவ வளநாட்டு வேளூர்க் கூற்றத்துச் சாத்தங்குடியைச் சேர்ந்த இரவி பாளூர், இராஜராஜ சோழனின் குதிரைச்
+              சேவகர்களில் ஒருவர். “உடையார் கோயிலில் கல்லில் எழுத்து வெட்டுவிக்கின்ற” என்று அக்கல்வெட்டு அவரைக்
+              குறிப்பிடுகிறது. அவரது நினைவாகவே இந்த எழுத்துருவுக்கு “இரவி பாளூர்” என்று பெயரிட்டோம்.
+            </p>
+            <BasedOn />
+          </div>
+          <div className="install" data-away={install ? undefined : ''}>
+            <h2>நிறுவுவது எப்படி? (How to install)</h2>
+            <dl>
+              {STEPS.map(([device, step]) => (
+                <div key={device}>
+                  <dt>{device}</dt>
+                  <dd>{step}</dd>
+                </div>
+              ))}
+            </dl>
+            <p>நிறுவிய பின், எழுத்துருப் பட்டியலில் “Ravi Balur” என்ற பெயரில் இருக்கும்</p>
+          </div>
+        </div>
+        <div className="actions">
+          <DownloadButton />
+          <button type="button" className="how" aria-controls="font-pages" onClick={() => setInstall(!install)}>
+            {install ? 'யார் இவர்?' : 'நிறுவுவது எப்படி?'}
+          </button>
         </div>
       </section>
     </div>

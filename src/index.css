@@ -3590,3 +3590,334 @@ svg {
     visibility: hidden;
   }
 }
+
+/* Download page: the words of the inscription, who Ravi Balur was, then the buttons.
+   No drawings at the foot, so the text may use the whole height */
+.about .download-text {
+  bottom: max(2.5dvh, env(safe-area-inset-bottom));
+  padding-inline: 6px;
+}
+
+.about .download-text > * {
+  margin: 0 0 clamp(8px, 2.2dvh, 24px);
+}
+
+.about .download-text > :first-child {
+  margin-top: auto;
+}
+
+.about .download-text > :last-child {
+  margin-bottom: auto;
+}
+
+/* The words of the inscription, in its own letters, with his name marked */
+.about .download-text .carved {
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  font-family: 'Ravi Balur', 'Kavivanar', cursive;
+  font-size: 1.3em;
+  line-height: 1.6;
+  text-wrap: balance;
+}
+
+/* On a line of its own, larger and thicker, between two small lotuses */
+.carved mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4em;
+  background: none;
+  color: var(--brown);
+  font-size: 1.6em;
+  line-height: 1.45;
+  white-space: nowrap;
+  -webkit-text-stroke: 0.022em currentcolor;
+}
+
+.carved svg {
+  flex: none;
+  width: 0.68em;
+  overflow: visible;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2.2;
+  stroke-linejoin: round;
+}
+
+/* A fine line and some room under the name */
+.carved::after {
+  content: '';
+  display: block;
+  height: 1px;
+  width: min(100%, 22em);
+  margin: 0.55em auto 0;
+  background: linear-gradient(90deg, transparent, rgb(var(--ink-rgb) / 45%) 25% 75%, transparent);
+}
+
+@media (min-width: 600px) and (min-height: 501px) {
+  .about .download-text > .carved {
+    margin-bottom: clamp(14px, 3dvh, 34px);
+  }
+}
+
+.pages {
+  display: grid;
+  align-items: center;
+  width: 100%;
+}
+
+.pages > * {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+
+.pages > [data-away] {
+  visibility: hidden;
+}
+
+.who h2 {
+  margin: 0 0 0.2em;
+  color: var(--brown);
+  font-size: 1.1em;
+  font-weight: 400;
+}
+
+.who p:not(.based-on) {
+  margin: 0;
+  font-size: max(0.78em, 14px);
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+/* The same fine line between the description and the last words */
+.download-text .who .based-on::before {
+  content: '';
+  display: block;
+  height: 1px;
+  width: min(100%, 36em);
+  margin: 0 auto clamp(9px, 1.8dvh, 20px);
+  background: linear-gradient(90deg, transparent, rgb(var(--ink-rgb) / 45%) 25% 75%, transparent);
+}
+
+.download-text .who .based-on {
+  margin: clamp(9px, 1.8dvh, 20px) 0 0;
+  font-family: inherit;
+  font-size: max(0.78em, 14px);
+}
+
+.about .download-text .install {
+  align-self: center;
+  width: auto;
+  margin: 0;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 1.6em;
+}
+
+.about .download-text .actions .download {
+  margin: 0;
+  font-size: 1em;
+  white-space: nowrap;
+}
+
+.how {
+  min-width: 11.5em;
+  min-height: 44px;
+  padding: 0.2em 0.4em;
+  border: 0;
+  background: none;
+  color: var(--brown);
+  font: inherit;
+  font-size: 0.9em;
+  white-space: nowrap;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.35em;
+  cursor: pointer;
+}
+
+.how:hover {
+  text-decoration-thickness: 2px;
+}
+
+/* Low computer screens: never smaller than this */
+@media (min-width: 1000px) and (orientation: landscape) {
+  .who p:not(.based-on) {
+    font-size: max(0.78em, 16px);
+  }
+
+  .download-text .who .based-on {
+    font-size: max(0.78em, 16px);
+  }
+
+  .about .download-text .install {
+    font-size: max(0.7em, 14.5px);
+  }
+}
+
+/* Upright tablets have room for larger letters */
+@media (min-width: 700px) and (orientation: portrait) {
+  .about .download-text {
+    font-size: 23px;
+  }
+
+  .about .download-text .install {
+    font-size: 18px;
+  }
+}
+
+/* Phones: the buttons come before the text, so they are always in view */
+@media (max-width: 599px), (max-height: 500px) {
+  .actions {
+    order: 1;
+  }
+
+  .pages {
+    order: 2;
+    align-items: start;
+  }
+
+  .about .download-text > .actions {
+    margin-bottom: 10px;
+  }
+
+  .about .download-text .carved {
+    font-size: 1.15em;
+  }
+}
+
+@media (max-width: 599px) and (orientation: portrait) {
+  .actions {
+    align-self: stretch;
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+
+  .about .download-text .actions .download {
+    flex: 1.15;
+    justify-content: center;
+    padding-inline: 0.4em;
+    font-size: clamp(13px, 3.8vw, 15px);
+  }
+
+  .download-text .actions .download span {
+    min-width: 0;
+  }
+
+  .how {
+    flex: 1;
+    min-width: 0;
+    font-size: clamp(13px, 3.8vw, 15px);
+  }
+}
+
+/* Enter page: the same fine line right under the description, as wide as it.
+   It lies in the free space there, so nothing moves */
+.typing-head :where(.based-on) {
+  position: relative;
+  width: fit-content;
+}
+
+.typing-head .based-on::after {
+  content: '';
+  position: absolute;
+  top: calc(100% + clamp(5px, 1.2dvh, 12px));
+  left: 0;
+  width: 100%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgb(var(--ink-rgb) / 45%) 25% 75%, transparent);
+  pointer-events: none;
+}
+
+/* Upright, the description takes two lines, each about 23em long */
+@media (max-width: 1060px) and (orientation: portrait) {
+  .typing-head .based-on::after {
+    width: min(100%, 23em);
+  }
+}
+
+/* About page: the old poems on Thanjavur and its wall. Large, in line with the text,
+   a small lotus after the poet's name, a fine line below each */
+.about-text .verse {
+  margin: 0 0 0.7em;
+}
+
+.about-text .verse blockquote {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: var(--brown);
+  font-size: 1.5em;
+  line-height: 1.5;
+  -webkit-text-stroke: 0.014em currentcolor;
+}
+
+.verse figcaption {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  margin-top: 0.15em;
+}
+
+.verse figcaption span span {
+  white-space: nowrap;
+}
+
+.verse svg {
+  flex: none;
+  width: 1.25em;
+  overflow: visible;
+  fill: none;
+  stroke: var(--brown);
+  stroke-width: 2.2;
+  stroke-linejoin: round;
+}
+
+.verse::after {
+  content: '';
+  display: block;
+  height: 1px;
+  width: min(100%, 26em);
+  margin: 0.7em 0 0;
+  background: linear-gradient(90deg, rgb(var(--ink-rgb) / 45%) 60%, transparent);
+}
+
+@media (max-width: 559px) {
+  .about-text .verse blockquote {
+    font-size: min(1.32em, 5vw);
+    white-space: nowrap;
+  }
+
+  /* Two short lines, with the lotus close to them */
+  .verse figcaption > span {
+    white-space: nowrap;
+  }
+
+  .verse figcaption span span {
+    display: block;
+  }
+}
+
+/* The words to try come softly, only for someone who does not type */
+.samples {
+  transition: opacity 0.8s ease;
+}
+
+.samples[data-away] {
+  opacity: 0;
+  visibility: hidden;
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .samples {
+    transition: none;
+  }
+}
