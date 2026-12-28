@@ -4,12 +4,14 @@ import logo from './assets/logo.png'
 import logoTimes from './assets/logo-time.png'
 import tree from './assets/banana-tree.png'
 import treeLines from './assets/banana-lines.svg?url'
-import tasc from './assets/tasc-logo.png'
 import figure from './assets/about-1.png'
 import AboutPage from './AboutPage.jsx'
 import ContactPage from './ContactPage.jsx'
 import DownloadPage from './DownloadPage.jsx'
 import CowElephant from './CowElephant.jsx'
+import Emblems, { SealRow } from './Emblems.jsx'
+import HangingLamp from './HangingLamp.jsx'
+import Kolam from './Kolam.jsx'
 import Lamp from './Lamp.jsx'
 import MarkPage from './MarkPage.jsx'
 import DrawnImage from './DrawnImage.jsx'
@@ -112,7 +114,6 @@ function Menu({ page }) {
 function Home() {
   return (
     <>
-      <img className="tasc" src={tasc} alt="தஞ்சாவூர் வானியல் மற்றும் அறிவியல் கழகம்" />
       <div className="tree">
         <img className="leaf" src={tree} alt="" />
         <img className="bunch" src={tree} alt="" />
@@ -120,19 +121,25 @@ function Home() {
         <img className="leaf lines" src={treeLines} alt="" />
         <img className="bunch lines" src={treeLines} alt="" />
       </div>
+      <Kolam />
+      <HangingLamp />
       <CowElephant />
       <img className="figure" src={figure} alt="" />
       <div className="center">
         <h1 className="hero">
           <DrawnImage src={logo} times={logoTimes} seconds={5} dust alt="மதில்" />
+          <Emblems />
         </h1>
         <p className="title welcome">உங்களை அன்புடன் வரவேற்கிறோம்</p>
-        <a className="enter" href="#/enter">
-          உள்ளே செல்க
-          <svg viewBox="0 0 32 24" aria-hidden="true">
-            <path d="M2 12h27M20 4l9 8-9 8" />
-          </svg>
-        </a>
+        <div className="way-in">
+          <a className="enter" href="#/enter">
+            உள்ளே செல்க
+            <svg viewBox="0 0 32 24" aria-hidden="true">
+              <path d="M2 12h27M20 4l9 8-9 8" />
+            </svg>
+          </a>
+          <SealRow />
+        </div>
       </div>
     </>
   )

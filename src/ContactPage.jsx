@@ -1,3 +1,4 @@
+import tasc from './assets/tasc-logo.png'
 import temple from './assets/temple.svg?url'
 import templePhone from './assets/temple-phone.svg?url'
 
@@ -47,8 +48,13 @@ export default function ContactPage() {
       </picture>
       <section className="about-text contact-text">
         <h1>தொடர்புக்கு</h1>
-        <p className="contact-club">தஞ்சாவூர் வானியல் மற்றும் அறிவியல் கழகம்</p>
-        <p>உங்கள் கருத்துகளை எங்களிடம் தெரிவியுங்கள்</p>
+        <div className="contact-head">
+          <img className="tasc" src={tasc} alt="" />
+          <div>
+            <p className="contact-club">தஞ்சாவூர் வானியல் மற்றும் அறிவியல் கழகம்</p>
+            <p>உங்கள் கருத்துகளை எங்களிடம் தெரிவியுங்கள்</p>
+          </div>
+        </div>
         <ul className="contact-links">
           {LINKS.map(({ name, text, href, icon }) => {
             const site = href.startsWith('https:')
@@ -57,6 +63,7 @@ export default function ContactPage() {
                 <a
                   href={href}
                   aria-label={`${name}: ${text}`}
+                  title={name}
                   target={site ? '_blank' : undefined}
                   rel={site ? 'noopener noreferrer' : undefined}
                 >
