@@ -4,20 +4,29 @@ const KEY = 'madhil-lamp'
 const root = document.documentElement
 
 // The visitor's choice is kept for the next visit (storage can be blocked)
+let kept = false
 try {
-  if (localStorage.getItem(KEY) === 'lit') root.dataset.lamp = ''
+  kept = localStorage.getItem(KEY) === 'lit'
 } catch {}
+
+function show(lit) {
+  if (lit) root.dataset.lamp = ''
+  else delete root.dataset.lamp
+}
+
+/** The home page always stays in daylight; the other pages follow the visitor's choice. */
+export function lampFor(page) {
+  show(kept && page !== 'home')
+}
 
 /** Small oil lamp: lighting it turns the site to evening. */
 export default function Lamp() {
-  const [lit, setLit] = useState('lamp' in root.dataset)
+  const [lit, setLit] = useState(kept)
 
   function toggle() {
     const next = !lit
-    const change = () => {
-      if (next) root.dataset.lamp = ''
-      else delete root.dataset.lamp
-    }
+    const change = () => show(next)
+    kept = next
     setLit(next)
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     if (document.startViewTransition && !still) document.startViewTransition(change)

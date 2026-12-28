@@ -1,3 +1,5 @@
+import { useId } from 'react'
+
 // The chain goes on far above the screen, so it can hang as low as each screen needs
 const LINKS = 60
 const LINK = 13
@@ -32,10 +34,11 @@ const RINGS = [
 
 /** தூண்டா மணி விளக்கு: the hanging lamp with an oil pot over its pan and one wick, as a line drawing. */
 export default function HangingLamp() {
+  const glow = 'glow' + useId().replace(/\W/g, '')
   return (
     <svg className="hanging" viewBox={`0 ${-TOP} 120 ${TOP + 166}`} aria-hidden="true">
       <defs>
-        <radialGradient id="glow">
+        <radialGradient id={glow}>
           <stop offset="0" stopColor="#ffb648" stopOpacity="0.6" />
           <stop offset="0.45" stopColor="#ffa632" stopOpacity="0.2" />
           <stop offset="1" stopColor="#ff9d2e" stopOpacity="0" />
@@ -49,7 +52,7 @@ export default function HangingLamp() {
           <path key={i} d={`M60 ${-(i + 1) * LINK - 1}v${LINK + 2}`} strokeWidth="2.4" />
         ),
       )}
-      <circle className="glow" cx="103" cy="124" r="70" fill="url(#glow)" />
+      <circle className="glow" cx="103" cy="124" r="70" fill={`url(#${glow})`} />
       <g transform="translate(60 5) scale(0.21)" strokeWidth="6">
         <circle cx="0" cy="13" r="34" />
         <path d="M-22 114C-30 60-20 26 0 26s30 34 22 88M-9 116c-6-40-2-68 9-68s15 28 9 68" />
@@ -68,5 +71,14 @@ export default function HangingLamp() {
         <path className="burning" d="M0 0c-6-4-5.500-11 0-20 5.500 9 6 16 0 20z" />
       </g>
     </svg>
+  )
+}
+
+/** A lamp at the right side of a page, hanging from a small hook below the menu. */
+export function SideLamp() {
+  return (
+    <div className="side-lamp">
+      <HangingLamp />
+    </div>
   )
 }

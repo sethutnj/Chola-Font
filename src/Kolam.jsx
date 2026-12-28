@@ -1,7 +1,8 @@
 // The creeper (கொடி) of the border: a waving stem with a tendril curling into every bend.
 // Drawn from the outer end (0) to the tip (LONG), 42 high.
 const TURN = 46
-const TURNS = 30
+// Enough for the widest screens; an even number, so the tip always bends the same way
+const TURNS = 56
 const LONG = TURN * TURNS
 const MIDDLE = 21
 

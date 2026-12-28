@@ -812,6 +812,17 @@ svg {
   mix-blend-mode: multiply;
 }
 
+/* The same tree, mirrored, in the left corner. It sways in its own time */
+.tree.left {
+  right: auto;
+  left: 0;
+  scale: -1 1;
+}
+
+.tree.left img {
+  animation-delay: -3.4s;
+}
+
 /* Two copies of the picture, so the leaf and the bananas move on their own.
    They sit a little past the edge, so its cut side never shows. */
 .tree img {
@@ -3946,11 +3957,11 @@ svg {
   }
 }
 
-/* Home page: a lamp hangs in the left corner. --drop is how far down the lamp reaches */
+/* Home page: a lamp hangs between the left tree and the name, or in the corner on phones. --drop is how far down the lamp reaches */
 .hanging {
   --wide: min(7.4vw, 13.5dvh);
   --drop: 38dvh;
-  --at: 10vw;
+  --at: 20vw;
   position: absolute;
   bottom: calc(100% - var(--drop));
   left: calc(var(--at) - var(--wide) / 2);
@@ -4017,8 +4028,8 @@ svg {
 @media (orientation: portrait) {
   .hanging {
     --wide: min(14vw, 9dvh);
-    --drop: 20dvh;
-    --at: 15vw;
+    --drop: 18dvh;
+    --at: 31.5vw;
   }
 }
 
@@ -4111,7 +4122,7 @@ svg {
 /* Home page: the creeper border. At the top it runs from the banana leaf
    to the middle, at the foot from the elephant to near the figure. */
 .kolam {
-  --high: clamp(20px, 4.6dvh, 42px);
+  --high: clamp(15px, 3.4dvh, 32px);
   --turn: calc(var(--high) * 46 / 42);
   position: absolute;
   height: var(--high);
@@ -4168,13 +4179,13 @@ svg {
 
 @media (orientation: portrait) {
   .kolam {
-    --high: clamp(20px, 3.4dvh, 42px);
+    --high: clamp(15px, 2.5dvh, 32px);
     stroke-width: 1.7;
   }
 
-  /* The leaf leaves little room here, so it goes on to near the lamp */
+  /* The leaves leave little room here, so it goes on to near the lamp */
   .kolam.top {
-    --from: 30vw;
+    --from: 39vw;
   }
 }
 
@@ -4184,7 +4195,7 @@ svg {
 
 @media (max-width: 820px) and (orientation: portrait) {
   .kolam.foot {
-    --high: clamp(17px, 2.7dvh, 30px);
+    --high: clamp(13px, 2dvh, 23px);
     display: none;
   }
 
@@ -4363,4 +4374,154 @@ svg {
 
 :root[data-lamp] .emblem {
   opacity: 0.24;
+}
+
+/* Phones, upright and held sideways: one tree only, and the lamp in the left corner */
+@media (max-width: 599px) and (orientation: portrait) {
+  .tree.left {
+    display: none;
+  }
+
+  .hanging {
+    --drop: 20dvh;
+    --at: 15vw;
+  }
+
+  .kolam.top {
+    --from: 30vw;
+  }
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  .tree.left {
+    display: none;
+  }
+
+  .hanging {
+    --at: 10vw;
+  }
+}
+
+/* Download page: a lamp in the free space at the right, on computers only */
+.side-lamp {
+  display: none;
+}
+
+@media (min-width: 1000px) and (min-height: 501px) and (orientation: landscape) and (pointer: fine) {
+  .side-lamp {
+    --wide: min(7.4vw, 13.5dvh);
+    --drop: 30dvh;
+    position: absolute;
+    top: 11vw;
+    right: calc(12vw - var(--wide) / 2);
+    display: block;
+    width: var(--wide);
+    height: var(--drop);
+    /* The chain is cut at the hook; the light may shine past the other sides */
+    clip-path: inset(-8px -20vw -20vh);
+    pointer-events: none;
+    /* The flame looks towards the text */
+    scale: -1 1;
+  }
+
+  .side-lamp .hanging {
+    --wide: inherit;
+    --drop: inherit;
+    bottom: 0;
+    left: 0;
+    clip-path: inset(calc(100% - var(--drop)) -20vw -20vh);
+  }
+
+  /* The hook */
+  .side-lamp::before {
+    content: '';
+    position: absolute;
+    top: -5px;
+    left: calc(50% - 7px);
+    width: 14px;
+    height: 6px;
+    border: 1.3px solid #b4672c;
+    border-radius: 7px 7px 2px 2px;
+    opacity: 0.8;
+  }
+}
+
+:root[data-lamp] .side-lamp::before {
+  border-color: #e0b06c;
+}
+
+/* Computers: the download and contact pages start at the left, under the logo, like the typing page */
+@media (min-width: 1000px) and (min-height: 501px) and (orientation: landscape) {
+  .about .contact-text,
+  .about .download-text {
+    top: calc(var(--below-logo) + 1dvh);
+    left: calc(var(--edge-x) + env(safe-area-inset-left));
+  }
+
+  .about .download-text {
+    right: 30vw;
+    align-items: flex-start;
+    padding-inline: 0 6px;
+    font-size: clamp(16px, min(1.8vw, 2.75dvh), 36px);
+    text-align: left;
+  }
+
+  .download-text h1::after {
+    margin-inline: 0;
+  }
+
+  .about .download-text > * {
+    margin-bottom: clamp(6px, 1.6dvh, 20px);
+  }
+
+  .about .download-text > .carved {
+    margin-bottom: clamp(10px, 2dvh, 28px);
+  }
+
+  .carved mark,
+  .actions {
+    justify-content: flex-start;
+  }
+
+  .carved::after,
+  .download-text .who .based-on::before {
+    margin-left: 0;
+    background: linear-gradient(90deg, rgb(var(--ink-rgb) / 45%) 60%, transparent);
+  }
+
+  .about .download-text .install {
+    justify-self: start;
+  }
+}
+
+/* Wide, low windows: the contact details end above the temple wall, which starts at about 57dvh */
+@media (min-width: 1000px) and (min-height: 501px) and (min-aspect-ratio: 18 / 10) {
+  .about .contact-text {
+    font-size: clamp(16px, min(1.75vw, (56dvh - var(--below-logo)) / 11), 34px);
+  }
+
+  .about .contact-text > * {
+    margin-bottom: 0.35em;
+  }
+
+  .contact-text h1::after {
+    margin-bottom: 0;
+  }
+
+  .contact-head .contact-club {
+    font-size: 1.05em;
+    white-space: nowrap;
+  }
+
+  .contact-head p + p {
+    margin-top: 0;
+  }
+
+  .contact-head .tasc {
+    width: 4.2em;
+  }
+
+  .about .contact-links {
+    padding-top: 0.25em;
+  }
 }

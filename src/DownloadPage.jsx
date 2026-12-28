@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import BasedOn from './BasedOn.jsx'
+import { SideLamp } from './HangingLamp.jsx'
 import Lotus from './Lotus.jsx'
 import { moreBelow } from './moreBelow.js'
 
@@ -70,6 +71,7 @@ export default function DownloadPage() {
 
   return (
     <div className="about">
+      <SideLamp />
       <section
         className="about-text download-text"
         ref={box}

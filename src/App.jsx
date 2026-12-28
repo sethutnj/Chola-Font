@@ -12,7 +12,7 @@ import CowElephant from './CowElephant.jsx'
 import Emblems, { SealRow } from './Emblems.jsx'
 import HangingLamp from './HangingLamp.jsx'
 import Kolam from './Kolam.jsx'
-import Lamp from './Lamp.jsx'
+import Lamp, { lampFor } from './Lamp.jsx'
 import MarkPage from './MarkPage.jsx'
 import DrawnImage from './DrawnImage.jsx'
 import ScanPage from './ScanPage.jsx'
@@ -111,16 +111,24 @@ function Menu({ page }) {
   )
 }
 
+/** Grows in from the top right corner, or mirrored from the left one */
+function BananaTree({ side = '' }) {
+  return (
+    <div className={`tree ${side}`}>
+      <img className="leaf" src={tree} alt="" />
+      <img className="bunch" src={tree} alt="" />
+      {/* With the lamp lit: the same tree as a gold line drawing, like the other pictures */}
+      <img className="leaf lines" src={treeLines} alt="" />
+      <img className="bunch lines" src={treeLines} alt="" />
+    </div>
+  )
+}
+
 function Home() {
   return (
     <>
-      <div className="tree">
-        <img className="leaf" src={tree} alt="" />
-        <img className="bunch" src={tree} alt="" />
-        {/* With the lamp lit: the same tree as a gold line drawing, like the other pictures */}
-        <img className="leaf lines" src={treeLines} alt="" />
-        <img className="bunch lines" src={treeLines} alt="" />
-      </div>
+      <BananaTree />
+      <BananaTree side="left" />
       <Kolam />
       <HangingLamp />
       <CowElephant />
@@ -147,6 +155,8 @@ function Home() {
 
 export default function App() {
   const page = usePage()
+  // Before the page is painted, so the other light never flashes
+  useLayoutEffect(() => lampFor(page), [page])
   return (
     <main className="screen">
       {page !== 'home' && (
