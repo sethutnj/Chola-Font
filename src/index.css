@@ -3602,8 +3602,9 @@ svg {
   margin: 0 0 clamp(8px, 2.2dvh, 24px);
 }
 
+/* Always from the top, however tall the screen is */
 .about .download-text > :first-child {
-  margin-top: auto;
+  margin-top: 0;
 }
 
 .about .download-text > :last-child {
@@ -3688,6 +3689,7 @@ svg {
   margin: 0;
   font-size: max(0.78em, 14px);
   line-height: 1.6;
+  hyphens: none;
   text-wrap: pretty;
 }
 
@@ -3919,5 +3921,17 @@ svg {
 @media (prefers-reduced-motion: reduce) {
   .samples {
     transition: none;
+  }
+}
+
+/* Phones: who Ravi Balur was, straight on both sides */
+@media (max-width: 559px) {
+  .about .download-text .who > p:not(.based-on) {
+    text-align: justify;
+    text-wrap: wrap;
+    /* Long words go on in the next line, without a hyphen, so no wide gaps are left */
+    hyphens: manual;
+    -webkit-hyphenate-character: '';
+    hyphenate-character: '';
   }
 }

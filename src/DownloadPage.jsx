@@ -32,6 +32,26 @@ function DownloadButton() {
   )
 }
 
+const WHO =
+  'தஞ்சைப் பெரிய கோவிலின் கல்வெட்டுகளை வெட்டுவித்தவர் யார் என்பதை, அங்குள்ள ஒரு கல்வெட்டே ' +
+  'சொல்கிறது. அருமொழிதேவ வளநாட்டு வேளூர்க் கூற்றத்துச் சாத்தங்குடியைச் சேர்ந்த இரவி பாளூர், இராஜராஜ ' +
+  'சோழனின் குதிரைச் சேவகர்களில் ஒருவர். “உடையார் கோயிலில் கல்லில் எழுத்து வெட்டுவிக்கின்ற” என்று ' +
+  'அக்கல்வெட்டு அவரைக் குறிப்பிடுகிறது. அவரது நினைவாகவே இந்த எழுத்துருவுக்கு “இரவி பாளூர்” என்று ' +
+  'பெயரிட்டோம்.'
+
+/**
+ * Places where a long word may go on in the next line, as in Tamil books: between two
+ * letters, with at least three before it and two after, and never before a dotted one.
+ */
+function breakable(text) {
+  return text.replace(/[\u0b85-\u0bd7]+/g, (word) => {
+    const letters = word.match(/[\u0b85-\u0bb9][\u0bbe-\u0bd7]*/g) ?? [word]
+    return letters
+      .map((letter, i) => (i > 2 && i < letters.length - 2 && !letter.endsWith('\u0bcd') ? '\u00ad' : '') + letter)
+      .join('')
+  })
+}
+
 export default function DownloadPage() {
   const box = useRef(null)
   const [install, setInstall] = useState(false)
@@ -70,12 +90,7 @@ export default function DownloadPage() {
         <div className="pages" id="font-pages">
           <div className="who" data-away={install ? '' : undefined}>
             <h2>யார் இந்த இரவி பாளூர்?</h2>
-            <p>
-              தஞ்சைப் பெரிய கோவிலின் கல்வெட்டுகளை வெட்டுவித்தவர் யார் என்பதை, அங்குள்ள ஒரு கல்வெட்டே சொல்கிறது.
-              அருமொழிதேவ வளநாட்டு வேளூர்க் கூற்றத்துச் சாத்தங்குடியைச் சேர்ந்த இரவி பாளூர், இராஜராஜ சோழனின் குதிரைச்
-              சேவகர்களில் ஒருவர். “உடையார் கோயிலில் கல்லில் எழுத்து வெட்டுவிக்கின்ற” என்று அக்கல்வெட்டு அவரைக்
-              குறிப்பிடுகிறது. அவரது நினைவாகவே இந்த எழுத்துருவுக்கு “இரவி பாளூர்” என்று பெயரிட்டோம்.
-            </p>
+            <p>{breakable(WHO)}</p>
             <BasedOn />
           </div>
           <div className="install" data-away={install ? undefined : ''}>

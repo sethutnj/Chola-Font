@@ -13,7 +13,6 @@ const NO_TAMIL = 'இந்த உலாவியில் தமிழ்க்
 const PROBLEMS = {
   'not-allowed': 'ஒலிவாங்கிக்கு அனுமதி தேவை',
   'audio-capture': 'ஒலிவாங்கி கிடைக்கவில்லை',
-  'no-speech': 'பேச்சு கேட்கவில்லை, மீண்டும் முயல்க',
   network: 'குரல் சேவை கிடைக்கவில்லை',
   'service-not-allowed': NO_TAMIL,
   'language-not-supported': NO_TAMIL,
@@ -45,8 +44,15 @@ async function ask() {
   }
 }
 
-// Spoken Tamil to text. onWords gets everything heard since the start, again and again
-// as it becomes surer; onProblem gets a short message to show.
+// The browser ends its listening after a short silence. It is begun again each time, but
+// not for ever when it ends at once, again and again, without a word heard.
+const TOO_SHORT = 700
+const TRIES = 5
+
+const joined = (...parts) => parts.filter(Boolean).join(' ')
+
+// Spoken Tamil to text, until stopped. onWords gets everything heard since the start, again
+// and again as it becomes surer; onProblem gets a short message to show.
 export function useVoice({ onWords, onProblem }) {
   const current = useRef(null)
   const [listening, setListening] = useState(false)
@@ -78,34 +84,80 @@ export function useVoice({ onWords, onProblem }) {
       onProblem(problem)
       return
     }
-    const voice = new (recognizer())()
-    voice.lang = 'ta-IN'
-    voice.interimResults = true
-    // Android repeats words when it listens on and on, so there one tap is one sentence
-    voice.continuous = window.matchMedia('(hover: hover) and (pointer: fine)').matches
-    const mine = () => current.current === voice
-    voice.onresult = (event) => {
-      if (!mine()) return
-      const words = Array.from(event.results, (result) => result[0].transcript.trim())
-      onWords(words.filter(Boolean).join(' '))
+
+    // One turn of the button, on to off. The browser may end and begin many times in it.
+    let voice = null
+    let said = ''
+    let heard = ''
+    let over = false
+    let failures = 0
+    let timer = 0
+    const session = {
+      abort() {
+        clearTimeout(timer)
+        voice?.abort()
+      },
+      stop() {
+        over = true
+        // Between two listenings nothing more will come
+        if (voice) voice.stop()
+        else finish()
+      },
     }
-    voice.onerror = (event) => {
-      if (!mine() || event.error === 'aborted') return
-      onProblem(PROBLEMS[event.error] ?? PROBLEMS.network)
-    }
-    voice.onend = () => {
+    const mine = () => current.current === session
+
+    function finish() {
+      clearTimeout(timer)
       if (!mine()) return
       current.current = null
       setListening(false)
     }
-    current.current = voice
-    try {
-      voice.start()
-      setListening(true)
-    } catch {
-      current.current = null
-      onProblem(PROBLEMS.network)
+
+    function listen() {
+      const one = new (recognizer())()
+      const began = performance.now()
+      one.lang = 'ta-IN'
+      one.interimResults = true
+      // Android repeats words when it listens on and on, so there it hears sentence by sentence
+      one.continuous = window.matchMedia('(hover: hover) and (pointer: fine)').matches
+      one.onresult = (event) => {
+        if (!mine() || voice !== one) return
+        failures = 0
+        heard = joined(...Array.from(event.results, (result) => result[0].transcript.trim()))
+        onWords(joined(said, heard))
+      }
+      one.onerror = (event) => {
+        // A silence is no problem, it only begins again
+        if (!mine() || event.error === 'aborted' || event.error === 'no-speech') return
+        over = true
+        onProblem(PROBLEMS[event.error] ?? PROBLEMS.network)
+      }
+      one.onend = () => {
+        if (!mine() || voice !== one) return
+        voice = null
+        said = joined(said, heard)
+        if (!heard && performance.now() - began < TOO_SHORT) failures += 1
+        heard = ''
+        if (!over && failures >= TRIES) {
+          over = true
+          onProblem(PROBLEMS.network)
+        }
+        if (over) finish()
+        else timer = setTimeout(listen, failures ? 300 : 0)
+      }
+      voice = one
+      try {
+        one.start()
+      } catch {
+        voice = null
+        onProblem(PROBLEMS.network)
+        finish()
+      }
     }
+
+    current.current = session
+    setListening(true)
+    listen()
   }
 
   // Never listen after the page is left or hidden
