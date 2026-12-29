@@ -1989,12 +1989,20 @@ svg {
 .install dl {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 0.6em 2em;
-  margin: 0 0 0.6em;
+  gap: 0.8em;
+  margin: 0.5em 0 0.6em;
+}
+
+.install dl > div {
+  padding: 0.5em 0.9em;
+  border: 1.5px solid rgb(var(--brown-rgb) / 55%);
+  border-radius: 6px;
+  background: var(--box);
 }
 
 .install dt {
   color: var(--brown);
+  font-size: 1.08em;
 }
 
 .actions {
@@ -2080,6 +2088,28 @@ svg {
 .writing .ink {
   fill: var(--brown);
   animation: letter-ink 0.9s ease-out 3.3s both;
+}
+
+/* Computers: several tilted letters instead, each in its own time (--wait, --pace) */
+.letters {
+  display: none;
+  position: absolute;
+  pointer-events: none;
+}
+
+.letters .writing {
+  display: block;
+  animation-duration: calc(9s * var(--pace));
+  animation-delay: var(--wait);
+}
+
+.letters .line {
+  animation-duration: calc(3.4s * var(--pace));
+  animation-delay: var(--wait);
+}
+
+.letters .ink {
+  animation-delay: calc(3.1s * var(--pace) + var(--wait));
 }
 
 @keyframes letter-stays {
@@ -2966,21 +2996,18 @@ button.card:active {
 
 /* Tablets held sideways and desktops */
 @media (--tablet-side), (--desktop) {
-  /* Download page: the letter on the right */
+  /* Download page: the letters on the right */
   .about .download-text {
     right: 41vw;
     font-size: clamp(15.5px, 1.75vw, 19px);
   }
 
-  .writing {
-    --side: min(33vw, 70dvh);
-    top: calc(56dvh - var(--side) / 2);
-    right: calc(20vw - var(--side) / 2);
+  .letters {
+    inset: 17dvh 3vw 5dvh 62vw;
     display: block;
-    width: var(--side);
-    height: var(--side);
   }
 
+  .about > .writing,
   .writing.small {
     display: none;
   }
@@ -3062,8 +3089,10 @@ button.card:active {
     transform: translateX(-50%);
   }
 
+  /* Clear in the middle, gone at both sides */
   .kolam.foot-edge {
     bottom: calc(var(--foot) + env(safe-area-inset-bottom));
+    mask-image: linear-gradient(to right, transparent, #000 40% 60%, transparent);
   }
 
   /* Beside the logo, above the icons: clear at the right edge, gone near the logo */
@@ -3584,6 +3613,18 @@ button.card:active {
 @media (--phone-side) {
   .screen {
     --foot: 3px;
+  }
+
+  .install {
+    line-height: 1.4;
+  }
+
+  .install dl {
+    margin: 0.2em 0 0.3em;
+  }
+
+  .install dl > div {
+    padding: 0.2em 0.7em;
   }
 
   .typing,
@@ -4244,10 +4285,6 @@ button.card:active {
   /* Download page: the button first, always in sight */
   .pages {
     order: 1;
-  }
-
-  .groups + .lesson-bar .lesson-hint {
-    display: none;
   }
 
   .print-cards {

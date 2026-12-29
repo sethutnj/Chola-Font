@@ -53,7 +53,6 @@ export default function LearnPage() {
         {ROWS.map((letter) => chip(letter, `${letter} வரிசை`))}
       </div>
       <div className="lesson-bar">
-        <p className="lesson-hint">மேலே இன்றைய எழுத்து, கீழே சோழர் கால எழுத்து</p>
         <a className="print-cards" href={`${import.meta.env.BASE_URL}RaviBalur-Letter-Cards.pdf`} target="_blank" rel="noopener">
           எழுத்து அட்டைகள் (PDF)
         </a>

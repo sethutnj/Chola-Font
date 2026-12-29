@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
+import { shuffle } from './shuffle.js'
 
 /**
- * A large letter that a line draws, fills with ink and gives way to the next one, from அ to ன.
+ * A large letter that a line draws, fills with ink and gives way to another one. The order
+ * is random, and every letter comes once before any comes again.
  * The timing is in the CSS (.writing); the end of its last animation brings the next letter,
  * so it rests while the page is not in sight. The small one is for phones.
  */
@@ -11,7 +13,7 @@ export default function WritingLetter({ small }) {
 
   useEffect(() => {
     let gone = false
-    import('./letterOutlines.js').then((file) => !gone && setLetters(file.default))
+    import('./letterOutlines.js').then((file) => !gone && setLetters(shuffle(file.default)))
     return () => {
       gone = true
     }
@@ -20,7 +22,13 @@ export default function WritingLetter({ small }) {
   if (!letters) return null
   const [letter, left, top, side, outline] = letters[at]
   const next = (event) => {
-    if (event.target === event.currentTarget) setAt((at + 1) % letters.length)
+    if (event.target !== event.currentTarget) return
+    if (at + 1 < letters.length) return setAt(at + 1)
+    // The one just drawn never comes first
+    const mixed = shuffle(letters)
+    if (mixed[0] === letters[at]) mixed.push(mixed.shift())
+    setLetters(mixed)
+    setAt(0)
   }
 
   return (

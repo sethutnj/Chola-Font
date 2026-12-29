@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import BasedOn from './BasedOn.jsx'
 import { moreBelow } from './moreBelow.js'
+import ScatteredLetters from './ScatteredLetters.jsx'
 import WritingLetter from './WritingLetter.jsx'
 
 const STEPS = [
@@ -58,6 +59,7 @@ export default function DownloadPage() {
   return (
     <div className="about">
       <WritingLetter />
+      <ScatteredLetters />
       <section
         className="about-text download-text"
         ref={box}
