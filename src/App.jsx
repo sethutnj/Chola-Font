@@ -11,7 +11,7 @@ import DownloadPage from './DownloadPage.jsx'
 import CowElephant from './CowElephant.jsx'
 import Emblems, { SealRow } from './Emblems.jsx'
 import HangingLamp from './HangingLamp.jsx'
-import Kolam from './Kolam.jsx'
+import Kolam, { Diamonds } from './Kolam.jsx'
 import Lamp, { lampFor } from './Lamp.jsx'
 import LearnPage from './LearnPage.jsx'
 import MarkPage from './MarkPage.jsx'
@@ -163,6 +163,9 @@ export default function App() {
   useLayoutEffect(() => lampFor(page), [page])
   return (
     <main className="screen">
+      {page !== 'home' && <Diamonds edge="top-edge" />}
+      {/* The temple stands at the foot of the contact page */}
+      {page !== 'home' && page !== 'contact' && <Diamonds edge="foot-edge" />}
       {page !== 'home' && (
         <a className="logo" href="#/">
           <img src={logo} alt="மதில்" />

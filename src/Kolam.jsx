@@ -75,3 +75,23 @@ export default function Kolam() {
     </>
   )
 }
+
+// Diamonds with dots between them, each 34 wide and 16 high; enough for a phone held sideways
+const DIAMONDS = Array.from({ length: 80 }, (_, i) => i * 34)
+
+/** A plainer border for the inside pages: 'top-edge' or 'foot-edge'. The CSS shows it on phones only. */
+export function Diamonds({ edge }) {
+  return (
+    <svg className={`kolam diamonds ${edge}`} viewBox={`-2 0 ${DIAMONDS.length * 34 + 4} 16`} preserveAspectRatio="xMinYMid slice" aria-hidden="true">
+      {DIAMONDS.map((x) => (
+        <g key={x} transform={`translate(${x} 0)`}>
+          <path d="M9 8L17 3L25 8L17 13Z" />
+          <circle cx="0" cy="8" r="1.8" />
+          <circle cx="5" cy="8" r="1" />
+          <circle cx="17" cy="8" r="1.3" />
+          <circle cx="29" cy="8" r="1" />
+        </g>
+      ))}
+    </svg>
+  )
+}

@@ -457,12 +457,6 @@ svg {
   font-size: 1.2em;
 }
 
-.about-club {
-  padding-top: 0.7em;
-  border-top: 1px solid rgb(var(--ink-rgb) / 45%);
-  font-size: 1.08em;
-}
-
 /* Contact page */
 .contact-text {
   font-size: clamp(17px, min(1.75vw, 4.4dvh), 34px);
@@ -526,46 +520,6 @@ svg {
 }
 
 /* Download page */
-.download-text {
-  right: 17vw;
-  left: 17vw;
-  bottom: 11dvh;
-  align-items: center;
-  text-align: center;
-  font-size: clamp(18px, min(1.9vw, 5dvh), 36px);
-}
-
-.download {
-  display: inline-flex;
-  align-items: center;
-  align-self: center;
-  gap: 0.6em;
-  min-height: 48px;
-  padding: 0.35em 1.1em;
-  border: 1.5px solid var(--brown);
-  border-radius: 6px;
-  background: none;
-  color: inherit;
-  font: inherit;
-  font-size: 1.15em;
-  cursor: pointer;
-  transition: background 0.2s ease;
-}
-
-/* Room for the longer words, so the button keeps its width */
-.download span {
-  min-width: 8.6em;
-}
-
-.download:hover {
-  background: rgb(var(--brown-rgb) / 14%);
-}
-
-.download svg {
-  flex: none;
-  width: 1.4em;
-  color: var(--brown);
-}
 
 /* Typing options, under the frame */
 .typing {
@@ -759,66 +713,6 @@ svg {
   filter: drop-shadow(0.25vw 0.5vw 0.5vw rgb(var(--shade-rgb) / 45%));
 }
 
-/* How to install the font */
-.install {
-  width: 100%;
-  margin-top: clamp(4px, 3dvh, 36px);
-  font-size: clamp(13px, min(1.25vw, 2.6dvh), 24px);
-  line-height: 1.55;
-}
-
-.install h2 {
-  margin: 0;
-  padding-top: 0.6em;
-  border-top: 1px solid rgb(var(--ink-rgb) / 45%);
-  font-size: 1.45em;
-  font-weight: 400;
-}
-
-.install dl {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 0.6em 2em;
-  margin: 0.6em 0;
-}
-
-.install dt {
-  color: var(--brown);
-  font-size: 1.15em;
-}
-
-.install dd,
-.install p {
-  margin: 0;
-  text-wrap: balance;
-}
-
-/* Install steps in boxes, text to the left */
-.install {
-  text-align: left;
-}
-
-.install h2 {
-  padding-top: 0;
-  border-top: 0;
-}
-
-.install dl {
-  gap: 0.8em;
-}
-
-.install dl > div {
-  padding: 0.6em 0.9em;
-  border: 1.5px solid rgb(var(--brown-rgb) / 55%);
-  border-radius: 6px;
-  background: var(--box);
-}
-
-.install dd,
-.install p {
-  text-wrap: pretty;
-}
-
 /* Wave and dots under every page title */
 .typing-title,
 .about-text h1 {
@@ -833,10 +727,6 @@ svg {
   height: 0.36em;
   margin: 0.12em 0 0.3em;
   background: url('./assets/wave.svg') left center / auto 100% round;
-}
-
-.download-text h1::after {
-  margin-inline: auto;
 }
 
 /* Cow and elephant sharing one head: point at a side to bring it out */
@@ -885,6 +775,7 @@ svg {
 }
 
 /* Phone keyboard or letter board open: only what is needed for typing, all above the keyboard */
+:root:is([data-keyboard], [data-board]) .kolam,
 :root:is([data-keyboard], [data-board]) .logo,
 :root:is([data-keyboard], [data-board]) .menu,
 :root:is([data-keyboard], [data-board]) .typing-head {
@@ -1216,7 +1107,7 @@ svg {
 }
 
 /* Brown line drawings turn gold */
-:root[data-lamp] :is(.logo, .cow:not(.pair), .pair img, .figure, .dancer, .temple, .typing-frame img, .hero img, .hero canvas:not(.dust)),
+:root[data-lamp] :is(.logo, .cow:not(.pair), .pair img, .figure, .temple, .typing-frame img, .hero img, .hero canvas:not(.dust)),
 :root[data-lamp] :is(.typing-frame, .typing-title, .about-text h1, :is(.scan, .marking) > h1, .lesson h1)::after,
 :root[data-lamp] .typing-frame::before {
   filter: var(--gold);
@@ -1248,11 +1139,6 @@ svg {
   font-size: clamp(16px, 1.45vw, 30px);
   line-height: 1.6;
   text-wrap: balance;
-}
-
-.download-text .based-on {
-  margin: 0 0 0.5em;
-  font-size: 0.95em;
 }
 
 .typing-title {
@@ -1358,12 +1244,6 @@ svg {
 /* The way to type without a Tamil keyboard: a keyboard to tap */
 .typing-tools > .board-open svg {
   width: 30px;
-}
-
-/* The dancer on the about page, by the same hand as the figure on the right.
-   Computers only, in place of the cow and elephant: phones and tablets keep those. */
-.dancer {
-  display: none;
 }
 
 /* Speak instead of typing: a microphone, filled and beating while it listens */
@@ -2036,166 +1916,6 @@ svg {
   }
 }
 
-/* Download page: the words of the inscription, who Ravi Balur was, then the buttons.
-   No drawings at the foot, so the text may use the whole height */
-.about .download-text {
-  bottom: max(2.5dvh, env(safe-area-inset-bottom));
-  padding-inline: 6px;
-}
-
-.about .download-text > * {
-  margin: 0 0 clamp(8px, 2.2dvh, 24px);
-}
-
-/* Always from the top, however tall the screen is */
-.about .download-text > :first-child {
-  margin-top: 0;
-}
-
-.about .download-text > :last-child {
-  margin-bottom: auto;
-}
-
-/* The words of the inscription, in its own letters, with his name marked */
-.about .download-text .carved {
-  max-width: 100%;
-  padding: 0;
-  border: 0;
-  color: inherit;
-  font-family: 'Ravi Balur', 'Kavivanar', cursive;
-  font-size: 1.3em;
-  line-height: 1.6;
-  text-wrap: balance;
-}
-
-/* On a line of its own, larger and thicker, between two small lotuses */
-.carved mark {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.4em;
-  background: none;
-  color: var(--brown);
-  font-size: 1.6em;
-  line-height: 1.45;
-  white-space: nowrap;
-  -webkit-text-stroke: 0.022em currentcolor;
-}
-
-.carved svg {
-  flex: none;
-  width: 0.68em;
-  overflow: visible;
-  fill: none;
-  stroke: currentcolor;
-  stroke-width: 2.2;
-  stroke-linejoin: round;
-}
-
-/* A fine line and some room under the name */
-.carved::after {
-  content: '';
-  display: block;
-  height: 1px;
-  width: min(100%, 22em);
-  margin: 0.55em auto 0;
-  background: linear-gradient(90deg, transparent, rgb(var(--ink-rgb) / 45%) 25% 75%, transparent);
-}
-
-.pages {
-  display: grid;
-  align-items: center;
-  width: 100%;
-}
-
-.pages > * {
-  grid-area: 1 / 1;
-  min-width: 0;
-}
-
-.pages > [data-away] {
-  visibility: hidden;
-}
-
-.who h2 {
-  margin: 0 0 0.2em;
-  color: var(--brown);
-  font-size: 1.1em;
-  font-weight: 400;
-}
-
-.who p:not(.based-on) {
-  margin: 0;
-  font-size: max(0.78em, 14px);
-  line-height: 1.6;
-  hyphens: none;
-  text-wrap: pretty;
-}
-
-/* The same fine line between the description and the last words */
-.download-text .who .based-on::before {
-  content: '';
-  display: block;
-  height: 1px;
-  width: min(100%, 36em);
-  margin: 0 auto clamp(9px, 1.8dvh, 20px);
-  background: linear-gradient(90deg, transparent, rgb(var(--ink-rgb) / 45%) 25% 75%, transparent);
-}
-
-.download-text .who .based-on {
-  margin: clamp(9px, 1.8dvh, 20px) 0 0;
-  font-family: inherit;
-  font-size: max(0.78em, 14px);
-}
-
-.about .download-text .install {
-  align-self: center;
-  width: auto;
-  margin: 0;
-}
-
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 8px 1.6em;
-}
-
-.about .download-text .actions .download {
-  margin: 0;
-  font-size: 1em;
-  white-space: nowrap;
-}
-
-.how {
-  min-width: 11.5em;
-  min-height: 44px;
-  padding: 0.2em 0.4em;
-  border: 0;
-  background: none;
-  color: var(--brown);
-  font: inherit;
-  font-size: 0.9em;
-  white-space: nowrap;
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.35em;
-  cursor: pointer;
-}
-
-/* The font manual, opened beside the page */
-.manual {
-  display: grid;
-  box-sizing: border-box;
-  min-width: 0;
-  place-items: center;
-}
-
-.how:hover {
-  text-decoration-thickness: 2px;
-}
-
 /* Enter page: the same fine line right under the description, as wide as it.
    It lies in the free space there, so nothing moves */
 .typing-head :where(.based-on) {
@@ -2212,6 +1932,184 @@ svg {
   height: 1px;
   background: linear-gradient(90deg, transparent, rgb(var(--ink-rgb) / 45%) 25% 75%, transparent);
   pointer-events: none;
+}
+
+/* Download page: the title, who the font is named after, and the button to download it */
+.about .download-text {
+  --lines: 1.7;
+  inset: calc(var(--below-logo) + 1dvh) var(--edge-x) 2dvh calc(var(--edge-x) + env(safe-area-inset-left));
+  gap: 2.2dvh;
+  font-size: clamp(17px, 2.5vw, 22px);
+  line-height: var(--lines);
+}
+
+.about .download-text > * {
+  margin: 0;
+}
+
+/* Who he was, and how to install the font: both lie in the same place, so nothing moves when they change */
+.pages {
+  display: grid;
+  align-items: start;
+}
+
+.pages > * {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+
+.pages > [data-away] {
+  visibility: hidden;
+}
+
+.pages h2 {
+  margin: 0 0 0.25em;
+  color: var(--brown);
+  font-size: 1.15em;
+  font-weight: 400;
+}
+
+.pages :is(p, dd) {
+  margin: 0;
+  text-wrap: pretty;
+}
+
+.download-text .based-on {
+  margin-top: 0.7em;
+  font-family: inherit;
+  font-size: 0.92em;
+  line-height: 1.6;
+  text-wrap: balance;
+}
+
+.install {
+  line-height: 1.55;
+}
+
+.install dl {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.6em 2em;
+  margin: 0 0 0.6em;
+}
+
+.install dt {
+  color: var(--brown);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 1.8em;
+}
+
+.download {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6em;
+  min-height: 48px;
+  padding: 0.3em 1.2em;
+  border: 0;
+  border-radius: 4px;
+  background: var(--brown);
+  color: var(--on-brown);
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: filter 0.2s ease;
+}
+
+/* Room for the longer words, so the button keeps its width */
+.download span {
+  min-width: 7.6em;
+  text-align: left;
+}
+
+.download:hover {
+  filter: brightness(1.2);
+}
+
+.download svg {
+  flex: none;
+  width: 1.35em;
+}
+
+.how {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--brown);
+  font: inherit;
+  font-size: 0.9em;
+  white-space: nowrap;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.35em;
+  cursor: pointer;
+}
+
+/* Room for the longer of its two texts, so the link after it stays */
+.how:not(.manual) {
+  min-width: 7.8em;
+}
+
+.how:hover {
+  text-decoration-thickness: 2px;
+}
+
+/* Beside it, a large letter that draws itself: the line, then the ink, then the next letter */
+.writing {
+  position: absolute;
+  display: none;
+  overflow: visible;
+  pointer-events: none;
+  animation: letter-stays 6.4s linear both;
+}
+
+.writing .line {
+  fill: none;
+  stroke: var(--brown);
+  stroke-dasharray: 1;
+  animation: letter-line 3.6s ease-in-out both;
+}
+
+.writing .ink {
+  fill: var(--brown);
+  animation: letter-ink 0.9s ease-out 3.3s both;
+}
+
+@keyframes letter-stays {
+  93% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes letter-line {
+  from {
+    stroke-dashoffset: 1;
+  }
+
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes letter-ink {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 0.92;
+  }
 }
 
 /* About page: the old poems on Thanjavur and its wall. Large, in line with the text,
@@ -2258,6 +2156,41 @@ svg {
   width: min(100%, 26em);
   margin: 0.7em 0 0;
   background: linear-gradient(90deg, rgb(var(--ink-rgb) / 45%) 60%, transparent);
+}
+
+/* The poems, then the words about the site behind a fine line; side by side, like an
+   open book, where the screen is wide */
+.poems {
+  display: grid;
+  align-content: start;
+  gap: 1.2em;
+}
+
+.about-text .poems .verse {
+  margin: 0;
+}
+
+.poems .verse::after {
+  display: none;
+}
+
+.intro-words {
+  padding-left: 1em;
+  border-left: 1px solid rgb(var(--ink-rgb) / 40%);
+}
+
+.intro-words p {
+  margin: 0 0 0.75em;
+  text-wrap: pretty;
+}
+
+.intro-words p:last-child {
+  margin-bottom: 0;
+}
+
+.intro-words .about-thanks {
+  color: var(--brown);
+  font-size: 1.2em;
 }
 
 /* The words to try come softly, only for someone who does not type */
@@ -2393,6 +2326,11 @@ svg {
   display: none;
 }
 
+/* Inside pages on phones: a border of diamonds and dots along the top and the foot */
+.kolam.diamonds {
+  display: none;
+}
+
 /* Home page: the royal parasol above the name and a fly-whisk on each side of it.
    Measured in the width of the name's picture, which has empty space around the letters. */
 .hero {
@@ -2503,15 +2441,6 @@ svg {
 
 :root[data-lamp] .emblem {
   opacity: 0.24;
-}
-
-/* Download page: a lamp in the free space at the right, on computers only */
-.side-lamp {
-  display: none;
-}
-
-:root[data-lamp] .side-lamp::before {
-  border-color: #e0b06c;
 }
 
 /* ---------- Learning the letters, and practising them ----------
@@ -2890,6 +2819,31 @@ button.card:active {
 
 /* Every screen wider than high */
 @media (--phone-side), (--tablet-side), (--desktop) {
+  /* About page */
+  .about .intro {
+    inset: calc(var(--below-logo) + 1dvh) 17vw 2dvh calc(var(--edge-x) + env(safe-area-inset-left));
+    display: grid;
+    grid-template: auto auto / auto minmax(0, 1fr);
+    align-content: start;
+    gap: 1.5dvh 3vw;
+  }
+
+  .about .intro > * {
+    margin: 0;
+  }
+
+  .about .intro h1 {
+    grid-column: 1 / -1;
+  }
+
+  .intro .verse :is(blockquote, figcaption) {
+    white-space: nowrap;
+  }
+
+  .intro-words {
+    padding-left: 3vw;
+  }
+
   /* Reading and marking */
   .scan {
     grid-template: auto minmax(0, 1fr) auto / minmax(0, 1.35fr) minmax(0, 1fr);
@@ -3008,42 +2962,32 @@ button.card:active {
   :root[data-board] {
     --seen-height: calc(100dvh - var(--board));
   }
-
-  /* Download page */
-  .download-text {
-    right: var(--edge-x);
-    left: var(--edge-x);
-  }
-
-  .download-text .based-on {
-    font-size: clamp(14px, 4.3vw, 24px);
-    line-height: 1.5;
-  }
 }
 
 /* Tablets held sideways and desktops */
 @media (--tablet-side), (--desktop) {
+  /* Download page: the letter on the right */
+  .about .download-text {
+    right: 41vw;
+    font-size: clamp(15.5px, 1.75vw, 19px);
+  }
+
+  .writing {
+    --side: min(33vw, 70dvh);
+    top: calc(56dvh - var(--side) / 2);
+    right: calc(20vw - var(--side) / 2);
+    display: block;
+    width: var(--side);
+    height: var(--side);
+  }
+
+  .writing.small {
+    display: none;
+  }
+
   /* Typing page */
   .samples {
     padding-top: 10px;
-  }
-
-  /* Download page */
-  .download-text {
-    --room: calc(88dvh - 17.8vw);
-    font-size: clamp(16px, min(1.9vw, var(--room) * 0.055), 36px);
-    bottom: 6dvh;
-  }
-
-  .download-text > * {
-    margin-bottom: 0.45em;
-  }
-
-  .install {
-    margin-top: 1dvh;
-    margin-bottom: 0;
-    font-size: clamp(13px, min(1.25vw, var(--room) * 0.037), 24px);
-    line-height: 1.45;
   }
 
   /* Reading and marking */
@@ -3089,6 +3033,64 @@ button.card:active {
 
 /* Phones, upright and sideways */
 @media (--phone), (--phone-side) {
+  /* About page: the border instead of the cow and the figure */
+  .screen {
+    --kolam: clamp(12px, 1.8dvh, 15px);
+    --foot: 6px;
+    --above-kolam: calc(var(--kolam) + var(--foot) * 2 + env(safe-area-inset-bottom));
+  }
+
+  .about :is(.cow, .figure) {
+    display: none;
+  }
+
+  .about .intro {
+    bottom: var(--above-kolam);
+  }
+
+  .kolam.diamonds {
+    --high: var(--kolam);
+    --unit: calc(var(--high) / 16);
+    --room: calc(100vw - var(--edge-x) * 2);
+    left: 50vw;
+    display: block;
+    width: var(--room);
+    /* Only whole diamonds, and a dot at each end */
+    width: calc(round(down, var(--room) - var(--unit) * 4, var(--unit) * 34) + var(--unit) * 4);
+    stroke-width: 1.1;
+    opacity: 0.8;
+    transform: translateX(-50%);
+  }
+
+  .kolam.foot-edge {
+    bottom: calc(var(--foot) + env(safe-area-inset-bottom));
+  }
+
+  /* Beside the logo, above the icons: clear at the right edge, gone near the logo */
+  .kolam.top-edge {
+    --room: calc(72vw - var(--edge-x));
+    top: calc(6px + env(safe-area-inset-top));
+    right: var(--edge-x);
+    left: auto;
+    transform: none;
+    opacity: 1;
+    mask-image: linear-gradient(to left, #000 20%, transparent);
+  }
+
+  /* Gold on the dark wall shines more, so it is held back */
+  :root[data-lamp] .kolam.diamonds {
+    opacity: 0.35;
+  }
+
+  /* Download page: a small letter beside the title. It is in the text box, so it scrolls with it */
+  .about .download-text > .writing.small {
+    top: 0;
+    right: 0;
+    display: block;
+    width: var(--side);
+    height: var(--side);
+  }
+
   /* Everywhere */
   .menu .to-download {
     order: 1;
@@ -3117,28 +3119,6 @@ button.card:active {
 
   .tree.left {
     display: none;
-  }
-
-  /* Download page */
-  .download {
-    padding-block: 0;
-  }
-
-  .actions {
-    order: 1;
-  }
-
-  .pages {
-    order: 2;
-    align-items: start;
-  }
-
-  .about .download-text > .actions {
-    margin-bottom: 10px;
-  }
-
-  .about .download-text .carved {
-    font-size: 1.15em;
   }
 
   /* Reading and marking */
@@ -3190,11 +3170,6 @@ button.card:active {
   .typing-tools > .save {
     grid-area: 2 / 3 / 3 / 5;
   }
-
-  /* Download page */
-  .about .download-text > .carved {
-    margin-bottom: clamp(14px, 3dvh, 34px);
-  }
 }
 
 /* With a mouse: contact shows the mail address, then only icons */
@@ -3229,6 +3204,25 @@ button.card:active {
 
 /* ---------- Phones ---------- */
 @media (--phone) {
+  .writing.small {
+    --side: 84px;
+  }
+
+  /* Download page */
+  .about .download-text {
+    inset: var(--page-top) var(--edge-x) var(--above-kolam);
+    gap: clamp(8px, 1.8dvh, 18px);
+    font-size: clamp(13.5px, min(4.1vw, 2.25dvh), 17.5px);
+  }
+
+  .install dl {
+    grid-template-columns: 1fr;
+  }
+
+  .actions {
+    column-gap: 1.3em;
+  }
+
   /* Everywhere */
   :root {
     --edge-x: clamp(14px, 4.6vw, 24px);
@@ -3308,7 +3302,7 @@ button.card:active {
 
   .typing {
     --frame: min(calc(100vw - var(--edge-x) * 2), 52dvh);
-    inset: var(--page-top) 0 calc(10px + env(safe-area-inset-bottom));
+    inset: var(--page-top) 0 var(--above-kolam);
     padding: 0 var(--edge-x);
   }
 
@@ -3467,18 +3461,6 @@ button.card:active {
     font-size: 1.1em;
   }
 
-  .about .cow {
-    width: var(--art);
-  }
-
-  .about .figure {
-    width: calc(var(--art) * 0.22);
-  }
-
-  :root:not([data-lamp]) .about :is(.cow:not(.pair), .pair img:not(.animal), .figure) {
-    filter: brightness(0.55);
-  }
-
   .about-text .verse blockquote {
     font-size: min(1.32em, 5vw);
     white-space: nowrap;
@@ -3518,99 +3500,9 @@ button.card:active {
     margin-bottom: calc(0.25em + var(--air) * 0.5);
   }
 
-  /* Download page */
-  .download-text h1::after {
-    margin-inline: auto;
-  }
-
-  .download-text {
-    font-size: clamp(15.5px, 2.6dvh, 17px);
-    bottom: calc(var(--art) * 0.5 - 6px);
-  }
-
-  .download {
-    align-self: stretch;
-    justify-content: center;
-    min-height: clamp(46px, 7.8dvh, 52px);
-  }
-
-  .install {
-    margin-top: 4px;
-    font-size: clamp(13px, min(4vw, 2.2dvh), 17px);
-    line-height: 1.5;
-  }
-
-  .install dl {
-    grid-template-columns: 1fr;
-    margin: 0.4em 0;
-    gap: calc(5px + var(--air) * 0.4);
-  }
-
-  .install dl > div {
-    padding: 6px 12px;
-    padding-block: calc(3px + var(--air) * 0.3);
-  }
-
-  .download-text > * {
-    margin-bottom: calc(0.25em + var(--air) * 0.5);
-  }
-
-  .download-text .based-on {
-    margin-bottom: calc(2px + var(--air) * 0.8);
-  }
-
-  .download-text .install {
-    margin-top: calc(var(--air) * 0.5);
-  }
-
-  .download-text h1 {
-    white-space: nowrap;
-  }
-
-  .actions {
-    align-self: stretch;
-    flex-wrap: nowrap;
-    gap: 8px;
-  }
-
-  .about .download-text .actions .download {
-    flex: 1.15;
-    justify-content: center;
-    padding-inline: 0.4em;
-    font-size: clamp(13px, 3.8vw, 15px);
-  }
-
-  .download-text .actions .download span {
-    min-width: 0;
-  }
-
-  .how {
-    flex: 1;
-    min-width: 0;
-    font-size: clamp(13px, 3.8vw, 15px);
-  }
-
-  /* The manual on a line of its own under the two */
-  .about .download-text > .actions {
-    flex-wrap: wrap;
-    row-gap: 2px;
-  }
-
-  .manual {
-    flex: 1 0 100%;
-  }
-
-  .about .download-text .who > p:not(.based-on) {
-    text-align: justify;
-    text-wrap: wrap;
-    hyphens: manual;
-    -webkit-hyphenate-character: '';
-    hyphenate-character: '';
-  }
-
   /* Reading and marking */
   .scan {
-    inset: var(--page-top) var(--edge-x) calc(10px + env(safe-area-inset-bottom));
+    inset: var(--page-top) var(--edge-x) var(--above-kolam);
     gap: 10px;
   }
 
@@ -3619,7 +3511,7 @@ button.card:active {
   }
 
   .marking {
-    inset: var(--page-top) var(--edge-x) calc(10px + env(safe-area-inset-bottom));
+    inset: var(--page-top) var(--edge-x) var(--above-kolam);
   }
 
   /* Letter board */
@@ -3635,7 +3527,7 @@ button.card:active {
   .lesson {
     --columns: 4;
     --tallest: 130px;
-    inset: var(--page-top) var(--edge-x) calc(10px + env(safe-area-inset-bottom));
+    inset: var(--page-top) var(--edge-x) var(--above-kolam);
     gap: 8px;
     font-size: clamp(13px, 3.9vw, 15px);
   }
@@ -3690,6 +3582,33 @@ button.card:active {
 
 /* ---------- Phones held sideways, and very low windows ---------- */
 @media (--phone-side) {
+  .screen {
+    --foot: 3px;
+  }
+
+  .typing,
+  .lesson,
+  .scan,
+  .marking {
+    bottom: var(--above-kolam);
+  }
+
+  .writing.small {
+    --side: 62px;
+  }
+
+  /* Download page */
+  .about .download-text {
+    --lines: 1.5;
+    bottom: var(--above-kolam);
+    gap: 4px;
+    font-size: clamp(14px, 1.9vw, 19px);
+  }
+
+  .download-text .based-on {
+    margin-top: 0.3em;
+  }
+
   /* Everywhere */
   :root {
     --title: 20px;
@@ -3771,9 +3690,40 @@ button.card:active {
     border-left: 1px solid rgb(var(--ink-rgb) / 35%);
   }
 
-  /* About page */
   .about-text {
     top: max(11dvh, calc(var(--edge-y) + 46px + env(safe-area-inset-top)));
+  }
+
+  /* About page: the words start beside the title, right under the menu */
+  .about .intro {
+    --under-menu: calc(var(--edge-y) + 46px + env(safe-area-inset-top));
+    inset: var(--under-menu) var(--edge-x) var(--above-kolam) calc(var(--edge-x) + env(safe-area-inset-left));
+    grid-template-rows: auto minmax(min-content, 1fr);
+    gap: 0 2.5vw;
+    line-height: 1.5;
+  }
+
+  .about .intro h1 {
+    grid-area: 1 / 1 / 2 / 2;
+    margin-top: max(0px, var(--below-logo) - var(--under-menu));
+  }
+
+  .intro .poems {
+    grid-area: 2 / 1 / 3 / 2;
+    gap: 0.5em;
+  }
+
+  .about-text .poems .verse blockquote {
+    font-size: 1.2em;
+  }
+
+  .intro-words {
+    grid-area: 1 / 2 / 3 / 3;
+    padding-left: 2.5vw;
+  }
+
+  .intro-words p {
+    margin-bottom: 0.4em;
   }
 
   /* Contact page */
@@ -3843,58 +3793,6 @@ button.card:active {
 
   .contact-links li + li span {
     display: none;
-  }
-
-  /* Download page */
-  .download-text {
-    right: clamp(60px, 30vw - 108px, 17vw);
-    left: clamp(60px, 30vw - 108px, 17vw);
-    bottom: 3dvh;
-    font-size: 16px;
-  }
-
-  .download-text > * {
-    margin-bottom: 0.3em;
-  }
-
-  .download-text h1 {
-    line-height: 1.4;
-  }
-
-  .download {
-    min-height: 44px;
-  }
-
-  .install {
-    margin-top: 2px;
-    font-size: clamp(11px, 1.8vw, 13px);
-    line-height: 1.4;
-    width: auto;
-    align-self: stretch;
-    margin-left: 11vw;
-  }
-
-  .install h2 {
-    font-size: 1.25em;
-  }
-
-  .install dl {
-    margin: 0.2em 0;
-    gap: 6px;
-  }
-
-  .install dl > div {
-    padding: 3px 9px;
-  }
-
-  .download-text .based-on {
-    line-height: 1.5;
-    margin: 0;
-    font-size: 12px;
-  }
-
-  .download-text .install {
-    margin-left: 0;
   }
 
   /* Reading and marking */
@@ -4041,6 +3939,23 @@ button.card:active {
 
 /* ---------- Tablets ---------- */
 @media (--tablet) {
+  /* Download page */
+  .about .download-text {
+    font-size: clamp(18px, 2.7vw, 27px);
+  }
+
+  .writing {
+    right: 9vw;
+    bottom: 4dvh;
+    display: block;
+    width: min(44vw, 26dvh);
+    height: min(44vw, 26dvh);
+  }
+
+  .writing.small {
+    display: none;
+  }
+
   /* Everywhere */
   :root {
     /* Small tablets: logo and menu side by side */
@@ -4108,25 +4023,6 @@ button.card:active {
   }
 
   /* Download page */
-  .download-text {
-    bottom: calc(27vw + 1dvh);
-  }
-
-  .install {
-    font-size: 16px;
-  }
-
-  .install dl {
-    grid-template-columns: repeat(2, 1fr);
-  }
-
-  .about .download-text {
-    font-size: clamp(18px, 3vw, 23px);
-  }
-
-  .about .download-text .install {
-    font-size: clamp(16px, 2.35vw, 18px);
-  }
 
   .menu {
     gap: clamp(10px, 2.4vw, 44px);
@@ -4188,6 +4084,12 @@ button.card:active {
 
 /* ---------- Desktops and laptops ---------- */
 @media (--desktop) {
+  /* Download page */
+  .about .download-text {
+    gap: 3dvh;
+    font-size: clamp(16px, min(1.6vw, 3dvh), 32px);
+  }
+
   /* Typing page */
   .typing-head {
     position: static;
@@ -4270,6 +4172,15 @@ button.card:active {
     font-size: clamp(12px, 1vw, 15px);
   }
 
+  /* About page */
+  .about .cow {
+    display: none;
+  }
+
+  .about .intro {
+    gap: 3dvh 3vw;
+  }
+
   /* Contact page */
   .about .contact-text {
     top: calc(var(--below-logo) + 1dvh);
@@ -4279,48 +4190,6 @@ button.card:active {
   }
 
   /* Download page */
-  .who p:not(.based-on),
-  .download-text .who .based-on {
-    font-size: max(0.78em, 16px);
-  }
-
-  .about .download-text .install {
-    font-size: max(0.7em, 14.5px);
-    justify-self: start;
-  }
-
-  .about .download-text {
-    top: calc(var(--below-logo) + 1dvh);
-    left: calc(var(--edge-x) + env(safe-area-inset-left));
-    right: 30vw;
-    align-items: flex-start;
-    padding-inline: 0 6px;
-    font-size: clamp(16px, min(1.8vw, 2.75dvh), 36px);
-    text-align: left;
-  }
-
-  .download-text h1::after {
-    margin-inline: 0;
-  }
-
-  .about .download-text > * {
-    margin-bottom: clamp(6px, 1.6dvh, 20px);
-  }
-
-  .about .download-text > .carved {
-    margin-bottom: clamp(10px, 2dvh, 28px);
-  }
-
-  .carved mark,
-  .actions {
-    justify-content: flex-start;
-  }
-
-  .carved::after,
-  .download-text .who .based-on::before {
-    margin-left: 0;
-    background: linear-gradient(90deg, rgb(var(--ink-rgb) / 45%) 60%, transparent);
-  }
 
   .keys .key b {
     font-size: min(calc(var(--rows) * 0.42), 1.6vw);
@@ -4350,61 +4219,33 @@ button.card:active {
     display: none;
   }
 
-  /* About page */
-  .dancer {
-    position: absolute;
-    bottom: 0.8dvh;
-    left: 4.4vw;
-    display: block;
-    width: calc(min(11.2vw, 22dvh) * 1.84);
-    height: auto;
-    pointer-events: none;
-  }
-
-  .dancer + .cow {
-    display: none;
-  }
-
-  /* Download page */
-  .side-lamp {
-    --wide: min(7.4vw, 13.5dvh);
-    --drop: 30dvh;
-    position: absolute;
-    top: 11vw;
-    right: calc(12vw - var(--wide) / 2);
-    display: block;
-    width: var(--wide);
-    height: var(--drop);
-    clip-path: inset(-8px -20vw -20vh);
-    pointer-events: none;
-    scale: -1 1;
-  }
-
-  .side-lamp .hanging {
-    --wide: inherit;
-    --drop: inherit;
-    bottom: 0;
-    left: 0;
-    clip-path: inset(calc(100% - var(--drop)) -20vw -20vh);
-  }
-
-  .side-lamp::before {
-    content: '';
-    position: absolute;
-    top: -5px;
-    left: calc(50% - 7px);
-    width: 14px;
-    height: 6px;
-    border: 1.3px solid #b4672c;
-    border-radius: 7px 7px 2px 2px;
-    opacity: 0.8;
-  }
 }
 
 /* ---------- Three small additions ---------- */
 
 /* Very short phones: the scan title gives its room to the reading, and the line above the cards to them */
+/* Shorter phones: the note under the second poem on one line, so the introduction fits */
+@media (--phone) and (width >= 350px) and (height <= 700px) {
+  .about .verse figcaption > span,
+  .about .verse figcaption > span > span {
+    display: inline;
+  }
+
+  .about .intro .poems {
+    gap: 0.6em;
+  }
+}
+
 @media (--phone) and (height <= 600px) {
+  .writing.small {
+    --side: 50px;
+  }
+
+  /* Download page: the button first, always in sight */
+  .pages {
+    order: 1;
+  }
+
   .groups + .lesson-bar .lesson-hint {
     display: none;
   }
@@ -4423,13 +4264,12 @@ button.card:active {
     grid-template-rows: 0 minmax(0, 1.15fr) auto minmax(0, 1fr);
     row-gap: 8px;
   }
+}
 
-  .install {
-    line-height: 1.4;
-  }
-
-  .install h2 {
-    font-size: 1.3em;
+/* The lowest phones held sideways */
+@media (--phone-side) and (height <= 340px) {
+  .pages {
+    order: 1;
   }
 }
 
@@ -4491,6 +4331,11 @@ button.card:active {
 
 /* For those who prefer no movement */
 @media (prefers-reduced-motion: reduce) {
+  .writing,
+  .writing :is(.line, .ink) {
+    animation: none;
+  }
+
   .menu :is(a, .mark, svg, .flame) {
     transition: none;
   }

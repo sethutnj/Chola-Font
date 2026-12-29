@@ -73,12 +73,3 @@ export default function HangingLamp() {
     </svg>
   )
 }
-
-/** A lamp at the right side of a page, hanging from a small hook below the menu. */
-export function SideLamp() {
-  return (
-    <div className="side-lamp">
-      <HangingLamp />
-    </div>
-  )
-}
