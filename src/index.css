@@ -3,7 +3,8 @@
 
      phone         upright, up to 599 wide
      tablet        upright, 600 and wider
-     phone-side    sideways, up to 600 high (also a very low window)
+     phone-side    sideways, up to 600 high; from 1024 wide only up to 560, since a laptop
+                   with its browser bars often leaves less than 600
      tablet-side   sideways, up to 1023 wide
      desktop       sideways, 1024 and wider
 
@@ -12,9 +13,9 @@
    ContactPage.jsx names the phone size once more, for its picture. */
 @custom-media --phone (width < 600px) and (orientation: portrait);
 @custom-media --tablet (width >= 600px) and (orientation: portrait);
-@custom-media --phone-side (height <= 600px) and (orientation: landscape);
+@custom-media --phone-side ((height <= 560px) or ((height <= 600px) and (width < 1024px))) and (orientation: landscape);
 @custom-media --tablet-side (width < 1024px) and (height > 600px) and (orientation: landscape);
-@custom-media --desktop (width >= 1024px) and (height > 600px) and (orientation: landscape);
+@custom-media --desktop (width >= 1024px) and (height > 560px) and (orientation: landscape);
 
 @custom-media --mouse (hover: hover) and (pointer: fine);
 @custom-media --touch not all and (hover: hover) and (pointer: fine);
@@ -1254,7 +1255,6 @@ svg {
   font-size: 0.95em;
 }
 
-/* Right after the title: an icon that leads to the font download */
 .typing-title {
   position: relative;
 }
@@ -1267,13 +1267,17 @@ svg {
 /* The typing page title: Chola letters turn into today's, one after another, again and again */
 .changing-word {
   display: inline-grid;
-  justify-items: center;
+  justify-items: start;
   align-items: baseline;
   white-space: nowrap;
 }
 
 .changing-word > span {
   grid-area: 1 / 1;
+}
+
+.changing {
+  word-spacing: 0.15em;
 }
 
 .changing i {
@@ -1285,10 +1289,11 @@ svg {
 .changing .then {
   color: var(--brown);
   font-family: 'Ravi Balur', 'Kavivanar', cursive;
-  /* As wide as today's letters, and lifted clear of the line below */
+  /* About as wide as today's letters, which alone set the gaps; lifted clear of the line below */
   position: relative;
   top: -0.08em;
-  font-size: 1.17em;
+  width: 0;
+  font-size: 1em;
   line-height: 1;
 }
 
@@ -1348,11 +1353,6 @@ svg {
 
 .board .grantha .key:nth-child(n + 5) small {
   font-size: max(13px, calc(var(--rows) * 0.25));
-}
-
-.changing a {
-  color: inherit;
-  text-decoration: none;
 }
 
 /* The way to type without a Tamil keyboard: a keyboard to tap */
@@ -3959,9 +3959,27 @@ button.card:active {
     top: 2px;
   }
 
-  /* Narrow ones: everything stays on one row */
+  /* Everything on one row, with the settings in the middle of the screen, under the field.
+     The two that come once something is typed stand on either side of them. */
   .typing-tools {
+    display: grid;
+    align-self: stretch;
+    grid-template-columns: minmax(min-content, 1fr) repeat(4, auto) minmax(min-content, 1fr);
     column-gap: clamp(6px, 8vw - 40px, max(14px, 2vw));
+  }
+
+  .typing-tools > * {
+    grid-row: 1;
+  }
+
+  .typing-tools > .clear {
+    grid-column: 1;
+    justify-self: end;
+  }
+
+  .typing-tools > .save {
+    grid-column: 6;
+    justify-self: start;
   }
 
   .board-actions button {
@@ -4434,12 +4452,24 @@ button.card:active {
 
 /* Low laptops: room between the text and the drawings */
 @media (--desktop) and (height <= 760px) {
+  /* Always the whole tower; where the wall is shorter than the screen, it fades in */
   .temple {
-    height: 36dvh;
+    right: 0;
+    left: auto;
+    width: min(100%, 215dvh);
+    height: min(43dvh, 20vw);
+    mask-image: linear-gradient(to right, transparent, #000 12%);
   }
 
   .kolam.top {
     --from: 57vw;
+  }
+}
+
+/* The lowest of them, a laptop with all its browser bars: two full rows of questions */
+@media (--desktop) and (height <= 680px) {
+  .practice .cards {
+    grid-auto-rows: minmax(132px, 165px);
   }
 }
 

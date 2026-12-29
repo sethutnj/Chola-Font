@@ -15,9 +15,9 @@ let played = false
 
 /**
  * A title that opens in Chola letters, turns once, letter by letter, into today's and
- * stays so. `still` ends the change early. The whole title leads to `href`.
+ * stays so. `still` ends the change early.
  */
-export default function ChangingTitle({ text, still, href }) {
+export default function ChangingTitle({ text, still }) {
   const [rest, setRest] = useState(played ? 'done' : '')
   if (still && !rest) setRest('settling')
 
@@ -31,8 +31,7 @@ export default function ChangingTitle({ text, still, href }) {
   }
 
   return (
-    <h1 className={`changing ${rest}`} onAnimationEnd={ended}>
-      <a href={href} aria-label={text}>
+    <h1 className={`changing ${rest}`} aria-label={text} onAnimationEnd={ended}>
       {split(text).map((word, i) => (
         <span key={i} aria-hidden="true">
           {i > 0 && ' '}
@@ -47,7 +46,6 @@ export default function ChangingTitle({ text, still, href }) {
           </span>
         </span>
       ))}
-      </a>
     </h1>
   )
 }

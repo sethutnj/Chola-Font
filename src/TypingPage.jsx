@@ -389,7 +389,7 @@ export default function TypingPage() {
     <section className="typing">
       <header className="typing-head">
         <div className="typing-title">
-          <ChangingTitle text="இரவி பாளூர் எழுத்துரு" still={text !== ''} href="#/download" />
+          <ChangingTitle text="சோழர் கல்வெட்டு எழுத்து" still={text !== ''} />
         </div>
         <BasedOn />
       </header>
