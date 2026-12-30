@@ -28,17 +28,24 @@ export default function PracticePage() {
     <section className="lesson practice" aria-label="பயிற்சி">
       <header>
         <h1>பயிற்சி</h1>
-        <a className="lesson-go" href="#/learn">எழுத்துகளைக் கற்க</a>
+        <a className="lesson-go back" href="#/learn">
+          <svg viewBox="0 0 32 24" aria-hidden="true">
+            <path d="M30 12H3M12 4l-9 8 9 8" />
+          </svg>
+          எழுத்துகளைக் கற்க
+        </a>
       </header>
       <div className="lesson-bar">
         <p className="lesson-hint">இணையான இன்றைய எழுத்தைத் தேர்ந்தெடுக்க</p>
         <div className="counts" role="group" aria-label="எத்தனை எழுத்துகள்">
           <span>எழுத்துகள்</span>
-          {COUNTS.map((n) => (
-            <button key={n} type="button" aria-pressed={count === n} onClick={() => start(n)}>
-              {n}
-            </button>
-          ))}
+          <div className="count-bar" style={{ '--at': COUNTS.indexOf(count) }}>
+            {COUNTS.map((n) => (
+              <button key={n} type="button" aria-pressed={count === n} onClick={() => start(n)}>
+                {n}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
       <div className="cards" ref={cards} tabIndex={-1}>

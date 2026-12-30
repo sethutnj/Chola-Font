@@ -46,7 +46,12 @@ export default function LearnPage() {
     <section className="lesson" aria-label="கற்க">
       <header>
         <h1>எழுத்துகளைக் கற்க</h1>
-        <a className="lesson-go" href="#/practice">பயிற்சி செய்க</a>
+        <a className="lesson-go main" href="#/practice">
+          பயிற்சி செய்க
+          <svg viewBox="0 0 32 24" aria-hidden="true">
+            <path d="M2 12h27M20 4l9 8-9 8" />
+          </svg>
+        </a>
       </header>
       <div className="groups" role="group" aria-label="எழுத்து வரிசைகள்">
         {GROUPS.map(([name]) => chip(name))}
