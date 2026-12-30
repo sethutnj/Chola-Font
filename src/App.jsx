@@ -18,11 +18,12 @@ import MarkPage from './MarkPage.jsx'
 import DrawnImage from './DrawnImage.jsx'
 import PracticePage from './PracticePage.jsx'
 import ScanPage from './ScanPage.jsx'
+import TemplePage from './TemplePage.jsx'
 import TypingPage from './TypingPage.jsx'
 
 // 'practice' is reached from the learn page, and 'learn' stays marked in the menu there.
-// 'mark' is in no menu: the club opens it by its address, #/mark
-const PAGES = ['enter', 'learn', 'practice', 'about', 'download', 'contact', 'scan', 'mark']
+// 'mark' and 'temple' are in no menu: the club opens them by their address, #/mark and #/temple
+const PAGES = ['enter', 'learn', 'practice', 'about', 'download', 'contact', 'scan', 'mark', 'temple']
 
 function readPage() {
   const name = window.location.hash.replace(/^#\/?/, '')
@@ -181,6 +182,7 @@ export default function App() {
       {page === 'contact' && <ContactPage />}
       {page === 'scan' && <ScanPage />}
       {page === 'mark' && <MarkPage />}
+      {page === 'temple' && <TemplePage />}
     </main>
   )
 }

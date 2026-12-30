@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { points, useReader } from './scan/useReader.js'
+import { follow, nearby } from './temple/near.js'
+import { allPlaces } from './temple/places.js'
 
 // How large a picture is read
 const STILL = 1100
@@ -51,6 +53,45 @@ function Passage({ no, rows }) {
   )
 }
 
+// The inscription known to be where the phone is, and the others beside it
+function Here({ near, chosen, onChoose }) {
+  const place = near.find((p) => p.id === chosen)
+  return (
+    <>
+      {place && (
+        <>
+          <h2>நீங்கள் நிற்கும் இடத்தில் உள்ள கல்வெட்டு</h2>
+          <h3>{place.name}</h3>
+          <div className="scan-carved">
+            {place.text.split('\n').map((line, i) => (
+              <p key={i}>{carved(line)}</p>
+            ))}
+          </div>
+          <h2>இன்றைய தமிழில்</h2>
+          <div className="scan-today">
+            {place.text.split('\n').map((line, i) => (
+              <p key={i}>{line}</p>
+            ))}
+          </div>
+          {place.about && <p className="scan-about">{place.about}</p>}
+        </>
+      )}
+      {near.length > (place ? 1 : 0) && (
+        <div className="scan-near">
+          <h2>{place ? 'இது இல்லையா? அருகில் உள்ள மற்றவை' : 'இந்த இடத்தில் குறித்துள்ள கல்வெட்டு'}</h2>
+          {near
+            .filter((p) => p !== place)
+            .map((p) => (
+              <button key={p.id} type="button" onClick={() => onChoose(p.id)}>
+                {p.name}
+              </button>
+            ))}
+        </div>
+      )}
+    </>
+  )
+}
+
 // The part of the video inside the frame drawn over it
 function framed(video, frame) {
   const all = video.getBoundingClientRect()
@@ -77,8 +118,28 @@ export default function ScanPage() {
   const [attempt, setAttempt] = useState(0)
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState(null)
+  // The inscriptions with a marked place, and the phone's own place while there are any
+  const [places] = useState(() => allPlaces().filter((p) => p.at))
+  const phone = useRef(null)
+  const [near, setNear] = useState([])
+  const [chosen, setChosen] = useState(null)
   // A newer still picture takes the place of one being read
   const latest = useRef(0)
+
+  // Asked for only once the camera is allowed, so the phone does not ask two things at once
+  const whereabouts = () => {
+    if (places.length) phone.current ??= follow()
+  }
+  useEffect(() => {
+    if (state === 'live') whereabouts()
+  }, [state])
+  useEffect(
+    () => () => {
+      phone.current?.stop()
+      phone.current = null
+    },
+    [],
+  )
 
   // The camera is on only while the page shows it moving
   const wantsCamera = state === 'opening' || state === 'live'
@@ -121,7 +182,8 @@ export default function ScanPage() {
     }
   }, [wantsCamera, attempt])
 
-  const readStill = async (source, part) => {
+  // `taken`: a picture taken here and now, not one kept from elsewhere
+  const readStill = async (source, part, taken) => {
     const id = ++latest.current
     const { canvas, image } = points(source, part, STILL)
     const place = still.current
@@ -131,9 +193,17 @@ export default function ScanPage() {
     pen.drawImage(canvas, 0, 0)
     setState('still')
     setResult(null)
+    setNear([])
+    setChosen(null)
     setBusy(true)
-    const got = await read(image, { careful: true, only: true })
+    const here = taken && phone.current ? await phone.current.best(6000) : null
     if (latest.current !== id) return
+    const around = nearby(places, here)
+    const got = await read(image, { careful: true, only: true, near: around.map(({ id: name, text }) => ({ id: name, text })) })
+    if (latest.current !== id) return
+    setNear(around)
+    // Of what is no inscription, only the names near by are offered
+    if (got?.kind !== 'other' && got?.which !== false) setChosen(got?.which ?? around[0]?.id ?? null)
     setBusy(false)
     setResult(got ?? { lines: [], boxes: [] })
     pen.lineWidth = Math.max(2, canvas.width / 400)
@@ -144,11 +214,12 @@ export default function ScanPage() {
   }
 
   const freeze = () => {
-    if (video.current?.videoWidth) readStill(video.current, framed(video.current, frame.current))
+    if (video.current?.videoWidth) readStill(video.current, framed(video.current, frame.current), true)
   }
 
   const picked = async (event) => {
     const [file] = event.target.files
+    const taken = event.target === take.current
     // So that the same picture can be chosen again
     event.target.value = ''
     if (!file) return
@@ -157,7 +228,7 @@ export default function ScanPage() {
       const picture = new Image()
       picture.src = address
       await picture.decode()
-      await readStill(picture, [0, 0, picture.naturalWidth, picture.naturalHeight])
+      await readStill(picture, [0, 0, picture.naturalWidth, picture.naturalHeight], taken)
     } catch {
       latest.current++
       still.current.width = 1
@@ -213,7 +284,10 @@ export default function ScanPage() {
           </button>
         )}
         {(state === 'none' || (state === 'still' && !canMove)) && (
-          <button type="button" className="scan-main" onClick={() => take.current.click()}>
+          <button type="button" className="scan-main" onClick={() => {
+            whereabouts()
+            take.current.click()
+          }}>
             படம் எடுக்க
           </button>
         )}
@@ -228,7 +302,8 @@ export default function ScanPage() {
 
       <div className="scan-text" aria-live="polite" tabIndex={0}>
         <p className="scan-training">இது ஒரு தொடக்க முயற்சி. இன்னும் கற்று வருகிறோம்; விரைவில் சிறப்பாகும்</p>
-        {lines.length > 0 && (
+        {!busy && near.length > 0 && <Here near={near} chosen={chosen} onChoose={setChosen} />}
+        {!chosen && lines.length > 0 && (
           <>
             {result.passage && <Passage {...result.passage} />}
             <h2>கல்வெட்டில் உள்ளபடி</h2>
@@ -245,10 +320,10 @@ export default function ScanPage() {
             </div>
           </>
         )}
-        {!lines.length && (
+        {!chosen && !lines.length && (
           <p className={result?.kind === 'other' ? 'scan-empty is-other' : 'scan-empty'}>{message}</p>
         )}
-        {lines.length > 0 && <p className="scan-note">இது தானியங்கி வாசிப்பு; பிழைகள் இருக்கலாம்</p>}
+        {!chosen && lines.length > 0 && <p className="scan-note">இது தானியங்கி வாசிப்பு; பிழைகள் இருக்கலாம்</p>}
       </div>
     </section>
   )

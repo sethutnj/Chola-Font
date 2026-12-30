@@ -32,7 +32,7 @@ const published = async (lines) => {
       })
       .then(({ texts }) => makeFinder(texts))
     const passage = (await finder)(lines)
-    return passage?.sure ? { no: passage.no, rows: passage.rows } : null
+    return passage?.sure ? { no: passage.no, rows: passage.rows, score: passage.score } : null
   } catch {
     // Without them the reading itself still stands
     finder = null
@@ -40,7 +40,17 @@ const published = async (lines) => {
   }
 }
 
-self.onmessage = async ({ data: { id, image, careful, only } }) => {
+// Of the inscriptions at one place, the one these letters belong to; null when they do not tell,
+// false when they surely belong to another, which the book knows
+const NEAR_LEAD = 5
+const which = (lines, near, passage) => {
+  if (!near.length) return null
+  const got = makeFinder(near.map(({ id, text }) => ({ no: id, lines: text.split('\n').map((words, i) => [i, words]) })))(lines)
+  if (passage && (got?.score ?? 0) < passage.score * 0.6) return false
+  return near.length > 1 && got?.lead >= NEAR_LEAD ? got.no : null
+}
+
+self.onmessage = async ({ data: { id, image, careful, only, near } }) => {
   try {
     const reader = await ready
     const picture = toPicture(image)
@@ -49,13 +59,15 @@ self.onmessage = async ({ data: { id, image, careful, only } }) => {
     if (only && likeInscription(image, picture) < 0) return nothing('other')
     const { lines, first = lines } = readPicture(picture, reader, careful ? await matching() : null)
     if (only && !isTamil(first)) return nothing('unclear')
+    const passage = careful ? await published(lines) : null
     self.postMessage({
       id,
       width: image.width,
       height: image.height,
       boxes: lines.flat().map(({ box, options }) => ({ box, share: options[0].share })),
       lines: lines.map((line) => toToday(line)),
-      passage: careful ? await published(lines) : null,
+      which: which(lines, near, passage),
+      passage,
       // For the marking page: every letter with the others it might be
       letters: lines.flatMap((line, row) => line.map(({ box, options, dot, gap }) => ({ box, options, dot, gap, row }))),
     })

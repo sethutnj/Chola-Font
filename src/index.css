@@ -22,7 +22,7 @@
 
 @font-face {
   font-family: 'Ravi Balur';
-  src: url('/RaviBalur-Regular.ttf?v=1.22') format('truetype');
+  src: url('/RaviBalur-Regular.ttf?v=1.23') format('truetype');
   font-display: swap;
 }
 
@@ -1233,11 +1233,11 @@ svg {
 }
 
 /* ஸ்ரீ is the tallest letter */
-.board .grantha .key:nth-child(n + 5) b {
+.board .grantha .key:nth-child(n + 6) b {
   font-size: calc(var(--rows) * 0.27);
 }
 
-.board .grantha .key:nth-child(n + 5) small {
+.board .grantha .key:nth-child(n + 6) small {
   font-size: max(13px, calc(var(--rows) * 0.25));
 }
 
@@ -1589,6 +1589,110 @@ svg {
 .scan-text .is-other {
   font-size: 1.1em;
   opacity: 1;
+}
+
+.scan-text h3 {
+  margin: 0 0 4px;
+  font-size: 1.3em;
+  font-weight: 400;
+  line-height: 1.4;
+}
+
+.scan-text .scan-about {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid rgb(var(--ink-rgb) / 25%);
+  line-height: 1.6;
+}
+
+.scan-near {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block: 14px;
+}
+
+.scan-near h2 {
+  flex-basis: 100%;
+}
+
+.scan-near button {
+  min-height: 44px;
+  padding: 4px 14px;
+  border: 1px solid rgb(var(--brown-rgb) / 60%);
+  border-radius: 6px;
+  color: var(--brown);
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+/* ---------- Where the inscriptions are, for the club ---------- */
+/* One column, as wide as a line reads well */
+.places .marking-panel {
+  grid-area: main;
+  overflow-y: auto;
+}
+
+.places input {
+  display: block;
+  width: 100%;
+  height: 44px;
+  padding: 0 10px;
+  font-size: max(16px, 1.1em);
+}
+
+.places label input {
+  margin-top: 4px;
+}
+
+.temple-list {
+  flex: 0 1 auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.temple-list li {
+  border-top: 1px solid rgb(var(--ink-rgb) / 25%);
+}
+
+.temple-list button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+
+.temple-list b {
+  flex: none;
+  width: 26px;
+  border-radius: 13px;
+  color: var(--on-brown);
+  background: var(--brown);
+  font-weight: 400;
+  line-height: 26px;
+  text-align: center;
+}
+
+.temple-list span {
+  flex: 1;
+}
+
+.temple-list small {
+  color: var(--brown);
+  font-size: 0.82em;
+}
+
+.temple-says:empty {
+  display: none;
 }
 
 /* ---------- Marking letters, for the club ---------- */
@@ -2809,8 +2913,9 @@ button.card:active {
     margin-bottom: 7px;
   }
 
+  /* 18 consonants and 7 Grantha letters in three rows */
   .consonants {
-    grid-template-columns: repeat(8, minmax(0, 1fr));
+    grid-template-columns: repeat(9, minmax(0, 1fr));
     margin-bottom: 7px;
     display: grid;
     grid-auto-rows: var(--rows);

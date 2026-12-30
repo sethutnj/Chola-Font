@@ -1,12 +1,12 @@
 /* The letters taught on the learn page and asked on the practice page */
 export const VOWELS = [...'அஆஇஈஉஊஎஏஐஒஓஔ']
 export const CONSONANTS = [...'கஙசஞடணதநபமயரலவழளறன']
-export const GRANTHA = [...'ஜஷஸஹ', 'க்ஷ', 'ஸ்ரீ']
+export const GRANTHA = [...'ஜஶஷஸஹ', 'க்ஷ', 'ஸ்ரீ']
 // The dot first, then the plain letter, then the vowel signs in order
 export const SIGNS = ['\u0bcd', '', '\u0bbe', '\u0bbf', '\u0bc0', '\u0bc1', '\u0bc2', '\u0bc6', '\u0bc7', '\u0bc8', '\u0bca', '\u0bcb', '\u0bcc']
 
 /** Consonants that have a row of their own */
-export const ROWS = [...CONSONANTS, ...'ஜஷஸஹ']
+export const ROWS = [...CONSONANTS, ...'ஜஶஷஸஹ']
 export const rowOf = (letter) => SIGNS.map((sign) => letter + sign)
 
 /** Broad in either script, so it is written a little smaller */
