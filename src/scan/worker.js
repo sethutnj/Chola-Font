@@ -40,14 +40,21 @@ const published = async (lines) => {
   }
 }
 
-// Of the inscriptions at one place, the one these letters belong to; null when they do not tell,
-// false when they surely belong to another, which the book knows
+// Which of the inscriptions at one place these letters belong to.
+// which: its id; null when they do not tell; false when the book knows them as another one.
+// fits: whether they belong to any of these at all; null when too few were read to say.
 const NEAR_LEAD = 5
-const which = (lines, near, passage) => {
-  if (!near.length) return null
+const NEAR_EACH = 0.2
+const ENOUGH = 15
+const choose = (lines, near, passage) => {
+  if (!near.length) return { which: null, fits: null }
   const got = makeFinder(near.map(({ id, text }) => ({ no: id, lines: text.split('\n').map((words, i) => [i, words]) })))(lines)
-  if (passage && (got?.score ?? 0) < passage.score * 0.6) return false
-  return near.length > 1 && got?.lead >= NEAR_LEAD ? got.no : null
+  if (passage && (got?.score ?? 0) < passage.score * 0.6) return { which: false, fits: false }
+  const like = (got?.each ?? 0) >= NEAR_EACH
+  return {
+    which: near.length > 1 && like && got.lead >= NEAR_LEAD ? got.no : null,
+    fits: like || (lines.flat().length < ENOUGH ? null : false),
+  }
 }
 
 self.onmessage = async ({ data: { id, image, careful, only, near } }) => {
@@ -66,7 +73,7 @@ self.onmessage = async ({ data: { id, image, careful, only, near } }) => {
       height: image.height,
       boxes: lines.flat().map(({ box, options }) => ({ box, share: options[0].share })),
       lines: lines.map((line) => toToday(line)),
-      which: which(lines, near, passage),
+      ...choose(lines, near, passage),
       passage,
       // For the marking page: every letter with the others it might be
       letters: lines.flatMap((line, row) => line.map(({ box, options, dot, gap }) => ({ box, options, dot, gap, row }))),

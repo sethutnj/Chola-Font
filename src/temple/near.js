@@ -2,8 +2,10 @@
 
 const FRESH = 20000
 // Beside high walls a phone may be this many metres off, over what it says itself
-const SPARE = 12
-const VAGUE = 60
+const SPARE = 15
+// Indoors and by walls phones often give 65; what is vaguer than this tells nothing
+const MOST = 65
+export const VAGUE = 100
 
 /** Metres between two places */
 export function apart([lat, lon], [otherLat, otherLon]) {
@@ -25,59 +27,66 @@ export function readCoordinates(text) {
   return [lat, lon].map((n) => Number(n.toFixed(6)))
 }
 
-/** Follows the phone. `best()` gives the surest of the last readings, waiting a while for the first; null if there is none */
-export function follow() {
+/** Follows the phone, calling `tell` whenever something new is known of its place */
+export function follow(tell) {
   let readings = []
   let refused = !navigator.geolocation
   let wake = []
-  const tell = () => {
+  const news = () => {
     wake.forEach((go) => go())
     wake = []
+    tell()
   }
-  const watch = refused
-    ? null
-    : navigator.geolocation.watchPosition(
-        ({ coords }) => {
-          const now = Date.now()
-          readings = [...readings.filter((r) => now - r.time < FRESH), { at: [coords.latitude, coords.longitude], off: coords.accuracy, time: now }]
-          tell()
-        },
-        (error) => {
-          if (error.code === error.PERMISSION_DENIED) refused = true
-          tell()
-        },
-        { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 },
-      )
-  const surest = () => {
+  const came = ({ coords }) => {
     const now = Date.now()
-    return readings.filter((r) => now - r.time < FRESH).sort((a, b) => a.off - b.off)[0] ?? null
+    readings = [...readings.filter((r) => now - r.time < FRESH), { at: [coords.latitude, coords.longitude], off: coords.accuracy, time: now }]
+    refused = false
+    news()
   }
+  const failed = (error) => {
+    if (error.code === error.PERMISSION_DENIED) refused = true
+    news()
+  }
+  const fresh = () => readings.filter((r) => Date.now() - r.time < FRESH)
+  // A phone lying still may tell its place only once, so its last word holds until it says otherwise
+  const here = () => fresh().sort((a, b) => a.off - b.off)[0] ?? readings.at(-1) ?? null
+  const ask = () => navigator.geolocation?.getCurrentPosition(came, failed, { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 })
+  const watch = navigator.geolocation?.watchPosition(came, failed, { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 })
   return {
+    here,
+    refused: () => refused,
+    /** The place now: asked for anew if the last word is old, and waited for a while */
     async best(wait) {
-      const end = Date.now() + wait
-      while (!refused && !surest() && Date.now() < end) {
+      if (!fresh().length) ask()
+      const end = Date.now() + (readings.length ? Math.min(wait, 2500) : wait)
+      while (!refused && !fresh().length && Date.now() < end) {
         await new Promise((go) => {
           wake.push(go)
           setTimeout(go, end - Date.now())
         })
       }
-      return surest()
+      return here()
     },
     stop() {
-      if (watch !== null) navigator.geolocation.clearWatch(watch)
-      tell()
+      if (watch !== undefined) navigator.geolocation.clearWatch(watch)
+      tell = () => {}
+      news()
     },
   }
 }
 
+/** Every marked inscription with its distance from the phone in metres, nearest first */
+export const distances = (places, here) =>
+  places
+    .filter((p) => p.at)
+    .map((place) => ({ place, far: apart(place.at, here.at) }))
+    .sort((a, b) => a.far - b.far)
+
 /** The marked inscriptions the phone may be standing at, nearest first */
 export function nearby(places, here) {
   if (!here || here.off > VAGUE) return []
-  const reach = SPARE + Math.min(here.off, 25)
-  return places
-    .filter((p) => p.at)
-    .map((place) => ({ place, far: apart(place.at, here.at) }))
+  const reach = SPARE + Math.min(here.off, MOST)
+  return distances(places, here)
     .filter(({ far }) => far <= reach)
-    .sort((a, b) => a.far - b.far)
     .map(({ place }) => place)
 }

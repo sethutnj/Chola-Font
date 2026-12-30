@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { points, useReader } from './scan/useReader.js'
-import { follow, nearby } from './temple/near.js'
+import { VAGUE, distances, follow, nearby } from './temple/near.js'
 import { allPlaces } from './temple/places.js'
 
 // How large a picture is read
@@ -53,15 +53,37 @@ function Passage({ no, rows }) {
   )
 }
 
+const metres = (far) => (far < 1000 ? `${Math.round(far)} மீ` : `${Math.round(far / 1000)} கி.மீ`)
+
+// What is known of the phone's place, so nobody is left wondering why nothing shows
+function whereabout(places, phone) {
+  if (phone.refused()) return 'இருப்பிடத்துக்கு அனுமதி இல்லை. உலாவியின் அமைப்பில் அனுமதி தந்து மீண்டும் திறக்க'
+  const here = phone.here()
+  if (!here) return 'இருப்பிடம் தேடுகிறது…'
+  const sure = `துல்லியம் ±${metres(here.off)}`
+  if (here.off > VAGUE) return `இருப்பிடம் தெளிவாக இல்லை (${sure}). திறந்த வெளியில் சற்று நிற்க`
+  const [{ place, far }] = distances(places, here)
+  return nearby(places, here).length
+    ? `அருகில்: ${place.name}, ${metres(far)} (${sure})`
+    : `அருகில் குறித்த கல்வெட்டு இல்லை. அடுத்தது ${metres(far)} தொலைவில் (${sure})`
+}
+
 // The inscription known to be where the phone is, and the others beside it
-function Here({ near, chosen, onChoose }) {
+function Here({ near, chosen, fits, onChoose }) {
   const place = near.find((p) => p.id === chosen)
+  const others = near.filter((p) => p !== place)
+  let title = 'இந்த இடத்தில் குறித்துள்ள கல்வெட்டு'
+  if (place) title = 'இது இல்லையா? அருகில் உள்ள மற்றவை'
+  else if (others.length > 1) title = `அருகில் ${others.length} கல்வெட்டுகள் உள்ளன. நீங்கள் பார்ப்பதைத் தேர்ந்தெடுக்க`
   return (
     <>
       {place && (
         <>
           <h2>நீங்கள் நிற்கும் இடத்தில் உள்ள கல்வெட்டு</h2>
           <h3>{place.name}</h3>
+          {fits === false && near.length === 1 && (
+            <p className="scan-where">படத்தில் உள்ள எழுத்துகள் இதனுடன் பொருந்தவில்லை. இது அருகில் உள்ள வேறு கல்வெட்டாக இருக்கலாம்</p>
+          )}
           <div className="scan-carved">
             {place.text.split('\n').map((line, i) => (
               <p key={i}>{carved(line)}</p>
@@ -76,16 +98,16 @@ function Here({ near, chosen, onChoose }) {
           {place.about && <p className="scan-about">{place.about}</p>}
         </>
       )}
-      {near.length > (place ? 1 : 0) && (
+      {others.length > 0 && (
         <div className="scan-near">
-          <h2>{place ? 'இது இல்லையா? அருகில் உள்ள மற்றவை' : 'இந்த இடத்தில் குறித்துள்ள கல்வெட்டு'}</h2>
-          {near
-            .filter((p) => p !== place)
-            .map((p) => (
-              <button key={p.id} type="button" onClick={() => onChoose(p.id)}>
-                {p.name}
-              </button>
-            ))}
+          <h2>{title}</h2>
+          {others.map((p) => (
+            <button key={p.id} type="button" onClick={() => onChoose(p.id)}>
+              {p.name}
+              {/* How it begins, to be looked for on the stone */}
+              <small>{p.text.split(/\s+/).slice(0, 5).join(' ')}…</small>
+            </button>
+          ))}
         </div>
       )}
     </>
@@ -121,6 +143,7 @@ export default function ScanPage() {
   // The inscriptions with a marked place, and the phone's own place while there are any
   const [places] = useState(() => allPlaces().filter((p) => p.at))
   const phone = useRef(null)
+  const [where, setWhere] = useState('')
   const [near, setNear] = useState([])
   const [chosen, setChosen] = useState(null)
   // A newer still picture takes the place of one being read
@@ -128,7 +151,10 @@ export default function ScanPage() {
 
   // Asked for only once the camera is allowed, so the phone does not ask two things at once
   const whereabouts = () => {
-    if (places.length) phone.current ??= follow()
+    if (!places.length || phone.current) return
+    const mine = follow(() => setWhere(whereabout(places, mine)))
+    phone.current = mine
+    setWhere(whereabout(places, mine))
   }
   useEffect(() => {
     if (state === 'live') whereabouts()
@@ -202,8 +228,13 @@ export default function ScanPage() {
     const got = await read(image, { careful: true, only: true, near: around.map(({ id: name, text }) => ({ id: name, text })) })
     if (latest.current !== id) return
     setNear(around)
-    // Of what is no inscription, only the names near by are offered
-    if (got?.kind !== 'other' && got?.which !== false) setChosen(got?.which ?? around[0]?.id ?? null)
+    // Of what is no inscription, or surely another one, only the names near by are offered
+    if (got?.kind !== 'other' && got?.which !== false) {
+      const [first, next] = here ? distances(around, here) : []
+      // The nearest stands for itself only where the phone's place is sure enough to tell it from the next
+      const alone = first && (!next || (got?.fits !== false && next.far - first.far > here.off * 1.5))
+      setChosen(got?.which ?? (alone ? first.place.id : null))
+    }
     setBusy(false)
     setResult(got ?? { lines: [], boxes: [] })
     pen.lineWidth = Math.max(2, canvas.width / 400)
@@ -302,7 +333,8 @@ export default function ScanPage() {
 
       <div className="scan-text" aria-live="polite" tabIndex={0}>
         <p className="scan-training">இது ஒரு தொடக்க முயற்சி. இன்னும் கற்று வருகிறோம்; விரைவில் சிறப்பாகும்</p>
-        {!busy && near.length > 0 && <Here near={near} chosen={chosen} onChoose={setChosen} />}
+        {where && <p className="scan-where">{where}</p>}
+        {!busy && near.length > 0 && <Here near={near} chosen={chosen} fits={result?.fits} onChoose={setChosen} />}
         {!chosen && lines.length > 0 && (
           <>
             {result.passage && <Passage {...result.passage} />}
