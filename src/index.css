@@ -1597,18 +1597,72 @@ svg {
   line-height: 1.5;
 }
 
-.scan-text h3 {
-  margin: 0 0 4px;
-  font-size: 1.3em;
-  font-weight: 400;
-  line-height: 1.4;
+/* An inscription over the whole page: the words scroll, the name and the buttons stay */
+.scan.is-full {
+  display: block;
 }
 
-.scan-text .scan-about {
-  margin-top: 10px;
-  padding-top: 10px;
-  border-top: 1px solid rgb(var(--ink-rgb) / 25%);
-  line-height: 1.6;
+.scan.is-full > :not(.full) {
+  display: none;
+}
+
+.full {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  height: 100%;
+}
+
+.full h1 {
+  margin: 0;
+  font-size: var(--title);
+  font-weight: 400;
+  line-height: 1.35;
+}
+
+.full-tabs {
+  display: none;
+}
+
+.full-text {
+  flex: 1;
+  min-height: 0;
+  padding-right: 6px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(var(--brown-rgb) / 45%) transparent;
+}
+
+.full-text p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.full-text h2 {
+  margin: 0;
+  color: var(--brown);
+  font-size: 0.95em;
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+.full-words {
+  display: grid;
+  gap: 14px clamp(24px, 4vw, 64px);
+}
+
+.full-text .full-about {
+  max-width: 46em;
+  font-size: 1.2em;
+  line-height: 1.7;
+}
+
+.full-text .full-doubt {
+  margin-bottom: 10px;
+  padding-left: 10px;
+  border-left: 2px solid var(--brown);
+  color: var(--brown);
+  line-height: 1.5;
 }
 
 .scan-near {
@@ -3136,6 +3190,14 @@ button.card:active {
   }
 
   /* Reading and marking */
+  .full-words {
+    grid-template-columns: 1.2fr 1fr;
+  }
+
+  .full .scan-tools button {
+    flex: 0 1 260px;
+  }
+
   .scan {
     column-gap: clamp(18px, 3vw, 52px);
     width: min(100% - 2 * var(--edge-x), 1240px);
@@ -3653,6 +3715,99 @@ button.card:active {
     gap: 10px;
   }
 
+  /* The buttons stay at the foot, by the thumb. The camera has all the room there is; once
+     the picture is taken, what was found has it */
+  .scan {
+    grid-template: 'title' auto 'view' minmax(0, 1fr) 'text' auto 'tools' auto / minmax(0, 1fr);
+  }
+
+  .scan.is-still {
+    grid-template-rows: auto minmax(0, 27dvh) minmax(0, 1fr) auto;
+  }
+
+  .scan-frame {
+    inset: 20% 5% 32%;
+  }
+
+  .scan.is-live .scan-hint {
+    background: rgb(20 10 2 / 62%);
+  }
+
+  /* What was found comes first */
+  .scan.is-still:not(.is-full) .scan-text {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .scan.is-still .scan-text > * {
+    flex: none;
+  }
+
+  .scan.is-still .scan-training {
+    order: 1;
+    margin-top: 14px;
+  }
+
+  .scan.is-still .scan-near {
+    margin-top: 0;
+  }
+
+  .scan .scan-tools button {
+    min-height: 52px;
+  }
+
+  .scan-tools .scan-take {
+    flex: 1;
+  }
+
+  .scan-near button {
+    flex: 1 1 100%;
+    padding-block: 8px;
+  }
+
+  .full {
+    gap: 10px;
+  }
+
+  .full-tabs {
+    display: flex;
+    border-bottom: 1px solid rgb(var(--brown-rgb) / 35%);
+  }
+
+  .full-tabs button {
+    flex: 1;
+    min-height: 44px;
+    margin-bottom: -1px;
+    padding: 0;
+    border: 0;
+    border-bottom: 3px solid transparent;
+    color: var(--ink);
+    background: none;
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .full-tabs [aria-pressed='true'] {
+    border-color: var(--brown);
+    color: var(--brown);
+  }
+
+  /* The tabs name them */
+  .full-words h2,
+  .full-words:not(.is-today) > :last-child,
+  .full-words.is-today > :first-child {
+    display: none;
+  }
+
+  .full .scan-carved {
+    font-size: 1.55em;
+  }
+
+  .full .scan-today {
+    font-size: 1.15em;
+    line-height: 1.65;
+  }
+
   .marking-letter {
     min-height: 94px;
   }
@@ -3959,6 +4114,14 @@ button.card:active {
   .marking.is-open > h1 {
     position: absolute;
     clip-path: inset(50%);
+  }
+
+  .full {
+    gap: 6px;
+  }
+
+  .full-words {
+    grid-template-columns: 1.2fr 1fr;
   }
 
   .scan {
@@ -4416,7 +4579,6 @@ button.card:active {
   }
 
   .scan {
-    grid-template-rows: 0 minmax(0, 1.15fr) auto minmax(0, 1fr);
     row-gap: 8px;
   }
 }

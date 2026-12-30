@@ -68,49 +68,87 @@ function whereabout(places, phone) {
     : `அருகில் குறித்த கல்வெட்டு இல்லை. அடுத்தது ${metres(far)} தொலைவில் (${sure})`
 }
 
-// The inscription known to be where the phone is, and the others beside it
-function Here({ near, chosen, fits, onChoose }) {
-  const place = near.find((p) => p.id === chosen)
-  const others = near.filter((p) => p !== place)
-  let title = 'இந்த இடத்தில் குறித்துள்ள கல்வெட்டு'
-  if (place) title = 'இது இல்லையா? அருகில் உள்ள மற்றவை'
-  else if (others.length > 1) title = `அருகில் ${others.length} கல்வெட்டுகள் உள்ளன. நீங்கள் பார்ப்பதைத் தேர்ந்தெடுக்க`
+// The marked inscriptions near by, each opening as a full page
+function Near({ title, places, onChoose, children }) {
   return (
-    <>
-      {place && (
-        <>
-          <h2>நீங்கள் நிற்கும் இடத்தில் உள்ள கல்வெட்டு</h2>
-          <h3>{place.name}</h3>
-          {fits === false && near.length === 1 && (
-            <p className="scan-where">படத்தில் உள்ள எழுத்துகள் இதனுடன் பொருந்தவில்லை. இது அருகில் உள்ள வேறு கல்வெட்டாக இருக்கலாம்</p>
-          )}
-          <div className="scan-carved">
-            {place.text.split('\n').map((line, i) => (
-              <p key={i}>{carved(line)}</p>
-            ))}
-          </div>
-          <h2>இன்றைய தமிழில்</h2>
-          <div className="scan-today">
-            {place.text.split('\n').map((line, i) => (
-              <p key={i}>{line}</p>
-            ))}
-          </div>
-          {place.about && <p className="scan-about">{place.about}</p>}
-        </>
-      )}
-      {others.length > 0 && (
-        <div className="scan-near">
-          <h2>{title}</h2>
-          {others.map((p) => (
-            <button key={p.id} type="button" onClick={() => onChoose(p.id)}>
-              {p.name}
-              {/* How it begins, to be looked for on the stone */}
-              <small>{p.text.split(/\s+/).slice(0, 5).join(' ')}…</small>
-            </button>
-          ))}
+    <div className="scan-near">
+      <h2>{title}</h2>
+      {places.map((p) => (
+        <button key={p.id} type="button" onClick={() => onChoose(p.id)}>
+          {p.name}
+          {/* How it begins, to be looked for on the stone */}
+          <small>{p.text.split(/\s+/).slice(0, 5).join(' ')}…</small>
+        </button>
+      ))}
+      {children}
+    </div>
+  )
+}
+
+// One inscription over the whole page: its words or what it is about, and the two buttons always in sight
+function Full({ place, others, doubt, onChoose, onClose, onAgain }) {
+  const [about, setAbout] = useState(false)
+  // On an upright phone one reading is shown at a time
+  const [today, setToday] = useState(false)
+  const rows = place.text.split('\n')
+  return (
+    <div className="full">
+      <h1>{place.name}</h1>
+      {!about && (
+        <div className="full-tabs">
+          <button type="button" aria-pressed={!today} onClick={() => setToday(false)}>
+            சோழர் எழுத்து
+          </button>
+          <button type="button" aria-pressed={today} onClick={() => setToday(true)}>
+            இன்றைய தமிழ்
+          </button>
         </div>
       )}
-    </>
+      <div className="full-text" key={`${about} ${today}`} tabIndex={0}>
+        {about ? (
+          <p className="full-about">{place.about}</p>
+        ) : (
+          <>
+            {doubt && (
+              <p className="full-doubt">படத்தில் உள்ள எழுத்துகள் இதனுடன் பொருந்தவில்லை. இது அருகில் உள்ள வேறு கல்வெட்டாக இருக்கலாம்</p>
+            )}
+            <div className={today ? 'full-words is-today' : 'full-words'}>
+              <div>
+                <h2>கல்வெட்டில் உள்ளபடி</h2>
+                <div className="scan-carved">
+                  {rows.map((line, i) => (
+                    <p key={i}>{carved(line)}</p>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <h2>இன்றைய தமிழில்</h2>
+                <div className="scan-today">
+                  {rows.map((line, i) => (
+                    <p key={i}>{line}</p>
+                  ))}
+                </div>
+              </div>
+            </div>
+            <Near title="இது இல்லையா?" places={others} onChoose={onChoose}>
+              <button type="button" onClick={onClose}>
+                படத்தில் வாசித்ததைக் காண்க
+              </button>
+            </Near>
+          </>
+        )}
+      </div>
+      <div className="scan-tools">
+        <button type="button" className="scan-main" onClick={onAgain}>
+          மீண்டும் வாசிக்க
+        </button>
+        {place.about && (
+          <button type="button" onClick={() => setAbout(!about)}>
+            {about ? 'கல்வெட்டு வாசகம்' : 'கல்வெட்டு பற்றி'}
+          </button>
+        )}
+      </div>
+    </div>
   )
 }
 
@@ -146,6 +184,20 @@ export default function ScanPage() {
   const [where, setWhere] = useState('')
   const [near, setNear] = useState([])
   const [chosen, setChosen] = useState(null)
+  const full = near.find((p) => p.id === chosen)
+  // The phone's own back button closes the full page, not the scan page
+  const opened = Boolean(full)
+  useEffect(() => {
+    if (!opened) return
+    if (!history.state?.full) history.pushState({ full: true }, '')
+    const back = () => setChosen(null)
+    window.addEventListener('popstate', back)
+    return () => window.removeEventListener('popstate', back)
+  }, [opened])
+  const close = () => {
+    setChosen(null)
+    if (history.state?.full) history.back()
+  }
   // A newer still picture takes the place of one being read
   const latest = useRef(0)
 
@@ -273,8 +325,10 @@ export default function ScanPage() {
 
   const again = () => {
     latest.current++
+    if (full) close()
     setBusy(false)
     setResult(null)
+    setNear([])
     setState('opening')
     setAttempt((n) => n + 1)
   }
@@ -293,7 +347,21 @@ export default function ScanPage() {
   else if (blocked) message = ''
 
   return (
-    <section className={`scan is-${state}`}>
+    <section className={`scan is-${state}${full ? ' is-full' : ''}`}>
+      {full && (
+        <Full
+          key={full.id}
+          place={full}
+          others={near.filter((p) => p !== full)}
+          doubt={result?.fits === false && near.length === 1}
+          onChoose={setChosen}
+          onClose={close}
+          onAgain={canMove ? again : () => {
+            close()
+            take.current.click()
+          }}
+        />
+      )}
       <h1>கல்வெட்டு வாசிப்பு</h1>
 
       <div className="scan-view">
@@ -334,8 +402,14 @@ export default function ScanPage() {
       <div className="scan-text" aria-live="polite" tabIndex={0}>
         <p className="scan-training">இது ஒரு தொடக்க முயற்சி. இன்னும் கற்று வருகிறோம்; விரைவில் சிறப்பாகும்</p>
         {where && <p className="scan-where">{where}</p>}
-        {!busy && near.length > 0 && <Here near={near} chosen={chosen} fits={result?.fits} onChoose={setChosen} />}
-        {!chosen && lines.length > 0 && (
+        {!busy && near.length > 0 && (
+          <Near
+            title={near.length > 1 ? `அருகில் ${near.length} கல்வெட்டுகள் உள்ளன. நீங்கள் பார்ப்பதைத் தேர்ந்தெடுக்க` : 'இந்த இடத்தில் குறித்துள்ள கல்வெட்டு'}
+            places={near}
+            onChoose={setChosen}
+          />
+        )}
+        {lines.length > 0 && (
           <>
             {result.passage && <Passage {...result.passage} />}
             <h2>கல்வெட்டில் உள்ளபடி</h2>
@@ -352,10 +426,10 @@ export default function ScanPage() {
             </div>
           </>
         )}
-        {!chosen && !lines.length && (
+        {!lines.length && (
           <p className={result?.kind === 'other' ? 'scan-empty is-other' : 'scan-empty'}>{message}</p>
         )}
-        {!chosen && lines.length > 0 && <p className="scan-note">இது தானியங்கி வாசிப்பு; பிழைகள் இருக்கலாம்</p>}
+        {lines.length > 0 && <p className="scan-note">இது தானியங்கி வாசிப்பு; பிழைகள் இருக்கலாம்</p>}
       </div>
     </section>
   )
