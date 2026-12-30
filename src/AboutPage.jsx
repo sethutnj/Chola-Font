@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef } from 'react'
 import CowElephant from './CowElephant.jsx'
-import figure from './assets/about-1.png'
+import dancer from './assets/about-dancer.png'
 import Lotus from './Lotus.jsx'
 import { moreBelow } from './moreBelow.js'
 
@@ -36,7 +36,7 @@ export default function AboutPage() {
   return (
     <div className="about">
       <CowElephant />
-      <img className="figure" src={figure} alt="" />
+      <img className="figure" src={dancer} alt="" />
       <article className="about-text intro" ref={box} tabIndex={0} aria-label="அறிமுகம்" onScroll={(e) => moreBelow(e.currentTarget)}>
         <h1>அறிமுகம்</h1>
         <div className="poems">
