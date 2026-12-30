@@ -2858,13 +2858,6 @@ button.card:active {
     gap: 1.5dvh 3vw;
   }
 
-  /* The dancer, as wide as the space beside the words */
-  .about .figure {
-    right: 1.3vw;
-    bottom: 3dvh;
-    width: min(14.7vw, 46dvh);
-  }
-
   .about .intro > * {
     margin: 0;
   }
@@ -4062,7 +4055,7 @@ button.card:active {
   }
 
   .about .figure {
-    width: 19vw;
+    width: 9vw;
   }
 
   /* Contact page */
