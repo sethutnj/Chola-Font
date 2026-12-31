@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import Art from './Art.jsx'
-import Stone from './Stone.jsx'
+import Model from './Model.jsx'
 import { hasLetters, letters, paintBadge, paintPoint } from './badges.js'
 import { drawKovil, atKovil } from './campus.js'
 import { drawPlans } from './plans.js'
@@ -58,7 +58,7 @@ export function Peek({ at, close, marks, names = false, bare = false, spot = nul
       <canvas ref={canvas} />
       {bare && !marks.length && (
         <span className="map-dot is-temple" style={{ left: '50%', top: '50%' }}>
-          <Stone name="temple" />
+          <Model name="temple" bare />
         </span>
       )}
       {w > 0 &&
@@ -66,7 +66,7 @@ export function Peek({ at, close, marks, names = false, bare = false, spot = nul
           const [mx, my] = flat(mark.at)
           return (
             <span key={mark.id} className="map-dot" style={{ left: (mx - x) * world + w / 2, top: (my - y) * world + h / 2 }}>
-              <Stone name="stone" />
+              <Model name="stone" bare />
             </span>
           )
         })}

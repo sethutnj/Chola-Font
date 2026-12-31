@@ -2,7 +2,7 @@
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import { makeApp } from './app.js'
-import { openStore } from './store.js'
+import { openStore } from './mac.js'
 
 const here = (path) => fileURLToPath(new URL(path, import.meta.url))
 const { values } = parseArgs({
@@ -15,7 +15,7 @@ const { values } = parseArgs({
   },
 })
 const store = openStore(process.env.MADHIL_DB ?? here('./data/madhil.db'))
-if (!store.admins().length) console.log('No admin yet. Make one with: npm run admin -- add <name>')
+if (!(await store.admins()).length) console.log('No admin yet. Make one with: npm run admin -- add <name>')
 makeApp({ store, dist: here('../dist'), behindProxy: values['behind-proxy'] }).listen(
   Number(values.port),
   values.wifi ? '0.0.0.0' : '127.0.0.1',

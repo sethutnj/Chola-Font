@@ -6,6 +6,7 @@ import { points, useReader } from './scan/useReader.js'
 import { Full, Near } from './temple/Full.jsx'
 import { VAGUE, distances, follow, metres, nearby } from './temple/near.js'
 import { readPlaces } from './temple/store.js'
+import { text } from './texts.js'
 
 // How large a picture is read
 const STILL = 1100
@@ -393,7 +394,7 @@ export default function ScanPage() {
           }}
         />
       )}
-      <h1>கல்வெட்டு வாசிப்பு</h1>
+      <h1>{text('scan.title')}</h1>
 
       <div className="scan-view">
         <video ref={video} playsInline muted aria-hidden="true" style={enlarged > 1 ? { transform: `scale(${enlarged})` } : undefined} />
@@ -446,7 +447,7 @@ export default function ScanPage() {
       </div>
 
       <div className="scan-text" aria-live="polite" tabIndex={0}>
-        <p className="scan-training">இது ஒரு தொடக்க முயற்சி. இன்னும் கற்று வருகிறோம்; விரைவில் சிறப்பாகும்</p>
+        <p className="scan-training">{text('scan.training')}</p>
         {fault && !busy && <p className="scan-fault">{FAULTS[fault]}</p>}
         {where && <p className="scan-where">{where}</p>}
         {!busy && spotted && <Near title="படத்தோடு பொருந்தும் கல்வெட்டு" places={[spotted]} onChoose={setChosen} />}

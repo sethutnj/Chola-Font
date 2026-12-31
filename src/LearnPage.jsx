@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { CONSONANTS, GRANTHA, ROWS, VOWELS, isWide, rowOf } from './letters.js'
 import { countDownload } from './temple/store.js'
+import { text } from './texts.js'
 
 const GROUPS = [
   ['உயிர்', VOWELS],
@@ -46,7 +47,7 @@ export default function LearnPage() {
   return (
     <section className="lesson" aria-label="கற்க">
       <header>
-        <h1>எழுத்துகளைக் கற்க</h1>
+        <h1>{text('learn.title')}</h1>
         <a className="lesson-go main" href="#/practice">
           பயிற்சி செய்க
           <svg viewBox="0 0 32 24" aria-hidden="true">

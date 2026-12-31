@@ -8,6 +8,7 @@ import { useKeyboard } from './useKeyboard.js'
 import { canListen, needsGuide, useVoice } from './useVoice.js'
 import { drawLetters } from './letterImage.js'
 import { countDownload } from './temple/store.js'
+import { linesOf, text as textOf } from './texts.js'
 import { allToTamil, toTamil } from './tamil.js'
 import { allToDigits, allToNumerals } from './numbers.js'
 
@@ -24,9 +25,7 @@ const JOINED = { 'ஸ்ரீ': 'ஸ்ரீ', 'ட்டு': '\ue001', 'ண�
 const dotless = (text) => text.replace(/ஸ்ரீ|ட்டு|ண்டு|ன்றா|\u0bcd/g, (part) => JOINED[part] ?? '')
 
 // Words to try with one tap
-const WORDS = ['வணக்கம்', 'தஞ்சாவூர்', 'பெரிய கோவில்', 'ராஜராஜ சோழன்', 'குந்தவை']
 
-const SAMPLES = 'மாதிரிச் சொற்களை முயன்று பாருங்கள்'
 
 // They come only for someone who does not type: this long after the page opens, and
 // this long after the last touch or key once something has been typed and cleared
@@ -56,7 +55,6 @@ function gapBelow(el, size) {
 // A computer, worked with a mouse or a touchpad
 const MOUSE = '(hover: hover) and (pointer: fine)'
 
-const HINT = 'இங்கே தட்டச்சு செய்க'
 
 // The largest size at which the hint, half as large as the letters, stays on one line
 // and below the sample words
@@ -64,7 +62,7 @@ function hintSize(area) {
   const words = area.querySelector('.samples')
   pen.font = "100px 'Kavivanar', cursive"
   // The field keeps 0.2 of the size free on each side
-  const oneLine = (area.clientWidth * 0.97) / (pen.measureText(HINT).width / 200 + 0.4)
+  const oneLine = (area.clientWidth * 0.97) / (pen.measureText(textOf('enter.hint')).width / 200 + 0.4)
   // The field is 1.7 times the size, lowered by 0.4
   return Math.min(oneLine, (area.clientHeight - (words?.offsetHeight ?? 0) - 10) / 1.7)
 }
@@ -391,7 +389,7 @@ export default function TypingPage() {
     <section className="typing">
       <header className="typing-head">
         <div className="typing-title">
-          <ChangingTitle text="சோழர் கல்வெட்டு எழுத்து" still={text !== ''} />
+          <ChangingTitle text={textOf('enter.title')} still={text !== ''} />
         </div>
         <BasedOn />
       </header>
@@ -405,9 +403,9 @@ export default function TypingPage() {
             aria-labelledby="samples-title"
             onMouseDown={(e) => e.preventDefault()}
           >
-            <p id="samples-title">{SAMPLES}</p>
+            <p id="samples-title">{textOf('enter.samples')}</p>
             <div className="words">
-              {WORDS.map((w) => (
+              {linesOf('enter.words').map((w) => (
                 <button
                   key={w}
                   type="button"
@@ -441,8 +439,8 @@ export default function TypingPage() {
             if (w && e.target.selectionStart !== w.start + converted(w.keys).length) word.current = null
           }}
           // In today's letters, whose font has no joined ones of its own
-          placeholder={noDots ? HINT.replaceAll('\u0bcd', '') : HINT}
-          aria-label={HINT}
+          placeholder={noDots ? textOf('enter.hint').replaceAll('\u0bcd', '') : textOf('enter.hint')}
+          aria-label={textOf('enter.hint')}
           lang="ta"
           rows={1}
           spellCheck={false}
@@ -451,11 +449,11 @@ export default function TypingPage() {
           autoComplete="off"
         />
         {/* Phones and tablets: a blinking cursor before the hint until the field is tapped */}
-        <span className="waiting" aria-hidden="true">{noDots ? HINT.replaceAll('\u0bcd', '') : HINT}</span>
+        <span className="waiting" aria-hidden="true">{noDots ? textOf('enter.hint').replaceAll('\u0bcd', '') : textOf('enter.hint')}</span>
       </div>
       <div className="typing-frame">
         <img src={frame} alt="" />
-        <p className="typing-note" data-notice={notice ? '' : undefined} ref={note} onScroll={(e) => (ends.current.note = atEnd(e.target))} role={notice || voice.listening ? 'status' : undefined}>{notice || allToDigits(text.trim()) || (voice.listening ? 'கேட்கிறது… தமிழில் பேசுங்கள்' : 'உங்கள் சொற்கள், சோழர் எழுத்தில்')}</p>
+        <p className="typing-note" data-notice={notice ? '' : undefined} ref={note} onScroll={(e) => (ends.current.note = atEnd(e.target))} role={notice || voice.listening ? 'status' : undefined}>{notice || allToDigits(text.trim()) || (voice.listening ? 'கேட்கிறது… தமிழில் பேசுங்கள்' : textOf('enter.line'))}</p>
       </div>
       {/* Pressing an option must not close the phone keyboard */}
       <div

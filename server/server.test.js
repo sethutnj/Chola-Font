@@ -6,7 +6,10 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, before, test } from 'node:test'
 import { makeApp } from './app.js'
-import { openStore } from './store.js'
+import { openStore } from './mac.js'
+
+// The same tests for the server on the Mac and, from worker.test.js, for the one on Cloudflare
+const cloud = globalThis.asCloud
 
 const dir = mkdtempSync(join(tmpdir(), 'madhil-'))
 const dist = join(dir, 'dist')
@@ -16,18 +19,21 @@ writeFileSync(join(dist, 'assets', 'a.js'), '1')
 writeFileSync(join(dir, 'secret.txt'), 'secret')
 
 const password = randomBytes(12).toString('hex')
+if (cloud) cloud.password = password
 const good = { name: 'கல்வெட்டு', at: [10.78, 79.13], text: 'ஸ்வஸ்தி', about: '', by: 'அளித்தவர்' }
 let store, base
 
 async function site() {
-  const s = openStore(':memory:')
+  const s = cloud ? await cloud.open() : openStore(':memory:')
   await s.setAdmin('tester', password)
-  const server = makeApp({ store: s, dist })
+  const server = cloud ? cloud.serve(s, dist) : makeApp({ store: s, dist })
   await new Promise((ready) => server.listen(0, '127.0.0.1', ready))
   open.push(server)
   return [s, `http://127.0.0.1:${server.address().port}`]
 }
 const open = []
+// What a browser sends to log in
+const proof = async (name, password) => (cloud ? { name, key: await cloud.key(name, password) } : { name, password })
 const call = (path, { method = 'GET', body, cookie, origin, type = 'application/json', at = base } = {}) =>
   fetch(at + path, {
     method,
@@ -35,7 +41,7 @@ const call = (path, { method = 'GET', body, cookie, origin, type = 'application/
     body: body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body),
   })
 const login = async (at = base) => {
-  const got = await call('/api/login', { method: 'POST', body: { name: 'tester', password }, at })
+  const got = await call('/api/login', { method: 'POST', body: await proof('tester', password), at })
   assert.equal(got.status, 200)
   return got.headers.get('set-cookie').split(';')[0]
 }
@@ -53,7 +59,7 @@ test('visitors see only what is approved', async () => {
 
 test('what is sent cannot approve itself or choose its id', async () => {
   await call('/api/places', { method: 'POST', body: { ...good, name: 'x', approved: true, id: 'ravi-balur' } })
-  const sent = store.all().find((p) => p.name === 'x')
+  const sent = (await store.all()).find((p) => p.name === 'x')
   assert.equal(sent.approved, false)
   assert.notEqual(sent.id, 'ravi-balur')
 })
@@ -68,15 +74,15 @@ test('wrong data is refused', async () => {
 })
 
 test('everything of the admin needs a login', async () => {
-  const id = store.all()[0].id
-  for (const [method, path] of [['GET', '/api/admin/places'], ['GET', '/api/admin/views'], ['PUT', `/api/admin/places/${id}`], ['DELETE', `/api/admin/places/${id}`], ['POST', '/api/logout']])
+  const id = (await store.all())[0].id
+  for (const [method, path] of [['GET', '/api/admin/places'], ['GET', '/api/admin/views'], ['GET', '/api/admin/log'], ['GET', '/api/admin/texts'], ['GET', '/api/admin/admins'], ['POST', '/api/admin/places'], ['PUT', '/api/admin/texts/about'], ['PUT', `/api/admin/places/${id}`], ['DELETE', `/api/admin/places/${id}`], ['POST', '/api/logout']])
     for (const cookie of [undefined, 'madhil=', 'madhil=made-up'])
       assert.equal((await call(path, { method, cookie, body: method === 'PUT' ? { approved: true, seen: '' } : undefined })).status, 401, `${method} ${path}`)
   assert.deepEqual(await (await call('/api/me')).json(), { name: null })
 })
 
 test('the login cookie is out of reach of scripts and other sites', async () => {
-  const got = await call('/api/login', { method: 'POST', body: { name: 'tester', password } })
+  const got = await call('/api/login', { method: 'POST', body: await proof('tester', password) })
   assert.match(got.headers.get('set-cookie'), /HttpOnly; SameSite=Strict/)
 })
 
@@ -97,7 +103,7 @@ test('approve, edit, hide and delete', async () => {
   assert.ok(!(await names()).includes('flow 2'))
   assert.equal((await call(path, { method: 'DELETE', cookie })).status, 200)
   assert.equal((await call(path, { method: 'DELETE', cookie })).status, 404)
-  const record = store.log().filter((l) => l.place === place.id)
+  const record = (await store.log()).filter((l) => l.place === place.id)
   assert.deepEqual(record.map((l) => l.action), ['sent', 'approved', 'edited', 'hidden', 'deleted'])
   assert.equal(record.at(-1).admin, 'tester')
   assert.equal(JSON.parse(record.at(-1).before).name, 'flow 2')
@@ -105,7 +111,7 @@ test('approve, edit, hide and delete', async () => {
 
 test('another site cannot act with the login', async () => {
   const cookie = await login()
-  const { id, changed } = store.all()[0]
+  const { id, changed } = (await store.all())[0]
   for (const origin of ['https://evil.example', 'null', ''])
     assert.equal((await call(`/api/admin/places/${id}`, { method: 'PUT', cookie, origin, body: { seen: changed, approved: true } })).status, 403)
 })
@@ -124,18 +130,18 @@ test('logging out, and a new password, end the login', async () => {
 test('guessing passwords is stopped, also many at once', async () => {
   const [, at] = await site()
   const tries = await Promise.all(
-    Array.from({ length: 12 }, () => call('/api/login', { method: 'POST', body: { name: 'tester', password: 'wrong' }, at })),
+    Array.from({ length: 12 }, async () => call('/api/login', { method: 'POST', body: await proof('tester', 'wrong'), at })),
   )
   assert.ok(tries.every((r) => r.status === 401 || r.status === 429))
   assert.ok(tries.filter((r) => r.status === 401).length <= 5)
-  for (let i = 0; i < 5; i++) await call('/api/login', { method: 'POST', body: { name: 'tester', password: 'wrong' }, at })
-  assert.equal((await call('/api/login', { method: 'POST', body: { name: 'tester', password }, at })).status, 429)
+  for (let i = 0; i < 5; i++) await call('/api/login', { method: 'POST', body: await proof('tester', 'wrong'), at })
+  assert.equal((await call('/api/login', { method: 'POST', body: await proof('tester', password), at })).status, 429)
 })
 
 test('an unknown name is answered like a wrong password', async () => {
   const [, at] = await site()
-  const a = await call('/api/login', { method: 'POST', body: { name: 'nobody', password }, at })
-  const b = await call('/api/login', { method: 'POST', body: { name: 'tester', password: 'wrong' }, at })
+  const a = await call('/api/login', { method: 'POST', body: await proof('nobody', password), at })
+  const b = await call('/api/login', { method: 'POST', body: await proof('tester', 'wrong'), at })
   assert.equal(a.status, b.status)
   assert.equal(await a.text(), await b.text())
 })
@@ -185,16 +191,16 @@ test('views sent without end are stopped', async () => {
   const [s, at] = await site()
   const got = await Promise.all(Array.from({ length: 310 }, () => call('/api/views', { method: 'POST', body: { page: 'home' }, at })))
   assert.equal(got.filter((r) => r.status === 200).length, 300)
-  assert.equal(s.views().views, 300)
+  assert.equal((await s.views()).views, 300)
 })
 
 test('words are kept as words, not as commands', async () => {
   const name = `'); DROP TABLE places; --`
   await call('/api/places', { method: 'POST', body: { ...good, name, text: '<img src=x onerror=alert(1)>' } })
-  assert.ok(store.all().some((p) => p.name === name))
+  assert.ok((await store.all()).some((p) => p.name === name))
 })
 
-test('only the files of the site are given', async () => {
+test('only the files of the site are given', { skip: cloud && 'Cloudflare gives out the files itself' }, async () => {
   const raw = (path) =>
     new Promise((done) => {
       let all = ''
@@ -209,7 +215,7 @@ test('only the files of the site are given', async () => {
   assert.equal(await (await call('/assets/a.js')).text(), '1')
 })
 
-test('no password can be read in the database', async () => {
+test('no password can be read in the database', { skip: cloud && 'see worker.test.js' }, async () => {
   const file = join(dir, 'kept', 'a.db')
   const s = openStore(file)
   await s.setAdmin('tester', password)
@@ -219,4 +225,66 @@ test('no password can be read in the database', async () => {
   assert.ok(kept.includes('tester'))
   assert.ok(!kept.includes(password))
   assert.ok(!kept.includes(token))
+})
+
+test('an admin changes the words of a page, and the page carries them', async () => {
+  const cookie = await login()
+  const first = 'அறிமுகம்'
+  const nasty = `<b> " & $& '</html>`
+  const put = (body, page = 'about') => call(`/api/admin/texts/${page}`, { method: 'PUT', cookie, body })
+  assert.equal((await put({ values: { 'about.title': nasty }, seen: { 'about.title': first } })).status, 200)
+  const page = await (await call('/')).text()
+  const held = page.match(/data-texts="([^"]*)"/)[1]
+  assert.ok(!held.includes('<'))
+  assert.deepEqual(JSON.parse(held.replaceAll('&lt;', '<').replaceAll('&quot;', '"').replaceAll('&amp;', '&')), { 'about.title': nasty })
+  // Someone else had it open since before
+  assert.equal((await put({ values: { 'about.title': 'x' }, seen: { 'about.title': first } })).status, 409)
+  // Its first words again: nothing is kept
+  assert.deepEqual(await (await put({ values: { 'about.title': first }, seen: { 'about.title': nasty } })).json(), {})
+  assert.equal((await store.log()).filter((l) => l.action === 'texts').length, 2)
+})
+
+test('wrong words are refused, and none of them is kept', async () => {
+  const cookie = await login()
+  const put = (page, values) => call(`/api/admin/texts/${page}`, { method: 'PUT', cookie, body: { values, seen: values } })
+  for (const [page, values] of [
+    ['about', { 'about.title': ' ' }], ['about', { 'about.title': 5 }], ['about', { 'about.title': 'x'.repeat(61) }], ['about', { 'about.title': 'a\nb' }],
+    ['about', { 'home.welcome': 'x' }], ['about', { __proto__x: 'x' }], ['about', {}], ['about', null], ['about', []],
+    ['contact', { 'contact.instaLink': 'javascript:alert(1)' }], ['contact', { 'contact.faceLink': 'http://a.b' }], ['contact', { 'contact.email': 'a@b.c?bcc=d@e.f' }],
+  ])
+    assert.equal((await put(page, values)).status, 400, JSON.stringify(values))
+  assert.equal((await put('nothing', { a: 'b' })).status, 404)
+  assert.deepEqual(await store.texts(), {})
+})
+
+test('an admin adds an inscription; what is hidden is told apart from what waits', async () => {
+  const cookie = await login()
+  const got = await call('/api/admin/places', { method: 'POST', cookie, body: { place: { ...good, name: 'mine' }, approved: true } })
+  assert.equal(got.status, 201)
+  const { id, changed, hidden } = await got.json()
+  assert.equal(hidden, false)
+  assert.ok((await (await call('/api/places')).json()).some((p) => p.id === id))
+  const put = (body) => call(`/api/admin/places/${id}`, { method: 'PUT', cookie, body })
+  assert.equal((await (await put({ seen: changed, approved: false })).json()).hidden, true)
+  assert.equal((await call('/api/admin/places', { method: 'POST', cookie, body: { place: { ...good, name: '' }, approved: true } })).status, 400)
+  await store.send({ ...good, name: 'waits' })
+  const waits = (await store.all()).find((p) => p.name === 'waits')
+  assert.equal(waits.hidden, false)
+  assert.equal((await store.change('tester', waits.id, waits.changed, { approved: false })).hidden, true)
+  await store.drop('tester', waits.id)
+  const log = (await (await call('/api/admin/log', { cookie })).json()).filter(({ name }) => name === 'mine')
+  assert.deepEqual(log.slice(0, 2).map(({ action, name, admin }) => [action, name, admin]), [['hidden', 'mine', 'tester'], ['added', 'mine', 'tester']])
+  assert.ok(!('before' in log[0]))
+  const admins = await (await call('/api/admin/admins', { cookie })).json()
+  assert.deepEqual(Object.keys(admins[0]), ['name', 'made'])
+})
+
+test('a change made at the same moment as another is refused, and not recorded', async () => {
+  const cookie = await login()
+  await store.send({ ...good, name: 'race' })
+  const { id, changed } = (await store.all()).find((p) => p.name === 'race')
+  const put = (name) => call(`/api/admin/places/${id}`, { method: 'PUT', cookie, body: { seen: changed, place: { ...good, name } } })
+  const got = (await Promise.all([put('one'), put('two'), put('three')])).map((r) => r.status).sort()
+  assert.deepEqual(got, [200, 409, 409])
+  assert.equal((await store.log()).filter((l) => l.place === id && l.action === 'edited').length, 1)
 })

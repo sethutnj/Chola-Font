@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { isWide, newQuestions } from './letters.js'
+import { text } from './texts.js'
 
 const COUNTS = [6, 12, 24]
 
@@ -27,7 +28,7 @@ export default function PracticePage() {
   return (
     <section className="lesson practice" aria-label="பயிற்சி">
       <header>
-        <h1>பயிற்சி</h1>
+        <h1>{text('practice.title')}</h1>
         <a className="lesson-go back" href="#/learn">
           <svg viewBox="0 0 32 24" aria-hidden="true">
             <path d="M30 12H3M12 4l-9 8 9 8" />
@@ -36,7 +37,7 @@ export default function PracticePage() {
         </a>
       </header>
       <div className="lesson-bar">
-        <p className="lesson-hint">இணையான இன்றைய எழுத்தைத் தேர்ந்தெடுக்க</p>
+        <p className="lesson-hint">{text('practice.hint')}</p>
         <div className="counts" role="group" aria-label="எத்தனை எழுத்துகள்">
           <span>எழுத்துகள்</span>
           <div className="count-bar" style={{ '--at': COUNTS.indexOf(count) }}>

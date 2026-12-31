@@ -5,7 +5,8 @@ import Art from './temple/Art.jsx'
 import LiveMap from './temple/LiveMap.jsx'
 import { Badge, Peek, Scene, Thumb } from './temple/Picture.jsx'
 import Reader from './temple/Reader.jsx'
-import Stone, { StoneColours } from './temple/Stone.jsx'
+import Model from './temple/Model.jsx'
+import { stops, useSheet } from './temple/sheet.js'
 import SearchPlace from './temple/SearchPlace.jsx'
 import { TINTS } from './temple/badges.js'
 import { KOVIL, PEEK, WHOLE } from './temple/campus.js'
@@ -15,6 +16,7 @@ import { VAGUE, distances, follow, metres } from './temple/near.js'
 import { byTemple, insideOf, peekOf, thumbOf, wholeOf } from './temple/plans.js'
 import { readPlaces } from './temple/store.js'
 import { useTypingFit } from './useTypingFit.js'
+import { text } from './texts.js'
 
 // The heart of the Chola land, where the map opens
 const TEMPLE = [10.7828, 79.1318]
@@ -43,7 +45,6 @@ const TABS = [
   ['temple', 'கோவில்கள்'],
   ['city', 'நகரங்கள்'],
 ]
-const TITLES = { stone: 'கல்வெட்டுகள்', temple: 'கோவில்கள்', city: 'சோழர் நகரங்கள்' }
 
 /** Which town a place is in, or how far from the nearest one */
 const beside = (at) => {
@@ -168,6 +169,13 @@ export default function MapPage({ onBack }) {
     bring([here.at, ...by.map(({ place }) => place.at)])
   }, [asked, here, found])
 
+  const side = useRef(null)
+  const panel = useRef(null)
+  const { level, setLevel, hold } = useSheet(panel)
+  const tall = level === 2
+  // The open list goes down again, a folded one stays so
+  const fold = () => setLevel((n) => Math.min(n, 1))
+
   // { id for an inscription, name, at, sub }: it has a card on the map
   const [chosen, setChosen] = useState(null)
   const [opened, setOpened] = useState(null)
@@ -191,7 +199,7 @@ export default function MapPage({ onBack }) {
     const back = () => {
       if (history.state?.full) return
       setOpened(null)
-      setTall(false)
+      fold()
       setChosen((c) => (c?.id ? null : c))
     }
     window.addEventListener('popstate', back)
@@ -199,7 +207,7 @@ export default function MapPage({ onBack }) {
   }, [])
   const close = () => {
     setOpened(null)
-    setTall(false)
+    fold()
     if (history.state?.full) history.back()
   }
 
@@ -222,9 +230,8 @@ export default function MapPage({ onBack }) {
   const choose = (row, near) => {
     carded.current = low.current = !row.id
     setWithin(false)
-    if (!row.id) setTall(false)
     touched.current = true
-    setTall(false)
+    fold()
     setChosen(row)
     // An inscription is read at once, beside its point; the others get a card
     if (row.id) setOpened(row.id)
@@ -233,6 +240,7 @@ export default function MapPage({ onBack }) {
   }
   // Another kind: the open card goes, and the towns come into view together
   const turn = (name) => {
+    setLevel((n) => Math.max(n, 1))
     setTab(name)
     setChosen(null)
     setWithin(false)
@@ -242,9 +250,6 @@ export default function MapPage({ onBack }) {
     bring(CITIES.map(({ at }) => at), 12)
   }
   const page = useRef(null)
-  const side = useRef(null)
-  const panel = useRef(null)
-  const [tall, setTall] = useState(false)
   useTypingFit(page)
   useEffect(() => {
     panel.current?.querySelector('.is-chosen')?.scrollIntoView({ block: 'nearest' })
@@ -252,6 +257,8 @@ export default function MapPage({ onBack }) {
 
   // How much of the map the panels cover: its left side, or on upright screens its foot. Their own sizes are
   // asked for, since they may still be sliding in
+  const resting = useRef(level)
+  resting.current = level
   const pads = () => {
     const left = side.current
     const all = left.parentElement
@@ -265,19 +272,11 @@ export default function MapPage({ onBack }) {
     const field = left.querySelector('.map-search')
     const under = left.offsetTop + field.offsetTop + field.offsetHeight
     const folded = low.current && parseFloat(getComputedStyle(panel.current).getPropertyValue('--low'))
-    const bottom = folded || panel.current.offsetHeight
+    // Where it will come to rest, not how far it has slid
+    const foot = parseFloat(getComputedStyle(panel.current).paddingBottom) || 0
+    const bottom = folded ? folded + foot : stops(high, foot)[Math.min(resting.current, 1)]
     const middle = Math.min(under + need, high - bottom - 16)
     return { left: 0, right: 46, top: Math.max(under + 60, 2 * middle - (high - bottom)), bottom }
-  }
-
-  // Dragging the handle up or down opens or folds the list
-  const pulled = useRef(null)
-  const pull = (event) => {
-    const began = pulled.current
-    pulled.current = null
-    if (began === null) return
-    const by = event.clientY - began
-    setTall(Math.abs(by) < 8 ? !tall : by < 0)
   }
 
   let says = ''
@@ -336,7 +335,6 @@ export default function MapPage({ onBack }) {
     <>
       <section className="map-page" ref={page}>
         <h1>கல்வெட்டு வரைபடம்</h1>
-        <StoneColours />
         <LiveMap
           marks={marks}
           pictures={pictures}
@@ -352,9 +350,9 @@ export default function MapPage({ onBack }) {
           onTemple={(temple) => (temple ? choose({ ...temple, icon: 'temple', sub: beside(temple.at) }, 'same') : setChosen(null))}
         >
           {(zoom) => (
-            <div className={`map-side${tall ? ' is-tall' : ''}${full ? ' is-reading' : ''}${within || (chosen && !chosen.id) ? ' has-card' : ''}`} ref={side}>
-              <button type="button" className="map-place" onClick={seek}>
-                <Stone name="here" />
+            <div className={`map-side${[' is-low', '', ' is-tall'][level]}${full ? ' is-reading' : ''}${within || (chosen && !chosen.id) ? ' has-card' : ''}`} ref={side}>
+              <button type="button" className={`map-place${here ? ' is-chosen' : ''}`} onClick={seek}>
+                <Model name="here" />
                 <span>
                   <small>{found && !here ? 'தேடிய இடம்' : 'உங்கள் இருப்பிடம்'}</small>
                   {found?.name ?? (here ? 'கண்டறியப்பட்டது' : 'என் அருகில் காண்க')}
@@ -365,7 +363,7 @@ export default function MapPage({ onBack }) {
                 places={marked}
                 onFind={(town) => {
                   touched.current = true
-                  setTall(false)
+                  fold()
                   if (town.id) return choose({ ...town, icon: 'stone', sub: 'கல்வெட்டு' }, CLOSE)
                   if (town.name === KOVIL) return choose(BIG, 13.4)
                   // A temple shows its card at once
@@ -407,23 +405,17 @@ export default function MapPage({ onBack }) {
                   className="map-handle"
                   aria-label={tall ? 'பட்டியலைச் சுருக்குக' : 'பட்டியலை விரிக்க'}
                   aria-expanded={tall}
-                  onPointerDown={(event) => {
-                    pulled.current = event.clientY
-                    event.currentTarget.setPointerCapture(event.pointerId)
-                  }}
-                  onPointerUp={pull}
-                  onPointerCancel={() => (pulled.current = null)}
-                  onKeyDown={(event) => ['Enter', ' '].includes(event.key) && setTall(!tall)}
+                  {...hold}
                 />
-                <h2 className="map-first">அருகில் ஆராய்க</h2>
+                <h2 className="map-first">{text('map.near')}</h2>
                 <div className="map-tabs">
-                  <button type="button" className="map-near" onClick={seek}>
-                    <Stone name="here" />
+                  <button type="button" className={`map-near${here ? ' is-chosen' : ''}`} onClick={seek}>
+                    <Model name="here" />
                     என் அருகில்
                   </button>
                   {TABS.map(([name, label]) => (
                     <button key={name} type="button" aria-pressed={tab === name} onClick={() => turn(name)}>
-                      <Stone name={name} />
+                      <Model name={name} />
                       {label}
                     </button>
                   ))}
@@ -453,8 +445,8 @@ export default function MapPage({ onBack }) {
                     {says}
                   </p>
                 )}
-                {!says && <h2>{(tab !== 'city' && near) || TITLES[tab]}</h2>}
-                <ul key={tab} className="map-list" tabIndex={0} aria-label={TITLES[tab]}>
+                {!says && <h2>{(tab !== 'city' && near) || text(`map.${tab}`)}</h2>}
+                <ul key={tab} className="map-list" tabIndex={0} aria-label={text(`map.${tab}`)}>
                   {rows.map((row) => (
                     <li
                       key={row.id ?? `${row.name}${row.at}`}

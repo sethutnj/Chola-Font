@@ -1,10 +1,20 @@
-import { useLayoutEffect, useRef } from 'react'
+import { Fragment, useLayoutEffect, useRef } from 'react'
 import CowElephant from './CowElephant.jsx'
 import figure from './assets/about-1.png'
 import Lotus from './Lotus.jsx'
 import { moreBelow } from './moreBelow.js'
+import { linesOf, text } from './texts.js'
 
 const SMALLEST = 13.5
+
+// Its lines, each on its own
+const broken = (key) =>
+  linesOf(key).map((line, i) => (
+    <Fragment key={i}>
+      {i > 0 && <br />}
+      {line}
+    </Fragment>
+  ))
 
 export default function AboutPage() {
   const box = useRef(null)
@@ -38,41 +48,31 @@ export default function AboutPage() {
       <CowElephant />
       <img className="figure" src={figure} alt="" />
       <article className="about-text intro" ref={box} tabIndex={0} aria-label="அறிமுகம்" onScroll={(e) => moreBelow(e.currentTarget)}>
-        <h1>அறிமுகம்</h1>
+        <h1>{text('about.title')}</h1>
         <div className="poems">
           <figure className="verse">
-            <blockquote>
-              “வம்பு உலாம் சோலை மா மதிள் தஞ்சை
-              <br />
-              மாமணிக்கோயிலே வணங்கி”
-            </blockquote>
+            <blockquote>{broken('about.verse1')}</blockquote>
             <figcaption>
-              என்கிறார் திருமங்கை ஆழ்வார்
+              {text('about.by1')}
               <Lotus />
             </figcaption>
           </figure>
           <figure className="verse">
-            <blockquote>“இஞ்சி சூழ் தஞ்சை”</blockquote>
+            <blockquote>{broken('about.verse2')}</blockquote>
             <figcaption>
               <span>
-                மதில் சூழ்ந்த தஞ்சை <span>என்கிறது திருவிசைப்பா</span>
+                {text('about.means2')} <span>{text('about.by2')}</span>
               </span>
               <Lotus />
             </figcaption>
           </figure>
         </div>
         <div className="intro-words">
-          <p>
-            இப்படி அழகான மதில்கள் சூழ்ந்த தஞ்சையை அடிப்படையாகக் கொண்டு இயங்கும் தஞ்சாவூர் வானியல் மற்றும் அறிவியல்
-            கழகத்தின் ஒரு பிரிவுதான் மதில். இந்த தளம் தமிழ், வரலாறு, வளர்ச்சி, சமூகம், தொழில்நுட்பம் போன்ற பல்வேறு
-            சிந்தனைகளை உள்ளடக்கிய பாதையில் பயணிக்கும் ஒரு இணைய அமைப்பு.
-          </p>
-          <p>
-            {/* Hidden for now: அறம் எங்களின் முதலாகும், / அறிவியல் தொழில்நுட்பம் எங்களின் மூலதனமாகும். */}
-            எங்கள் முயற்சிக்கு ஊக்கமாகவும் உறுதுணையாகவும் இருக்கும் அனைவரையும் வணங்குகிறோம்
-          </p>
-          <p className="about-thanks">நன்றி</p>
-          <p className="about-club">மதில், தஞ்சாவூர் வானியல் மற்றும் அறிவியல் கழகத்தின் ஒரு பிரிவு</p>
+          <p>{broken('about.words1')}</p>
+          {/* Hidden for now: அறம் எங்களின் முதலாகும், / அறிவியல் தொழில்நுட்பம் எங்களின் மூலதனமாகும். */}
+          {text('about.words2') && <p>{broken('about.words2')}</p>}
+          {text('about.thanks') && <p className="about-thanks">{text('about.thanks')}</p>}
+          {text('about.club') && <p className="about-club">{text('about.club')}</p>}
         </div>
       </article>
     </div>

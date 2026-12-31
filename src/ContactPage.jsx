@@ -1,3 +1,4 @@
+import { text } from './texts.js'
 import tasc from './assets/tasc-logo.png'
 import temple from './assets/temple.svg?url'
 import templePhone from './assets/temple-phone.svg?url'
@@ -5,8 +6,7 @@ import templePhone from './assets/temple-phone.svg?url'
 const LINKS = [
   {
     name: 'மின்னஞ்சல்',
-    text: 'thanjavurastroclub@gmail.com',
-    href: 'mailto:thanjavurastroclub@gmail.com',
+    text: 'contact.email',
     icon: (
       <>
         <rect x="2.5" y="5" width="19" height="14" rx="2" />
@@ -16,8 +16,8 @@ const LINKS = [
   },
   {
     name: 'இன்ஸ்டாகிராம்',
-    text: '@thanjavurastroclub',
-    href: 'https://www.instagram.com/thanjavurastroclub/',
+    text: 'contact.insta',
+    link: 'contact.instaLink',
     icon: (
       <>
         <rect x="3" y="3" width="18" height="18" rx="5" />
@@ -28,8 +28,8 @@ const LINKS = [
   },
   {
     name: 'ஃபேஸ்புக்',
-    text: 'ஃபேஸ்புக் பக்கம்',
-    href: 'https://www.facebook.com/profile.php?id=100090343041201',
+    text: 'contact.face',
+    link: 'contact.faceLink',
     icon: (
       <>
         <rect x="3" y="3" width="18" height="18" rx="5" />
@@ -47,22 +47,24 @@ export default function ContactPage() {
         <img className="temple" src={temple} alt="" />
       </picture>
       <section className="about-text contact-text">
-        <h1>தொடர்புக்கு</h1>
+        <h1>{text('contact.title')}</h1>
         <div className="contact-head">
           <img className="tasc" src={tasc} alt="" />
           <div>
-            <p className="contact-club">தஞ்சாவூர் வானியல் மற்றும் அறிவியல் கழகம்</p>
-            <p>உங்கள் கருத்துகளை எங்களிடம் தெரிவியுங்கள்</p>
+            <p className="contact-club">{text('contact.club')}</p>
+            {text('contact.words') && <p>{text('contact.words')}</p>}
           </div>
         </div>
         <ul className="contact-links">
-          {LINKS.map(({ name, text, href, icon }) => {
-            const site = href.startsWith('https:')
+          {LINKS.map(({ name, text: key, link, icon }) => {
+            const site = Boolean(link)
+            const shown = text(key)
+            const href = site ? text(link) : `mailto:${shown}`
             return (
-              <li key={href}>
+              <li key={key}>
                 <a
                   href={href}
-                  aria-label={`${name}: ${text}`}
+                  aria-label={`${name}: ${shown}`}
                   title={name}
                   target={site ? '_blank' : undefined}
                   rel={site ? 'noopener noreferrer' : undefined}
@@ -70,7 +72,7 @@ export default function ContactPage() {
                   <svg viewBox="0 0 24 24" aria-hidden="true">
                     {icon}
                   </svg>
-                  <span>{text}</span>
+                  <span>{shown}</span>
                 </a>
               </li>
             )

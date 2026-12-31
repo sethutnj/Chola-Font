@@ -1,0 +1,18 @@
+// The site on Cloudflare. How to put it there: server/CLOUD.md
+{
+  "name": "mathil",
+  "main": "server/worker.js",
+  "compatibility_date": "2026-09-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    // The page itself gets the words an admin changed; every other file goes out as it is
+    "run_worker_first": ["/", "/api/*"]
+  },
+  "d1_databases": [
+    // The id is only a name: nobody gets in with it
+    { "binding": "DB", "database_name": "mathil", "database_id": "d0e8eea0-808b-408a-b9c2-1841fb15b65a" }
+  ]
+}

@@ -6,3 +6,6 @@ line-options.png
 font-backup
 # The database with its names and passwords
 server/data
+# What wrangler keeps while trying the site here
+.wrangler
+.dev.vars

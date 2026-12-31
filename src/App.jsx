@@ -1,11 +1,10 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import logo from './assets/logo.png'
 import logoTimes from './assets/logo-time.png'
 import tree from './assets/banana-tree.png'
 import treeLines from './assets/banana-lines.svg?url'
 import figure from './assets/about-1.png'
-import AdminPage from './AdminPage.jsx'
 import AboutPage from './AboutPage.jsx'
 import ContactPage from './ContactPage.jsx'
 import DownloadPage from './DownloadPage.jsx'
@@ -23,10 +22,15 @@ import ScanPage from './ScanPage.jsx'
 import TemplePage from './TemplePage.jsx'
 import TypingPage from './TypingPage.jsx'
 import { COUNTED, PAGES } from './pages.js'
+import { text } from './texts.js'
 import { ask, hasStore } from './temple/store.js'
 
+// Visitors do not load it
+const AdminPage = lazy(() => import('./admin/AdminPage.jsx'))
+
 function readPage() {
-  const name = window.location.hash.replace(/^#\/?/, '')
+  // The admin's panel keeps its own parts after the name
+  const name = window.location.hash.replace(/^#\/?/, '').replace(/^admin\/.*/, 'admin')
   return PAGES.includes(name) ? name : 'home'
 }
 
@@ -53,13 +57,7 @@ function usePage() {
   return page
 }
 
-const LINKS = [
-  ['about', 'அறிமுகம்'],
-  ['enter', 'எழுத்துரு'],
-  ['learn', 'கற்க'],
-  ['download', 'பதிவிறக்கம்'],
-  ['contact', 'தொடர்புக்கு'],
-]
+const LINKS = ['about', 'enter', 'learn', 'download', 'contact']
 
 function Menu({ page }) {
   const nav = useRef(null)
@@ -84,7 +82,7 @@ function Menu({ page }) {
 
   return (
     <nav className="menu" aria-label="பட்டியல்" ref={nav}>
-      {LINKS.map(([name, label]) => (
+      {LINKS.map((name) => [name, text(`menu.${name}`)]).map(([name, label]) => (
         <a
           key={name}
           className={`to-${name}`}
@@ -149,10 +147,10 @@ function Home() {
           <DrawnImage src={logo} times={logoTimes} seconds={5} dust alt="மதில்" />
           <Emblems />
         </h1>
-        <p className="title welcome">உங்களை அன்புடன் வரவேற்கிறோம்</p>
+        <p className="title welcome">{text('home.welcome')}</p>
         <div className="way-in">
           <a className="enter" href="#/enter">
-            உள்ளே செல்க
+            {text('home.enter')}
             <svg viewBox="0 0 32 24" aria-hidden="true">
               <path d="M2 12h27M20 4l9 8-9 8" />
             </svg>
@@ -166,8 +164,8 @@ function Home() {
 
 export default function App() {
   const page = usePage()
-  // The map stands alone, without the menu
-  const bare = page === 'map'
+  // The map and the admin's panel stand alone, without the menu
+  const bare = page === 'map' || page === 'admin'
   // Where the map's back button leads: the page before, or home when the map was opened directly
   const walked = useRef([])
   useEffect(() => {
@@ -182,9 +180,9 @@ export default function App() {
   }, [page])
   return (
     <main className="screen">
-      {!['home', 'map'].includes(page) && <Diamonds edge="top-edge" />}
+      {!bare && page !== 'home' && <Diamonds edge="top-edge" />}
       {/* The temple stands at the foot of the contact page, and the map fills its own */}
-      {!['home', 'contact', 'map'].includes(page) && <Diamonds edge="foot-edge" />}
+      {!bare && !['home', 'contact'].includes(page) && <Diamonds edge="foot-edge" />}
       {page !== 'home' && !bare && (
         <a className="logo" href="#/">
           <img src={logo} alt="மதில்" />
@@ -202,7 +200,11 @@ export default function App() {
       {page === 'map' && <MapPage onBack={back} />}
       {page === 'mark' && <MarkPage />}
       {page === 'temple' && <TemplePage />}
-      {page === 'admin' && <AdminPage />}
+      {page === 'admin' && (
+        <Suspense>
+          <AdminPage />
+        </Suspense>
+      )}
     </main>
   )
 }

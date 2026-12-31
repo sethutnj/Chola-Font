@@ -1958,132 +1958,70 @@ svg {
   transform: scale(1.1);
 }
 
-/* Granite: by day grey and cut deep; the chosen one dark, its sign glowing as if a lamp burnt inside */
-.stone-colours {
-  position: absolute;
-}
-
-:is(.stone, .stone-colours) {
-  stroke: none;
-}
-
-.stone {
+/* What the great buttons lead to, on a garden seen at a slant (Model.jsx). Pale until chosen */
+.model {
+  --ground: #efece4;
+  --lawn: #b9d99a;
+  --tree: #7fae5c;
+  --road: #fff;
+  --water: #8dd2fa;
+  --court: #f6e6c6;
+  --wall: #c98443;
+  --earth: #b98f62;
+  --slab: #c4bbaa;
+  --top: #fff8ea;
+  --pole: #4c4031;
   display: block;
   flex: none;
   overflow: visible;
+  stroke: none;
 }
 
-.stone-side {
-  fill: #77726a;
-  transition: fill 0.3s;
+[data-lamp] .model {
+  --ground: #39404b;
+  --lawn: #44683a;
+  --tree: #5f9150;
+  --road: #59616e;
+  --water: #2b658f;
+  --court: #40372b;
+  --wall: #d0a26d;
+  --earth: #5b4431;
+  --slab: #b3aa99;
+  --top: #d7dbe2;
+  --pole: #e6e8ec;
 }
 
-.stone-edge {
-  fill: none;
-  stroke: #fff;
-  stroke-opacity: 0.45;
-  stroke-width: 1.2;
-  stroke-dasharray: 5 2.5 9 3 3 2;
+:is(.map-tabs, .map-place) .model {
+  filter: saturate(0.8) opacity(0.4);
+  transition: filter 0.3s;
 }
 
-.stone-light {
-  fill: #fff;
-  opacity: 0.85;
+[data-lamp] :is(.map-tabs, .map-place) .model {
+  filter: saturate(0.7) brightness(1.5) opacity(0.4);
 }
 
-.stone-cut {
-  fill: url(#stone-cut);
-}
-
-.stone-gold {
-  fill: url(#stone-gold);
-  filter: drop-shadow(0 0 2.5px #ffab2b);
-}
-
-.stone-lit {
-  opacity: 0;
-  transition: opacity 0.3s;
-}
-
-.stone-dust {
-  fill: #d5cfc2;
-  opacity: 0;
-}
-
-:is([aria-pressed='true'], .is-chosen, .map-near:active) .stone-lit {
-  opacity: 1;
-}
-
-:is([aria-pressed='true'], .is-chosen) .stone-side {
-  fill: #1b1a1d;
+.map-page :is(.map-tabs, .map-place) :is([aria-pressed='true'], .is-chosen, button:active) .model,
+.map-page .map-place:is(.is-chosen, :active) .model {
+  filter: none;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* The chisel goes across, the dust falls, and the light begins to live */
-  .map-tabs [aria-pressed='true'] .stone-gold {
-    animation: stone-carve 0.7s steps(9);
+  /* The chosen one hops once on its garden */
+  .map-tabs [aria-pressed='true'] .model-stands {
+    animation: model-hop 0.45s ease-out;
   }
 
-  .map-tabs [aria-pressed='true'] .stone-dust circle {
-    animation: stone-dust 0.8s ease-in;
-  }
-
-  .map-tabs [aria-pressed='true'] .stone-dust circle:nth-child(2n) {
-    animation-delay: 0.16s;
-  }
-
-  .map-tabs [aria-pressed='true'] .stone-dust {
-    opacity: 1;
-  }
-
-  .map-tabs .stone-dust circle {
-    opacity: 0;
-  }
-
-  :is([aria-pressed='true'], .is-chosen) .stone-pool {
-    animation: stone-flame 2.8s ease-in-out infinite;
-  }
-
-  .map-tabs button:active .stone {
+  .map-tabs button:active .model {
     transform: translateY(2px);
   }
 }
 
-@keyframes stone-carve {
-  from {
-    clip-path: inset(0 100% 0 0);
+@keyframes model-hop {
+  40% {
+    transform: translateY(-7px);
   }
-  to {
-    clip-path: inset(0 0 0 0);
-  }
-}
-
-@keyframes stone-dust {
-  0% {
-    opacity: 0;
-  }
-  25% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-    transform: translateY(24px);
-  }
-}
-
-@keyframes stone-flame {
-  0%,
-  100% {
-    opacity: 0.8;
-  }
-  35% {
-    opacity: 1;
-  }
-  55% {
-    opacity: 0.68;
-  }
-  70% {
-    opacity: 0.95;
+  75% {
+    transform: translateY(1px);
   }
 }
 
@@ -2328,9 +2266,9 @@ svg {
   text-align: center;
 }
 
-.map-tabs .stone {
-  width: 54px;
-  filter: drop-shadow(0 3px 4px rgb(40 35 25 / 28%));
+.map-tabs .model {
+  width: 68px;
+  max-width: 100%;
 }
 
 .map-tabs button[aria-pressed='true'] {
@@ -2368,13 +2306,9 @@ svg {
 }
 
 /* Before one's own place, on the pill of wide screens */
-.map-place > .stone {
-  width: 40px;
+.map-place > .model {
+  width: 42px;
   height: 41px;
-}
-
-.map-place:active .stone-lit {
-  opacity: 1;
 }
 
 .map-panel h2 {
@@ -2714,24 +2648,19 @@ svg {
 
 .map-dot {
   position: absolute;
-  width: 30px;
-  margin: -16px 0 0 -15px;
+  width: 26px;
+  margin: -26px 0 0 -13px;
   filter: drop-shadow(0 2px 3px rgb(30 25 15 / 45%));
 }
 
-.map-dot .stone {
+.map-dot .model {
   width: 100%;
   height: auto;
 }
 
 .map-dot.is-temple {
-  width: 28px;
-  margin: -15px 0 0 -14px;
-}
-
-/* The inscriptions glow on the little map */
-.map-dot:not(.is-temple) .stone-lit {
-  opacity: 1;
+  width: 32px;
+  margin: -25px 0 0 -16px;
 }
 
 .map-scene > svg:first-child {
@@ -3086,7 +3015,7 @@ svg {
   }
 }
 
-/* Upright screens: the list is a sheet at the foot, pulled up by its handle */
+/* Upright screens: the list is a sheet at the foot, drawn up and down by a finger (sheet.js has the same heights) */
 @media (--phone), (--tablet) {
   .map-side {
     inset: calc(var(--edge-y) + 56px + env(safe-area-inset-top)) 0 0;
@@ -3110,6 +3039,9 @@ svg {
     position: static;
     grid-template: 'from from' 'source zoom' / 1fr auto;
     align-items: end;
+    /* It takes no room, so that the sheet can rise over it */
+    align-content: end;
+    height: 0;
     margin: auto var(--edge-x) 0;
     pointer-events: none;
   }
@@ -3138,7 +3070,8 @@ svg {
 
   .map-panel {
     box-sizing: border-box;
-    height: 262px;
+    flex: none;
+    height: max(262px, 42dvh);
     padding: 0 0 env(safe-area-inset-bottom);
     border-radius: 22px 22px 0 0;
     transition: height 0.28s ease;
@@ -3150,17 +3083,31 @@ svg {
   }
 
   .is-tall .map-panel {
-    height: 58dvh;
+    height: min(80dvh, 100dvh - 124px);
+  }
+
+  .is-low .map-panel {
+    height: calc(122px + env(safe-area-inset-bottom));
+  }
+
+  /* Hardly any map is left to zoom */
+  .map-tools {
+    transition: opacity 0.2s, visibility 0.2s;
+  }
+
+  .is-tall .map-tools {
+    visibility: hidden;
+    opacity: 0;
   }
 
   /* Very short screens: the list makes room for the card, and comes back when it is closed or pulled up */
   @media (height < 640px) {
     .map-panel {
-      --low: 112px;
+      --low: 122px;
     }
 
     .has-card:not(.is-tall) .map-panel {
-      height: var(--low);
+      height: calc(var(--low) + env(safe-area-inset-bottom));
     }
   }
 
@@ -3252,12 +3199,6 @@ svg {
   }
 }
 
-@media (--tablet) {
-  .map-side:not(.is-tall) .map-panel {
-    height: 300px;
-  }
-}
-
 /* Where the pill asks for one's own place, one button is enough */
 @media (--desktop), (--tablet-side) {
   .map-tools .map-locate {
@@ -3288,8 +3229,8 @@ svg {
     padding: 8px 10px 0 14px;
   }
 
-  .map-tabs .stone {
-    width: 38px;
+  .map-tabs .model {
+    width: 50px;
   }
 
   .map-panel h2 {
@@ -3515,177 +3456,13 @@ svg {
   line-height: 1.5;
 }
 
-/* The admin's page */
-.places .marking-panel > :is(.temple-list, .admin-views) {
+/* The list takes the room that is left */
+.places .marking-panel > .temple-list {
   flex: 1 1 auto;
-}
-
-.admin-login {
-  display: grid;
-  align-content: start;
-  gap: 14px;
-  max-width: 380px;
-}
-
-.admin-login input {
-  box-sizing: border-box;
-  height: 48px;
-  border: 1px solid rgb(var(--brown-rgb) / 60%);
-  border-radius: 6px;
-  color: var(--ink);
-  background: var(--box);
-}
-
-.marking .admin-login button {
-  min-height: 50px;
-  border: 0;
-  border-radius: 6px;
-  color: var(--on-brown);
-  background: var(--brown);
-}
-
-.admin-bar {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  border-bottom: 1px solid rgb(var(--brown-rgb) / 35%);
-}
-
-.admin-bar button {
-  min-height: 46px;
-  white-space: nowrap;
-  margin-bottom: -1px;
-  padding: 0 10px;
-  border: 0;
-  border-bottom: 3px solid transparent;
-  background: none;
-}
-
-.admin-bar [aria-pressed='true'] {
-  border-color: var(--brown);
-  color: var(--brown);
-}
-
-.admin-bar .admin-out {
-  margin-left: auto;
-  padding-right: 0;
-  color: var(--brown);
-  text-decoration: underline;
-  text-underline-offset: 0.3em;
-}
-
-.admin-out svg {
-  display: none;
-  width: 22px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
 }
 
 .temple-list[hidden] {
   display: none;
-}
-
-.admin-views {
-  min-height: 0;
-  padding-right: 12px;
-  scrollbar-width: thin;
-  scrollbar-color: rgb(var(--brown-rgb) / 45%) transparent;
-  overflow-y: auto;
-}
-
-.admin-views {
-  display: flex;
-  align-items: flex-start;
-  gap: 0 clamp(32px, 5vw, 72px);
-}
-
-.admin-views table {
-  flex: 1;
-  width: 100%;
-  border-collapse: collapse;
-}
-
-.admin-views :is(th, td) {
-  height: 40px;
-  padding: 0 0 0 10px;
-  border-bottom: 1px solid rgb(var(--ink-rgb) / 18%);
-  font-weight: 400;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-
-.admin-views th:first-child {
-  padding-left: 0;
-  text-align: left;
-}
-
-.admin-views thead th {
-  color: var(--brown);
-  font-size: 0.86em;
-}
-
-.admin-views .admin-total > * {
-  color: var(--brown);
-  font-size: 1.15em;
-}
-
-.admin-bar i {
-  display: inline-block;
-  min-width: 1.5em;
-  margin-left: 4px;
-  border-radius: 99px;
-  background: rgb(var(--brown-rgb) / 16%);
-  font-size: 0.85em;
-  font-style: normal;
-  line-height: 1.5;
-  text-align: center;
-}
-
-.temple-list .admin-row {
-  flex-wrap: wrap;
-  padding-block: 8px;
-  gap: 2px 10px;
-}
-
-.admin-row small:last-child {
-  flex-basis: 100%;
-}
-
-.admin-view {
-  flex: 1;
-  min-height: 0;
-  padding: 14px 16px;
-  overflow-y: auto;
-  border: 1px solid rgb(var(--brown-rgb) / 18%);
-  border-radius: 8px;
-  background: var(--page);
-  color: var(--deep);
-}
-
-.admin-view h2 {
-  margin: 0 0 8px;
-  font-size: 1.25em;
-  font-weight: 400;
-  line-height: 1.4;
-}
-
-.admin-view dl {
-  margin: 0;
-}
-
-.admin-view dt {
-  color: var(--brown);
-  font-size: 0.86em;
-}
-
-.admin-view dd {
-  margin: 0 0 12px;
-  overflow-wrap: anywhere;
-  line-height: 1.6;
-  white-space: pre-line;
 }
 
 .full-text .full-by {
@@ -6604,7 +6381,6 @@ button.card:active {
   .typing-tools > .voice {
     display: none;
   }
-
 }
 
 /* ---------- Three small additions ---------- */
@@ -6628,50 +6404,7 @@ button.card:active {
   }
 }
 
-@media (--phone) {
-  .admin-bar button {
-    padding-inline: 4px;
-    font-size: 14.5px;
-  }
-
-  /* The short table first, so both are seen without scrolling */
-  .admin-views {
-    flex-direction: column-reverse;
-    justify-content: flex-end;
-    gap: 14px;
-  }
-
-  .admin-views table {
-    flex: none;
-  }
-
-  .admin-out span {
-    display: none;
-  }
-
-  .admin-out svg {
-    display: block;
-  }
-
-  .admin-bar .admin-out {
-    display: grid;
-    justify-items: end;
-    align-items: center;
-    min-width: 40px;
-  }
-}
-
 @media (--phone) and (width < 385px) {
-  .admin-bar button {
-    padding-inline: 2px;
-    font-size: 13px;
-  }
-
-  .admin-view + .temple-says + .scan-tools button {
-    padding-inline: 2px;
-    font-size: 14px;
-  }
-
   .lesson-go.main svg {
     display: none;
   }

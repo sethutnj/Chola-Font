@@ -14,9 +14,9 @@ function show(lit) {
   else delete root.dataset.lamp
 }
 
-/** The home page always stays in daylight; the other pages follow the visitor's choice. */
+/** The home page and the admin's panel always stay in daylight; the other pages follow the visitor's choice. */
 export function lampFor(page) {
-  show(kept && page !== 'home')
+  show(kept && page !== 'home' && page !== 'admin')
 }
 
 /** Small oil lamp: lighting it turns the site to evening. */
