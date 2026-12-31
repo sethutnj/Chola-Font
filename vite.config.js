@@ -1,14 +1,14 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
-// What the published page may load: only its own files. Nothing from other sites can run,
+// What the published page may load: its own files, and the pictures of the map's background. Nothing from other sites can run,
 // and the page cannot send forms or be given another base address.
 const policy = [
   "default-src 'none'",
   "script-src 'self'",
   "style-src 'self'",
   "font-src 'self'",
-  "img-src 'self' data: blob:",
+  "img-src 'self' data: blob: https://tile.openstreetmap.org",
   "connect-src 'self'",
   "base-uri 'none'",
   "form-action 'none'",

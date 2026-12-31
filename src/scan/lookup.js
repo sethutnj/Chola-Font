@@ -158,3 +158,35 @@ export function makeFinder(texts) {
     return { no: texts[t].no, sure: score >= STRONG && lead >= LEAD && each >= EACH, score, lead, each, rows: [...seen.values()] }
   }
 }
+
+// What names an inscription kept by this site. A picture of a whole wall brings many misread rows,
+// so less is asked for each letter than of the book. Of 2,585 imitation readings of other
+// published inscriptions, their own text taken out of the book, none passed.
+const KEPT_STRONG = 40
+const KEPT_LEAD = 18
+const KEPT_EACH = 0.3
+const SAME = 2.5 // for each letter: the book holds this very text
+
+// saved: [{ id, text }]; texts, find: the book and its finder.
+// Gives a function that takes the lines of `readPicture` to the id they belong to, or null
+export function makeSpotter(texts, find, saved) {
+  const kept = saved.filter(({ text }) => text.trim())
+  if (!kept.length) return () => null
+  // One that is in the book too must not have itself as its rival
+  const twins = new Set()
+  for (const { text } of kept) {
+    const rows = text.split(/\s*\n\s*/).map((words) => words.split(' ').filter((w) => w && w !== '•').flatMap(shapes).slice(0, 60))
+    const same = find(rows.map((row) => row.map((name) => ({ options: [{ name, share: 1 }] }))))
+    if (same?.each >= SAME) twins.add(same.no)
+  }
+  // The rows of the stone are not known, so each text is one long line
+  const among = makeFinder([
+    ...texts.filter(({ no }) => !twins.has(no)),
+    ...kept.map(({ id, text }) => ({ no: `kept ${id}`, lines: [['', text.trim().replace(/\s+/g, ' ')]] })),
+  ])
+  const ids = new Map(kept.map(({ id }) => [`kept ${id}`, id]))
+  return (found) => {
+    const got = among(found)
+    return got && got.score >= KEPT_STRONG && got.lead >= KEPT_LEAD && got.each >= KEPT_EACH ? (ids.get(got.no) ?? null) : null
+  }
+}

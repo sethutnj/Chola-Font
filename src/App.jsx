@@ -15,6 +15,7 @@ import HangingLamp from './HangingLamp.jsx'
 import Kolam, { Diamonds } from './Kolam.jsx'
 import Lamp, { lampFor } from './Lamp.jsx'
 import LearnPage from './LearnPage.jsx'
+import MapPage from './MapPage.jsx'
 import MarkPage from './MarkPage.jsx'
 import DrawnImage from './DrawnImage.jsx'
 import PracticePage from './PracticePage.jsx'
@@ -106,6 +107,12 @@ function Menu({ page }) {
       ))}
       {place && <i className={`mark under-${target}`} style={place} aria-hidden="true" />}
       <Lamp />
+      <a className="to-map" aria-label="கல்வெட்டு வரைபடம்" href="#/map" aria-current={page === 'map' ? 'page' : undefined}>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 21.5C7 15.5 5 12.7 5 9.5a7 7 0 0 1 14 0c0 3.2-2 6-7 12z" />
+          <circle cx="12" cy="9.5" r="2.4" />
+        </svg>
+      </a>
       <a className="to-scan" aria-label="கல்வெட்டு வாசிக்க" href="#/scan" aria-current={page === 'scan' ? 'page' : undefined}>
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3M3 12h18" />
@@ -184,6 +191,7 @@ export default function App() {
       {page === 'download' && <DownloadPage />}
       {page === 'contact' && <ContactPage />}
       {page === 'scan' && <ScanPage />}
+      {page === 'map' && <MapPage />}
       {page === 'mark' && <MarkPage />}
       {page === 'temple' && <TemplePage />}
       {page === 'admin' && <AdminPage />}

@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
+import { FixLetter, ReadLetters } from './ReadLetters.jsx'
 import { SMALL, look } from './scan/quality.js'
+import { toToday } from './scan/tamil.js'
 import { points, useReader } from './scan/useReader.js'
-import { VAGUE, distances, follow, nearby } from './temple/near.js'
+import { Full, Near } from './temple/Full.jsx'
+import { VAGUE, distances, follow, metres, nearby } from './temple/near.js'
 import { readPlaces } from './temple/store.js'
 
 // How large a picture is read
@@ -34,13 +37,6 @@ const ZOOMS = [1, 2, 3]
 const OTHER = 'இது கல்வெட்டுப் படம் போல் தெரியவில்லை.'
 const UNCLEAR = 'தமிழ் எழுத்துகள் தெளிவாகத் தெரியவில்லை. தமிழ்க் கல்வெட்டின் அருகில் சென்று, ஒன்றிரண்டு வரிகளை மட்டும் நேராகக் காட்டுக'
 
-// The dots are left out, as on the stones; only ஸ்ரீ needs its own to be drawn as one letter
-const carved = (text) =>
-  text
-    .split('ஸ்ரீ')
-    .map((part) => part.replaceAll('\u0bcd', ''))
-    .join('ஸ்ரீ')
-
 // The published words the picture shows, with a word or two around them where its edge cut the line
 function Passage({ no, rows }) {
   return (
@@ -70,8 +66,6 @@ function Passage({ no, rows }) {
   )
 }
 
-const metres = (far) => (far < 1000 ? `${Math.round(far)} மீ` : `${Math.round(far / 1000)} கி.மீ`)
-
 // What is known of the phone's place, so nobody is left wondering why nothing shows
 function whereabout(places, phone) {
   if (phone.refused()) return 'இருப்பிடத்துக்கு அனுமதி இல்லை. உலாவியின் அமைப்பில் அனுமதி தந்து மீண்டும் திறக்க'
@@ -83,129 +77,6 @@ function whereabout(places, phone) {
   return nearby(places, here).length
     ? `அருகில்: ${place.name}, ${metres(far)} (${sure})`
     : `அருகில் குறித்த கல்வெட்டு இல்லை. அடுத்தது ${metres(far)} தொலைவில் (${sure})`
-}
-
-// The marked inscriptions near by, each opening as a full page
-function Near({ title, places, onChoose, children }) {
-  return (
-    <div className="scan-near">
-      <h2>{title}</h2>
-      {places.map((p) => (
-        <button key={p.id} type="button" onClick={() => onChoose(p.id)}>
-          {p.name}
-          {/* How it begins, to be looked for on the stone */}
-          <small>{p.text.split(/\s+/).slice(0, 5).join(' ')}…</small>
-        </button>
-      ))}
-      {children}
-    </div>
-  )
-}
-
-// One inscription over the whole page: its words or what it is about, and the two buttons always in sight
-function Full({ place, others, doubt, onChoose, onClose, onAgain }) {
-  const [about, setAbout] = useState(false)
-  // On an upright phone one reading is shown at a time
-  const [today, setToday] = useState(false)
-  // Which side the reading comes in from; none when the page has just opened
-  const [from, setFrom] = useState('')
-  const tabs = useRef(null)
-  const finger = useRef(null)
-  const turn = (next) => {
-    if (next === today) return
-    setFrom(next ? ' from-right' : ' from-left')
-    setToday(next)
-  }
-  const down = ({ touches }) => {
-    const [{ clientX: x, clientY: y }] = touches
-    // The phone's own swipe back begins at the edge
-    const edge = x < 24 || x > window.innerWidth - 24
-    finger.current = touches.length === 1 && !edge && tabs.current?.offsetHeight ? { x, y } : null
-  }
-  const up = ({ changedTouches }) => {
-    const began = finger.current
-    finger.current = null
-    if (!began) return
-    const across = changedTouches[0].clientX - began.x
-    const along = changedTouches[0].clientY - began.y
-    if (Math.abs(across) > 45 && Math.abs(across) > 1.5 * Math.abs(along)) turn(across < 0)
-  }
-  const rows = place.text.split('\n')
-  return (
-    <div className="full">
-      <h1>{place.name}</h1>
-      {!about && (
-        <div className="full-tabs" ref={tabs}>
-          <button type="button" aria-pressed={!today} onClick={() => turn(false)}>
-            சோழர் எழுத்து
-          </button>
-          <button type="button" aria-pressed={today} onClick={() => turn(true)}>
-            இன்றைய தமிழ்
-          </button>
-        </div>
-      )}
-      <div
-        className="full-text"
-        key={`${about} ${today}`}
-        tabIndex={0}
-        onTouchStart={down}
-        onTouchEnd={up}
-        onTouchCancel={() => (finger.current = null)}
-      >
-        {about ? (
-          <>
-            {place.about && <p className="full-about">{place.about}</p>}
-            {place.by && <p className="full-by">தகவல் அளித்தவர்: {place.by}</p>}
-          </>
-        ) : (
-          <>
-            {doubt && (
-              <p className="full-doubt">படத்தில் உள்ள எழுத்துகள் இதனுடன் பொருந்தவில்லை. இது அருகில் உள்ள வேறு கல்வெட்டாக இருக்கலாம்</p>
-            )}
-            <div className={`full-words${today ? ' is-today' : ''}${from}`}>
-              <div>
-                <h2>கல்வெட்டில் உள்ளபடி</h2>
-                <div className="scan-carved">
-                  {rows.map((line, i) => (
-                    <p key={i}>{carved(line)}</p>
-                  ))}
-                </div>
-              </div>
-              <div>
-                <h2>இன்றைய தமிழில்</h2>
-                <div className="scan-today">
-                  {rows.map((line, i) => (
-                    <p key={i}>{line}</p>
-                  ))}
-                </div>
-              </div>
-            </div>
-            <Near title="இது இல்லையா?" places={others} onChoose={onChoose}>
-              <button type="button" onClick={onClose}>
-                படத்தில் வாசித்ததைக் காண்க
-              </button>
-            </Near>
-          </>
-        )}
-      </div>
-      <div className="scan-tools">
-        <button type="button" className="scan-main" onClick={onAgain}>
-          மீண்டும் வாசிக்க
-        </button>
-        {(place.about || place.by) && (
-          <button
-            type="button"
-            onClick={() => {
-              setFrom('')
-              setAbout(!about)
-            }}
-          >
-            {about ? 'கல்வெட்டு வாசகம்' : 'கல்வெட்டு செய்தி'}
-          </button>
-        )}
-      </div>
-    </div>
-  )
 }
 
 // The part of the video inside the frame drawn over it
@@ -248,9 +119,12 @@ export default function ScanPage() {
   const [fault, setFault] = useState(null)
   // The inscriptions with a marked place, and the phone's own place while there are any
   const [places, setPlaces] = useState([])
+  // All that the site keeps, marked or not: known by their letters alone
+  const kept = useRef(Promise.resolve([]))
   useEffect(() => {
     let here = true
-    readPlaces().then((all) => here && setPlaces(all.filter((p) => p.at)))
+    kept.current = readPlaces()
+    kept.current.then((all) => here && setPlaces(all.filter((p) => p.at)))
     return () => {
       here = false
     }
@@ -260,6 +134,9 @@ export default function ScanPage() {
   const [near, setNear] = useState([])
   const [chosen, setChosen] = useState(null)
   const full = near.find((p) => p.id === chosen)
+  // The one the letters told, and the others marked near by
+  const spotted = near.find((p) => p.id === result?.spotted)
+  const beside = near.filter((p) => p !== spotted)
   // The phone's own back button closes the full page, not the scan page
   const opened = Boolean(full)
   useEffect(() => {
@@ -272,6 +149,17 @@ export default function ScanPage() {
   const close = () => {
     setChosen(null)
     if (history.state?.full) history.back()
+  }
+  // The letters read, row by row, as they stand after any were put right
+  const [rows, setRows] = useState([])
+  const [fixing, setFixing] = useState(null)
+  const clear = useRef(null)
+  const letter = rows.flat().find(({ id }) => id === fixing)
+  const write = (names) => {
+    const put = ({ id, box, guesses, gap }) =>
+      names.map((name, i) => ({ id: i ? `${id}.${i}` : id, box, gap: gap && !i, options: [{ name, share: 1 }], guesses: names.length > 1 ? [name] : [name, ...guesses.filter((g) => g !== name)] }))
+    setRows(rows.map((row) => row.flatMap((l) => (l.id === fixing ? put(l) : [l]))))
+    setFixing(null)
   }
   // A newer still picture takes the place of one being read
   const latest = useRef(0)
@@ -391,8 +279,11 @@ export default function ScanPage() {
     place.height = canvas.height
     const pen = place.getContext('2d')
     pen.drawImage(canvas, 0, 0)
+    clear.current = canvas
     setState('still')
     setResult(null)
+    setRows([])
+    setFixing(null)
     setNear([])
     setChosen(null)
     setFault(null)
@@ -400,11 +291,15 @@ export default function ScanPage() {
     const here = taken && phone.current ? await phone.current.best(6000) : null
     if (latest.current !== id) return
     const around = nearby(places, here)
-    const got = await read(image, { careful: true, only: true, near: around.map(({ id: name, text }) => ({ id: name, text })) })
+    const brief = (list) => list.map(({ id: name, text }) => ({ id: name, text }))
+    const all = await kept.current
+    const got = await read(image, { careful: true, only: true, near: brief(around), saved: brief(all) })
     if (latest.current !== id) return
-    setNear(around)
+    const known = all.find((p) => p.id === got?.spotted)
+    setNear(known ? [known, ...around.filter((p) => p.id !== known.id)] : around)
     // Of what is no inscription, or surely another one, only the names near by are offered
-    if (got?.kind !== 'other' && got?.which !== false) {
+    if (known) setChosen(known.id)
+    else if (got?.kind !== 'other' && got?.which !== false) {
       const [first, next] = here ? distances(around, here) : []
       // The nearest stands for itself only where the phone's place is sure enough to tell it from the next
       const alone = first && (!next || (got?.fits !== false && next.far - first.far > here.off * 1.5))
@@ -412,10 +307,12 @@ export default function ScanPage() {
     }
     setBusy(false)
     setResult(got ?? { lines: [], boxes: [] })
+    const found = (got?.letters ?? []).map((l, id) => ({ ...l, id: String(id), guesses: l.options.map(({ name }) => name) }))
+    setRows([...new Set(found.map(({ row }) => row))].map((n) => found.filter(({ row }) => row === n)))
     const boxes = got?.boxes ?? []
     // Said for pictures that were not read too: a dark one may only look like something else.
     // A known inscription needs no better picture
-    if (!got?.passage) setFault(seen !== 'good' ? seen : boxes.length > 4 && usual(boxes) < SMALL ? 'small' : null)
+    if (!got?.passage && !known) setFault(seen !== 'good' ? seen : boxes.length > 4 && usual(boxes) < SMALL ? 'small' : null)
     pen.lineWidth = Math.max(2, canvas.width / 400)
     for (const { box, share } of got?.boxes ?? []) {
       pen.strokeStyle = share > 0.6 ? '#ffd479' : 'rgb(255 212 121 / 45%)'
@@ -457,13 +354,15 @@ export default function ScanPage() {
     if (full) close()
     setBusy(false)
     setResult(null)
+    setRows([])
+    setFixing(null)
     setNear([])
     setState('opening')
     setAttempt((n) => n + 1)
   }
 
-  const lines = (result?.lines ?? [])
-    .map((line) => line.map(({ text, gap }) => (gap ? ' ' : '') + text).join('').trim())
+  const lines = rows
+    .map((row) => toToday(row).map(({ text, gap }) => (gap ? ' ' : '') + text).join('').trim())
     .filter(Boolean)
   // Over a plain http address a phone lends no moving camera, but still takes pictures
   const canMove = Boolean(navigator.mediaDevices?.getUserMedia)
@@ -485,7 +384,7 @@ export default function ScanPage() {
           key={full.id}
           place={full}
           others={near.filter((p) => p !== full)}
-          doubt={result?.fits === false && near.length === 1}
+          doubt={result?.fits === false && !result.spotted && near.length === 1}
           onChoose={setChosen}
           onClose={close}
           onAgain={canMove ? again : () => {
@@ -517,7 +416,8 @@ export default function ScanPage() {
         )}
       </div>
 
-      <div className="scan-tools">
+      {letter && <FixLetter key={letter.id} letter={letter} picture={clear.current} onWrite={write} onClose={() => setFixing(null)} />}
+      <div className="scan-tools" hidden={Boolean(letter)}>
         {wantsCamera && (
           <button type="button" className="scan-main scan-take" disabled={state !== 'live'} onClick={freeze}>
             படம் எடுக்க
@@ -549,10 +449,11 @@ export default function ScanPage() {
         <p className="scan-training">இது ஒரு தொடக்க முயற்சி. இன்னும் கற்று வருகிறோம்; விரைவில் சிறப்பாகும்</p>
         {fault && !busy && <p className="scan-fault">{FAULTS[fault]}</p>}
         {where && <p className="scan-where">{where}</p>}
-        {!busy && near.length > 0 && (
+        {!busy && spotted && <Near title="படத்தோடு பொருந்தும் கல்வெட்டு" places={[spotted]} onChoose={setChosen} />}
+        {!busy && beside.length > 0 && (
           <Near
-            title={near.length > 1 ? `அருகில் ${near.length} கல்வெட்டுகள் உள்ளன. நீங்கள் பார்ப்பதைத் தேர்ந்தெடுக்க` : 'இந்த இடத்தில் குறித்துள்ள கல்வெட்டு'}
-            places={near}
+            title={beside.length > 1 ? `அருகில் ${beside.length} கல்வெட்டுகள் உள்ளன. நீங்கள் பார்ப்பதைத் தேர்ந்தெடுக்க` : 'இந்த இடத்தில் குறித்துள்ள கல்வெட்டு'}
+            places={beside}
             onChoose={setChosen}
           />
         )}
@@ -560,11 +461,8 @@ export default function ScanPage() {
           <>
             {result.passage && <Passage {...result.passage} />}
             <h2>கல்வெட்டில் உள்ளபடி</h2>
-            <div className="scan-carved">
-              {lines.map((line, i) => (
-                <p key={i}>{carved(line)}</p>
-              ))}
-            </div>
+            <p className="scan-note">தவறான எழுத்தைத் தொட்டுத் திருத்துக</p>
+            <ReadLetters rows={rows} chosen={fixing} onChoose={setFixing} />
             <h2>இன்றைய தமிழில்</h2>
             <div className="scan-today">
               {lines.map((line, i) => (

@@ -108,7 +108,8 @@ export function makeFitter(strokes) {
     return { name, shape, xs, ys, field }
   })
 
-  return ({ points, x0, y0, x1, y1 }, stride) => {
+  // only: the names worth trying, when the reader has an idea; then fewer tries do
+  return ({ points, x0, y0, x1, y1 }, stride, only = null) => {
     const pad = 4
     const w = x1 - x0 + 2 * pad
     const h = y1 - y0 + 2 * pad
@@ -204,7 +205,7 @@ export function makeFitter(strokes) {
 
     // All letters a little, the promising ones more, the last few well
     let left = []
-    for (const letter of letters) {
+    for (const letter of only ? letters.filter(({ name }) => only.has(name)) : letters) {
       let first = null
       for (const from of starts) {
         const stretch = Math.abs(Math.log(wide / high / letter.shape) + from[2] - from[3])
@@ -219,12 +220,13 @@ export function makeFitter(strokes) {
       left.sort((a, b) => b.got - b.less - a.got + a.less)
       left = left.slice(0, n)
     }
+    const [few, some, last] = only ? [12, 30, 65] : [18, 55, 120]
     best(36)
-    left.forEach((one) => climb(one, 0, 18))
-    best(12)
-    left.forEach((one) => climb(one, 18, 55))
-    best(6)
-    left.forEach((one) => climb(one, 55, 120))
+    left.forEach((one) => climb(one, 0, few))
+    best(only ? 6 : 12)
+    left.forEach((one) => climb(one, few, some))
+    best(only ? 4 : 6)
+    left.forEach((one) => climb(one, some, last))
     best(6)
     const seen = new Set()
     return left

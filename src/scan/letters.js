@@ -95,7 +95,7 @@ function widen({ width, height, data }, by) {
   return { width: w, height: h, data: out }
 }
 
-function grooves(small, thick, light) {
+export function grooves(small, thick, light) {
   const by = Math.ceil(thick * 1.2) + 1
   const picture = widen(small, by)
   const mask = follow(picture, thick, light)
@@ -120,15 +120,24 @@ function follow(picture, thick, light) {
     const dy = Math.sin((t * Math.PI) / lines)
     const steps = []
     for (let k = -reach; k <= reach; k += 1.5) steps.push([Math.round(k * dx), Math.round(k * dy)])
+    // Away from the edges a plain sum over the same few places does
+    const flat = Int32Array.from(steps, ([i, j]) => j * width + i)
+    const count = steps.length
     for (let y = 0; y < height; y++) {
+      const inner = y >= reach && y < height - reach
       for (let x = 0; x < width; x++) {
         let sum = 0
-        for (const [i, j] of steps) {
-          const u = x + i < 0 ? 0 : x + i >= width ? width - 1 : x + i
-          const v = y + j < 0 ? 0 : y + j >= height ? height - 1 : y + j
-          sum += data[v * width + u]
+        const p = y * width + x
+        if (inner && x >= reach && x < width - reach) {
+          for (let k = 0; k < count; k++) sum += data[p + flat[k]]
+        } else {
+          for (const [i, j] of steps) {
+            const u = x + i < 0 ? 0 : x + i >= width ? width - 1 : x + i
+            const v = y + j < 0 ? 0 : y + j >= height ? height - 1 : y + j
+            sum += data[v * width + u]
+          }
         }
-        along[y * width + x] = sum / steps.length
+        along[p] = sum / count
       }
     }
     const sx = Math.round(-dy * side)
@@ -174,7 +183,7 @@ function follow(picture, thick, light) {
 }
 
 // Joined points as parts, each with its frame and its points
-function parts(mask, width, height) {
+export function parts(mask, width, height) {
   const seen = new Uint8Array(mask.length)
   const found = []
   const stack = []

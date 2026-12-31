@@ -13,6 +13,8 @@ export function apart([lat, lon], [otherLat, otherLon]) {
   return Math.hypot((lat - otherLat) * metres, (lon - otherLon) * metres * Math.cos((lat * Math.PI) / 180))
 }
 
+export const metres = (far) => (far < 1000 ? `${Math.round(far)} மீ` : `${far < 10000 ? (far / 1000).toFixed(1) : Math.round(far / 1000)} கி.மீ`)
+
 /** Latitude and longitude as maps give them: 10.78322, 79.13189 or 10°46'59.6"N 79°07'54.8"E. Null if it is neither */
 export function readCoordinates(text) {
   const parts = [...text.matchAll(/(-?\d+(?:\.\d+)?)\s*[°º]\s*(?:(\d+(?:\.\d+)?)\s*['′’]\s*)?(?:(\d+(?:\.\d+)?)\s*(?:["″”]|'')\s*)?([NSEW])?/gi)]

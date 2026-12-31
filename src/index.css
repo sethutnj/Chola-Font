@@ -205,7 +205,7 @@ button:focus-visible {
     opacity: 0.6;
   }
 
-  .menu .to-scan:hover svg {
+  .menu :is(.to-scan, .to-map):hover svg {
     rotate: -14deg;
     scale: 1.12;
   }
@@ -220,7 +220,7 @@ button:focus-visible {
   }
 }
 
-.menu .to-scan {
+.menu :is(.to-scan, .to-map) {
   justify-content: center;
   width: 44px;
   height: 44px;
@@ -228,11 +228,11 @@ button:focus-visible {
 }
 
 /* An icon: it takes the colour of the page being read, not the line */
-.menu .mark.under-scan {
+.menu .mark:is(.under-scan, .under-map) {
   display: none;
 }
 
-.menu .to-scan svg {
+.menu :is(.to-scan, .to-map) svg {
   width: 1.35em;
   font-size: max(17px, var(--menu-size));
 }
@@ -1617,6 +1617,114 @@ svg {
   line-height: 1.5;
 }
 
+.scan-letters {
+  cursor: pointer;
+}
+
+.scan-letters button {
+  padding: 0;
+  word-spacing: -0.22em; /* the empty letter before ெ and ை */
+  border: 0;
+  border-radius: 4px;
+  color: inherit;
+  background: none;
+  font: inherit;
+  cursor: inherit;
+}
+
+.scan-letters [aria-pressed='true'] {
+  background: rgb(var(--brown-rgb) / 22%);
+  box-shadow: 0 0 0 4px rgb(var(--brown-rgb) / 22%);
+}
+
+/* One letter being put right, where the buttons were */
+.scan-tools[hidden] {
+  display: none;
+}
+
+.scan-fix {
+  grid-area: tools;
+  display: grid;
+  grid-template: 'close guesses guesses guesses' auto 'text text out done' auto / auto minmax(0, 1fr) auto auto;
+  gap: 10px;
+  min-width: 0;
+}
+
+.scan-fix canvas {
+  grid-area: close;
+  width: 64px;
+  height: 64px;
+  border-radius: 6px;
+}
+
+.scan-guesses {
+  grid-area: guesses;
+  display: flex;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.scan-fix button {
+  min-width: 44px;
+  min-height: 46px;
+  padding: 2px 12px;
+  border: 1px solid rgb(var(--brown-rgb) / 60%);
+  border-radius: 6px;
+  color: var(--brown);
+  background: none;
+  font: inherit;
+  line-height: 1.3;
+  cursor: pointer;
+}
+
+.scan-fix .scan-main {
+  color: var(--on-brown);
+  background: var(--brown);
+}
+
+.scan-fix .scan-guesses button {
+  flex: 1 0 auto;
+  min-width: 40px;
+  padding-inline: 2px;
+  border-color: transparent;
+}
+
+.scan-fix .scan-guesses [aria-pressed='true'] {
+  border-radius: 6px 6px 0 0;
+  border-bottom: 2px solid var(--brown);
+}
+
+.scan-guesses :is(span, small) {
+  display: block;
+}
+
+.scan-guesses span {
+  font-family: 'Ravi Balur', 'Kavivanar', cursive;
+  font-size: 1.6em;
+  line-height: 1.35;
+}
+
+.scan-guesses small {
+  font-size: 0.8em;
+  opacity: 0.85;
+}
+
+.scan-fix input {
+  grid-area: text;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 46px;
+  padding: 0 10px;
+  border: 1px solid rgb(var(--brown-rgb) / 60%);
+  border-radius: 6px;
+  color: inherit;
+  background: none;
+  font: inherit;
+  font-size: max(16px, 1em);
+}
+
 .scan-today {
   font-size: 1.3em;
   line-height: 1.5;
@@ -1656,6 +1764,395 @@ svg {
   margin-bottom: 8px;
   font-size: 0.92em;
   line-height: 1.5;
+}
+
+/* ---------- The map of the inscriptions ---------- */
+.is-map .scan-view {
+  background: #e6d3ab;
+}
+
+.map,
+.map-field,
+.map-ground {
+  position: absolute;
+  inset: 0;
+}
+
+.map-field {
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.map-field:active {
+  cursor: grabbing;
+}
+
+.map-field:focus-visible {
+  outline: 2px solid var(--brown);
+  outline-offset: -3px;
+}
+
+/* In the colours of old paper, like the page */
+.map-ground {
+  filter: sepia(0.55) saturate(0.85) contrast(0.95);
+}
+
+.map-ground img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-width: none;
+}
+
+.map-point,
+.map-here {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+/* Its point stands on the place; it is easier to tap than it looks */
+.map-point {
+  width: 44px;
+  height: 48px;
+  margin: -44px 0 0 -22px;
+  padding: 8px 8px 4px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.map-point svg {
+  display: block;
+  width: 28px;
+  height: 36px;
+  transform-origin: 50% 97%;
+  transition: transform 0.2s;
+  fill: #7a2a14;
+  stroke: #fff3d6;
+  stroke-width: 1.5;
+}
+
+.map-point circle {
+  fill: #fff3d6;
+  stroke: none;
+}
+
+.map-point[aria-pressed='true'] {
+  z-index: 1;
+}
+
+.map-point[aria-pressed='true'] svg {
+  transform: scale(1.35);
+  fill: #b5431c;
+}
+
+.map-here {
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.map-here::after {
+  content: '';
+  position: absolute;
+  inset: -9px;
+  width: 14px;
+  height: 14px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #1d6fb8;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 45%);
+}
+
+.map-here i {
+  position: absolute;
+  border-radius: 50%;
+  background: rgb(29 111 184 / 16%);
+  transform: translate(-50%, -50%);
+}
+
+.map-zoom {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  gap: 8px;
+}
+
+.map-zoom button {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: #4a2410;
+  background: rgb(255 243 214 / 90%);
+  font: 24px/1 system-ui, sans-serif;
+  cursor: pointer;
+}
+
+/* The place searched for: its name on a ring */
+.map-found {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.map-found::before {
+  content: '';
+  position: absolute;
+  inset: -13px;
+  width: 20px;
+  height: 20px;
+  border: 3px solid #b5431c;
+  border-radius: 50%;
+  background: rgb(181 67 28 / 18%);
+}
+
+.map-found b {
+  position: absolute;
+  top: 18px;
+  width: max-content;
+  max-width: 200px;
+  padding: 1px 10px;
+  border-radius: 12px;
+  color: #4a2410;
+  background: rgb(255 243 214 / 92%);
+  font-weight: 400;
+  line-height: 1.5;
+  text-align: center;
+  transform: translateX(-50%);
+}
+
+.map-search-icon,
+.map-search {
+  position: absolute;
+  z-index: 2;
+  top: 10px;
+  left: 10px;
+  color: #4a2410;
+  background: rgb(255 243 214 / 95%);
+}
+
+.map-search-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.map-search-icon svg,
+.map-search svg {
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
+
+.map-search {
+  right: 64px;
+  display: flex;
+  flex-direction: column;
+  max-width: 420px;
+  max-height: calc(100% - 20px);
+  border-radius: 22px;
+  overflow: hidden;
+}
+
+.map-search-row {
+  flex: none;
+  display: flex;
+  align-items: center;
+  height: 44px;
+  padding-left: 12px;
+}
+
+.map-search input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 0 0 8px;
+  border: 0;
+  outline: 0;
+  color: inherit;
+  background: none;
+  font: inherit;
+  font-size: max(16px, 1em);
+}
+
+.map-search:has(input:focus-visible) {
+  box-shadow: 0 0 0 2px var(--brown);
+}
+
+.map-search input::placeholder {
+  color: inherit;
+  opacity: 0.7;
+}
+
+.map-search-row button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.map-search ul {
+  margin: 0;
+  padding: 0 0 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+}
+
+.map-search li {
+  border-top: 1px solid rgb(74 36 16 / 18%);
+}
+
+.map-search li button {
+  width: 100%;
+  min-height: 44px;
+  padding: 5px 14px;
+  border: 0;
+  background: none;
+  font: inherit;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+}
+
+.map-search li button:is(:hover, :focus-visible) {
+  background: rgb(74 36 16 / 10%);
+  outline: 0;
+}
+
+.map-search li small {
+  display: block;
+  font-size: 0.8em;
+  opacity: 0.8;
+}
+
+.map-search-none {
+  padding: 9px 14px;
+}
+
+/* A phone's keyboard is up: the map takes all that is still seen */
+.scan.is-map.is-typing {
+  z-index: 3;
+  top: var(--seen-top);
+  right: 0;
+  bottom: auto;
+  left: 0;
+  display: block;
+  width: auto;
+  height: var(--seen-height);
+}
+
+.is-map.is-typing > :not(.scan-view) {
+  display: none;
+}
+
+.is-map.is-typing .scan-view {
+  position: absolute;
+  inset: 0;
+  height: auto;
+  border-radius: 0;
+}
+
+.map-source {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  padding: 3px 8px;
+  border-top-left-radius: 8px;
+  color: #4a2410;
+  background: rgb(255 243 214 / 85%);
+  font: 12px/1.4 system-ui, sans-serif;
+}
+
+.map-missing {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  right: 64px;
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: 6px;
+  color: #4a2410;
+  background: rgb(255 243 214 / 90%);
+  line-height: 1.4;
+}
+
+.scan-text .map-says {
+  margin-bottom: 6px;
+  color: var(--brown);
+  line-height: 1.5;
+}
+
+.map-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.map-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1px solid rgb(var(--brown-rgb) / 25%);
+}
+
+.map-list li:last-child {
+  border-bottom: 0;
+}
+
+.map-list li.is-chosen {
+  background: linear-gradient(90deg, rgb(var(--brown-rgb) / 14%), transparent);
+}
+
+.map-list button {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  padding: 5px 6px;
+  border: 0;
+  color: inherit;
+  background: none;
+  font: inherit;
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+}
+
+.map-list button:disabled {
+  opacity: 1;
+  cursor: default;
+}
+
+.map-list small {
+  display: block;
+  color: var(--brown);
+  font-size: 0.82em;
+}
+
+.map-list .map-open {
+  flex: none;
+  color: var(--brown);
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 
 /* An inscription over the whole page: the words scroll, the name and the buttons stay */
@@ -3672,7 +4169,7 @@ button.card:active {
     display: none;
   }
 
-  .menu :is(.lamp, .to-scan) {
+  .menu :is(.lamp, .to-map, .to-scan) {
     order: 2;
   }
 
@@ -3828,9 +4325,17 @@ button.card:active {
     font-size: 19px;
   }
 
+  .menu .to-map {
+    position: absolute;
+    right: 30px;
+    bottom: calc(100% + 6px);
+    margin: 0;
+    font-size: 19px;
+  }
+
   .menu .lamp {
     position: absolute;
-    right: 34px;
+    right: 70px;
     bottom: calc(100% + 6px);
     margin: 0;
   }
@@ -3841,7 +4346,7 @@ button.card:active {
 
   .menu .to-download {
     position: absolute;
-    right: 78px;
+    right: 110px;
     bottom: calc(100% + 6px);
   }
 
@@ -4083,6 +4588,10 @@ button.card:active {
 
   .scan-frame {
     inset: 20% 5% 32%;
+  }
+
+  .is-map .scan-text {
+    max-height: 24dvh;
   }
 
   .scan.is-live .scan-hint {
@@ -4730,8 +5239,13 @@ button.card:active {
 
   /* Download page */
 
+  /* Room for the logo beside a full menu */
+  .menu :is(.to-map, .to-scan) {
+    margin-left: -12px;
+  }
+
   .menu {
-    gap: clamp(10px, 2.4vw, 44px);
+    gap: 2vw;
   }
 
   /* Learning and practising */

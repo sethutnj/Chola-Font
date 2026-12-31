@@ -123,7 +123,7 @@ export function readPicture(picture, reader, fitter) {
   // Clean writing first: dark, or light as with chalk
   const clean = [false, true].map((light) => arrange(one(light, 0).flat()))
   const best = worth(clean[1]) > worth(clean[0]) ? clean[1] : clean[0]
-  if (best.sure > 0.85 && best.count > 1) return best
+  if (best.sure > 0.85 && best.count > 1) return { ...best, clean: true }
 
   // Then grooves in rough stone, narrow to wide
   const small = Math.min(picture.width, picture.height)
