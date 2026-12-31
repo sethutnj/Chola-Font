@@ -1,10 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import Art from './Art.jsx'
+import Stone from './Stone.jsx'
 import { drawKovil, atKovil } from './campus.js'
+import { drawPlans } from './plans.js'
 import { drawGround, flat, loadGround } from './ground.js'
 
-/** A still piece of the map round a place, with the inscriptions marked on it. close: how near; names: whether the shrines are named */
-export function Peek({ at, close, marks, names = false }) {
+const NONE = []
+
+/** A still piece of the map round a place, with the inscriptions marked on it. close: how near; names: whether the shrines are named; bare: the temple's own mark stands in the middle */
+export function Peek({ at, close, marks, names = false, bare = false, spot = null }) {
   const canvas = useRef(null)
   const [size, setSize] = useState([0, 0])
   const [ground, setGround] = useState(null)
@@ -40,25 +44,54 @@ export function Peek({ at, close, marks, names = false }) {
       const view = { x, y, z }
       drawGround(brush, ground, view, w, h, lamp, names)
       if (atKovil(view, w, h)) drawKovil(brush, view, w, h, lamp, names)
+      drawPlans(brush, ground, view, w, h, lamp, true, spot)
     }
     paint()
     const lamps = new MutationObserver(paint)
     lamps.observe(document.documentElement, { attributes: true, attributeFilter: ['data-lamp'] })
     return () => lamps.disconnect()
-  }, [ground, w, h, x, y, z, names])
+  }, [ground, w, h, x, y, z, names, spot])
   const world = 256 * 2 ** z
   return (
     <span className="map-peek" aria-hidden="true">
       <canvas ref={canvas} />
+      {bare && !marks.length && (
+        <span className="map-dot is-temple" style={{ left: '50%', top: '50%' }}>
+          <Stone name="temple" />
+        </span>
+      )}
       {w > 0 &&
         marks.map((mark) => {
           const [mx, my] = flat(mark.at)
           return (
             <span key={mark.id} className="map-dot" style={{ left: (mx - x) * world + w / 2, top: (my - y) * world + h / 2 }}>
-              இ
+              <Stone name="stone" />
             </span>
           )
         })}
+    </span>
+  )
+}
+
+/** What stands before a row of the list and on its point: a small picture, drawn once it comes into sight, or a letter as the Cholas wrote it */
+export function Thumb({ letter, tint, ...peek }) {
+  const box = useRef(null)
+  const [seen, setSeen] = useState(false)
+  useEffect(() => {
+    const watch = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return
+        setSeen(true)
+        watch.disconnect()
+      },
+      { rootMargin: '120px' },
+    )
+    watch.observe(box.current)
+    return () => watch.disconnect()
+  }, [])
+  return (
+    <span className={letter ? `map-thumb is-letter of-${tint}` : 'map-thumb'} ref={box} aria-hidden="true">
+      {letter ?? (seen && <Peek {...peek} marks={NONE} bare={false} />)}
     </span>
   )
 }

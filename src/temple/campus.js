@@ -55,16 +55,20 @@ const NAMES = [
   ['திருச்சுற்று மாளிகை', 10, 74],
 ]
 
-const DAY = {
+export const DAY = {
+  bold: '#d2cab9', lone: '#efcf9c',
+  street: '#ffffff', base: '#eed5ab', veil: '241 238 231', kerb: '#e3dfd5',
   court: '#f4e7cb', lawn: '#c6dfa9', water: '#8dd2fa', path: '#fffaf0', wall: '#c9a87c',
   roof: '#e3b987', rim: '#b98552', tower: ['#f0c48e', '#a9672f'], shade: 'rgb(70 40 10 / 26%)', gold: '#f2b705', name: '#3a2a1a', halo: '#fff8ea',
 }
-const LAMP = {
+export const LAMP = {
+  bold: '#12151a', lone: '#6d543a',
+  street: '#4b525e', base: '#5c4936', veil: '32 36 43', kerb: '#15181d',
   court: '#33312e', lawn: '#2b4030', water: '#275a80', path: '#45423d', wall: '#7a654a',
   roof: '#9a7650', rim: '#d0a26d', tower: ['#d0a26d', '#5e3a1b'], shade: 'rgb(0 0 0 / 45%)', gold: '#f2b705', name: '#fbeeda', halo: '#20242b',
 }
 
-const line = (points, shut = true) => {
+export const line = (points, shut = true) => {
   const path = new Path2D()
   for (let i = 0; i < points.length; i += 2) path[i ? 'lineTo' : 'moveTo'](points[i], points[i + 1])
   if (shut) path.closePath()
@@ -75,7 +79,7 @@ const PATHS = Object.fromEntries(Object.entries(LINES).map(([name, all]) => [nam
 const corners = (p) => [0, 2, 4, 6].map((i) => [p[i], p[i + 1]])
 const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]
 /** The four sides of each storey, one within the other: [path, how much light falls on it] */
-function storeys(foot, top, many) {
+export function storeys(foot, top, many) {
   const inner = foot.map((c) => top.reduce((best, d) => (Math.hypot(d[0] - c[0], d[1] - c[1]) < Math.hypot(best[0] - c[0], best[1] - c[1]) ? d : best)))
   const middle = mix(mix(foot[0], foot[1], 0.5), mix(foot[2], foot[3], 0.5), 0.5)
   const sides = []
@@ -105,7 +109,7 @@ const TOWERS = [
 ]
 const TALL = [[line(VIMANAM.flat()), 13], [PATHS.gates[0], 6], [PATHS.gates[1], 7]]
 
-const blend = ([light, dark], t) => {
+export const blend = ([light, dark], t) => {
   const [a, b] = [light, dark].map((c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)))
   return `rgb(${a.map((v, i) => Math.round(b[i] + (v - b[i]) * Math.min(1, Math.max(0, t)))).join(' ')})`
 }

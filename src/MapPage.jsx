@@ -3,12 +3,15 @@ import logo from './assets/logo.png'
 import Lamp from './Lamp.jsx'
 import Art from './temple/Art.jsx'
 import LiveMap from './temple/LiveMap.jsx'
-import { Peek, Scene } from './temple/Picture.jsx'
+import { Peek, Scene, Thumb } from './temple/Picture.jsx'
 import Reader from './temple/Reader.jsx'
+import Stone, { StoneColours } from './temple/Stone.jsx'
 import SearchPlace from './temple/SearchPlace.jsx'
-import { KOVIL, PEEK, WHOLE, ofKovil } from './temple/campus.js'
+import { KOVIL, PEEK, WHOLE } from './temple/campus.js'
 import { loadGround } from './temple/ground.js'
+import { firstLetter } from './temple/letters.js'
 import { VAGUE, distances, follow, metres } from './temple/near.js'
+import { byTemple, insideOf, isDrawn, peekOf, thumbOf, wholeOf } from './temple/plans.js'
 import { readPlaces } from './temple/store.js'
 import { useTypingFit } from './useTypingFit.js'
 
@@ -16,15 +19,16 @@ import { useTypingFit } from './useTypingFit.js'
 const TEMPLE = [10.7828, 79.1318]
 const CLOSE = 18
 
+// Each with its great temple, whose layout is its picture
 const CITIES = [
-  ['தஞ்சாவூர்', 'இராசராசனின் தலைநகர்', [10.786, 79.1381]],
-  ['கங்கைகொண்ட சோழபுரம்', 'இராசேந்திரனின் தலைநகர்', [11.2062, 79.4503]],
-  ['தாராசுரம்', 'ஐராவதேஸ்வரர் கோயில்', [10.9514, 79.3569]],
-  ['கும்பகோணம்', 'கோவில் நகரம்', [10.9604, 79.3821]],
-  ['திருவாரூர்', 'தியாகராஜர் கோயில்', [10.7667, 79.6352]],
-  ['நாகப்பட்டினம்', 'சோழர் துறைமுகம்', [10.7672, 79.8449]],
-  ['சிதம்பரம்', 'நடராசர் கோயில்', [11.3995, 79.6909]],
-].map(([name, about, at]) => ({ name, about, at }))
+  ['தஞ்சாவூர்', 'இராசராசனின் தலைநகர்', [10.786, 79.1381], KOVIL],
+  ['கங்கைகொண்ட சோழபுரம்', 'இராசேந்திரனின் தலைநகர்', [11.2062, 79.4503], 'கங்கைகொண்ட சோழீசுவரர் கோயில்'],
+  ['தாராசுரம்', 'ஐராவதேஸ்வரர் கோயில்', [10.9514, 79.3569], 'ஐராவதேஸ்வரர் கோயில்'],
+  ['கும்பகோணம்', 'கோவில் நகரம்', [10.9604, 79.3821], 'கும்பகோணம் சாரங்கபாணி சுவாமி கோயில்'],
+  ['திருவாரூர்', 'தியாகராஜர் கோயில்', [10.7667, 79.6352], 'திருவாரூர் தியாகராஜர் கோயில்'],
+  ['நாகப்பட்டினம்', 'சோழர் துறைமுகம்', [10.7672, 79.8449], 'நாகபட்டினம் காயாரோகணேசுவரர் கோயில்'],
+  ['சிதம்பரம்', 'நடராசர் கோயில்', [11.3995, 79.6909], 'சிதம்பரம் நடராசர் கோயில்'],
+].map(([name, about, at, great]) => ({ name, about, at, great }))
 
 const SEE = 'வரைபடத்தில் காண்க'
 // The towns whose temples can be listed alone, and how far around them, in metres
@@ -33,6 +37,7 @@ const TOWNS = CITIES.filter(({ name }) => ['தஞ்சாவூர்', 'க�
 const BIG = { name: KOVIL, at: [10.7826, 79.1314], icon: 'temple', sub: 'தஞ்சாவூர்' }
 const counted = (many) => (many === 1 ? '1 கல்வெட்டு உள்ளது' : `${many} கல்வெட்டுகள் உள்ளன`)
 const KINDS = { stone: 'கல்வெட்டு', temple: 'கோவில்', city: 'சோழர் நகரம்' }
+const NONE = []
 const TABS = [
   ['stone', 'கல்வெட்டுகள்'],
   ['temple', 'கோவில்கள்'],
@@ -81,6 +86,8 @@ export default function MapPage({ onBack }) {
   const [fresh, setFresh] = useState(0) // empties the search field
   const seek = () => {
     touched.current = true
+    setWithin(false)
+    carded.current = low.current = false
     if (opened) close()
     setFound(null)
     setChosen(null)
@@ -100,8 +107,9 @@ export default function MapPage({ onBack }) {
     phone.current = mine
   }
   const from = found ?? here
-  // From afar the Periya Kovil is one mark for all its inscriptions; near by each stands on its own place
-  const stones = useMemo(() => ofKovil(places), [places])
+  // From afar a temple is one mark for all its inscriptions; near by each stands on its own place
+  const homes = useMemo(() => byTemple(places, holy, BIG), [places, holy])
+  const stones = useMemo(() => homes.flatMap((home) => home.stones), [homes])
   const [tab, setTab] = useState('stone')
   // The temples of one town only, or of the whole land
   const [town, setTown] = useState(null)
@@ -134,6 +142,25 @@ export default function MapPage({ onBack }) {
     }))
   }, [tab, holy, places, from, town, towns, stones])
 
+  // What a row and its point show: a temple from above or the first letter of its name, for a town its great temple, for an inscription the first letter
+  // of its name. A temple with one inscription bears the letter of that one, with more its own
+  const pictures = useMemo(() => {
+    const known = new Map(holy.map((temple) => [temple.name, thumbOf(temple)]))
+    known.set(KOVIL, thumbOf(BIG))
+    const cities = new Map(CITIES.map(({ name, great }) => [name, known.get(great)]))
+    const tints = new Map(places.map(({ id }, i) => [id, i % 4]))
+    const letter = ({ id, name }) => ({ letter: firstLetter(name), tint: tints.get(id) ?? 0 })
+    return (row) => {
+      if (row.many) {
+        const { stones } = homes.find(({ temple }) => temple.name === row.name)
+        return letter(stones.length === 1 ? stones[0] : row)
+      }
+      if (tints.has(row.id)) return letter(row)
+      if (row.icon === 'temple' && !isDrawn(row)) return { letter: firstLetter(row.name), tint: row.tint ?? 0 }
+      return (row.icon === 'city' ? cities.get(row.name) : known.get(row.name)) ?? { at: row.at, close: 15 }
+    }
+  }, [holy, homes, places])
+
   // Once per press: the phone with the nearest inscriptions; one far away would show the whole country
   useEffect(() => {
     if (!asked || !here || found) return
@@ -148,12 +175,15 @@ export default function MapPage({ onBack }) {
   const [chosen, setChosen] = useState(null)
   const [opened, setOpened] = useState(null)
   const full = places.find((p) => p.id === opened)
-  // The same map goes up to the temple, where its inscriptions show
-  const enter = () => {
+  // The same map goes up to the temple, where its layout and its inscriptions show
+  const [within, setWithin] = useState(false)
+  const enter = (temple, many) => {
     setChosen(null)
-    setTab('stone')
+    setWithin(true)
+    if (many) setTab('stone')
     carded.current = false
-    bring(WHOLE, 20)
+    low.current = true
+    bring(temple.name === KOVIL ? WHOLE : temple.plan ? wholeOf(temple) : (homes.find((home) => home.temple.name === temple.name)?.stones.map((p) => p.at) ?? [temple.at]), temple.plan || many || temple.name === KOVIL ? 20 : 17)
   }
   // The phone's own back button closes the inscription, not the map
   const isFull = Boolean(full)
@@ -179,15 +209,22 @@ export default function MapPage({ onBack }) {
   const marked = useMemo(() => places.filter((p) => p.at), [places])
   const marks = useMemo(() => {
     const others = marked.filter((p) => !stones.some(({ id }) => id === p.id))
-    const near = stones.map((p) => ({ ...p, seen: 'near' }))
+    const near = homes.flatMap(({ temple: { plan }, stones }) => stones.map((p) => ({ ...p, seen: 'near', from: insideOf(plan) })))
     // Among the temples it is drawn already, and among the towns it would hide its own
-    const far = stones.length && tab === 'stone' ? [{ ...BIG, id: KOVIL, many: stones.length, seen: 'far' }] : []
+    const far = tab === 'stone' ? homes.map((home) => ({ ...home.temple, id: home.temple.name, many: home.stones.length, seen: 'far', from: insideOf(home.temple.plan) })) : []
     const cities = tab === 'city' ? CITIES.map((c) => ({ ...c, id: c.name, icon: 'city' })) : []
     return [...others, ...near, ...far, ...cities]
-  }, [marked, stones, tab])
+  }, [marked, homes, stones, tab])
+  const ofTemple = (name) => {
+    const temple = homes.find((home) => home.temple.name === name)?.temple
+    return temple && { ...temple, icon: 'temple', sub: temple.sub ?? beside(temple.at) }
+  }
   const carded = useRef(false)
+  // On short screens the list folds down to its buttons for a card, and for a temple seen from above
+  const low = useRef(false)
   const choose = (row, near) => {
-    carded.current = !row.id
+    carded.current = low.current = !row.id
+    setWithin(false)
     if (!row.id) setTall(false)
     touched.current = true
     setTall(false)
@@ -201,7 +238,8 @@ export default function MapPage({ onBack }) {
   const turn = (name) => {
     setTab(name)
     setChosen(null)
-    carded.current = false
+    setWithin(false)
+    carded.current = low.current = false
     if (name !== 'city') return
     touched.current = true
     bring(CITIES.map(({ at }) => at), 12)
@@ -229,9 +267,8 @@ export default function MapPage({ onBack }) {
     }
     const field = left.querySelector('.map-search')
     const under = left.offsetTop + field.offsetTop + field.offsetHeight
-    // On short screens the list folds down to its buttons for the card
-    const low = carded.current && parseFloat(getComputedStyle(panel.current).getPropertyValue('--low'))
-    const bottom = low || panel.current.offsetHeight
+    const folded = low.current && parseFloat(getComputedStyle(panel.current).getPropertyValue('--low'))
+    const bottom = folded || panel.current.offsetHeight
     const middle = Math.min(under + need, high - bottom - 16)
     return { left: 0, right: 46, top: Math.max(under + 60, 2 * middle - (high - bottom)), bottom }
   }
@@ -253,6 +290,8 @@ export default function MapPage({ onBack }) {
   else if (here?.off > VAGUE) says = `இருப்பிடம் தெளிவாக இல்லை (±${metres(here.off)}). திறந்த வெளியில் சற்று நிற்க`
   const near = town && tab === 'temple' ? `${town} கோவில்கள்` : found ? `${found.name} அருகில்` : here ? 'உங்கள் அருகில்' : ''
 
+  const inside = homes.find(({ temple }) => temple.name === chosen?.name)?.stones ?? NONE
+  const { plan: layout, spot } = (chosen?.icon === 'temple' && holy.find(({ name }) => name === chosen.name)) || {}
   const card = useMemo(
     () =>
       chosen &&
@@ -261,14 +300,22 @@ export default function MapPage({ onBack }) {
         above: marks.some(({ id }) => id === chosen.name),
         content: (
           <>
-            {chosen.name === KOVIL ? <Peek {...PEEK} marks={stones} /> : <Scene kind={chosen.icon} />}
+            {chosen.name === KOVIL ? (
+              <Peek {...PEEK} marks={inside} />
+            ) : layout ? (
+              <Peek {...peekOf({ plan: layout })} marks={inside} />
+            ) : spot ? (
+              <Peek {...peekOf({ plan: spot })} marks={NONE} spot={spot} />
+            ) : (
+              <Scene kind={chosen.icon} />
+            )}
             <p>
               {chosen.name}
               {chosen.sub && <small>{chosen.sub}</small>}
-              {/* The whole card leads to the inscriptions of the temple */}
-              {chosen.name === KOVIL && stones.length ? (
-                <button type="button" className="map-enter" onClick={enter}>
-                  {counted(stones.length)}
+              {/* The whole card leads into the temple on the map */}
+              {inside.length || layout || spot || chosen.name === KOVIL ? (
+                <button type="button" className="map-enter" onClick={() => enter({ ...chosen, plan: layout }, inside.length)}>
+                  {inside.length ? counted(inside.length) : spot ? 'இடத்தைக் காண்க' : 'கோவிலைக் காண்க'}
                   <svg viewBox="0 0 24 24" aria-hidden="true">
                     <path d="M9 5l7 7-7 7" />
                   </svg>
@@ -285,15 +332,17 @@ export default function MapPage({ onBack }) {
           </>
         ),
       },
-    [chosen, stones],
+    [chosen, inside, layout, spot],
   )
 
   return (
     <>
       <section className="map-page" ref={page}>
         <h1>கல்வெட்டு வரைபடம்</h1>
+        <StoneColours />
         <LiveMap
           marks={marks}
+          pictures={pictures}
           here={here}
           found={found}
           chosen={chosen?.id ?? chosen?.name}
@@ -301,15 +350,13 @@ export default function MapPage({ onBack }) {
           card={card}
           holy={tab === 'temple'}
           pads={pads}
-          onChoose={(id) => choose(id === KOVIL ? BIG : (rows.find((r) => r.icon === 'city' && r.name === id) ?? { ...marks.find((p) => p.id === id), icon: 'stone', sub: 'கல்வெட்டு' }), 'same')}
+          onChoose={(id) => choose(ofTemple(id) ?? (rows.find((r) => r.icon === 'city' && r.name === id) ?? { ...marks.find((p) => p.id === id), icon: 'stone', sub: 'கல்வெட்டு' }), 'same')}
           onTemple={(temple) => (temple ? choose({ ...temple, icon: 'temple', sub: beside(temple.at) }, 'same') : setChosen(null))}
         >
           {(zoom) => (
-            <div className={`map-side${tall ? ' is-tall' : ''}${full ? ' is-reading' : ''}${chosen && !chosen.id ? ' has-card' : ''}`} ref={side}>
+            <div className={`map-side${tall ? ' is-tall' : ''}${full ? ' is-reading' : ''}${within || (chosen && !chosen.id) ? ' has-card' : ''}`} ref={side}>
               <button type="button" className="map-place" onClick={seek}>
-                <span>
-                  <Art name="here" />
-                </span>
+                <Stone name="here" />
                 <span>
                   <small>{found && !here ? 'தேடிய இடம்' : 'உங்கள் இருப்பிடம்'}</small>
                   {found?.name ?? (here ? 'கண்டறியப்பட்டது' : 'என் அருகில் காண்க')}
@@ -323,8 +370,17 @@ export default function MapPage({ onBack }) {
                   setTall(false)
                   if (town.id) return choose({ ...town, icon: 'stone', sub: 'கல்வெட்டு' }, CLOSE)
                   if (town.name === KOVIL) return choose(BIG, 13.4)
+                  // A temple shows its card at once
+                  const temple = holy.find(({ name, at }) => name === town.name && Math.abs(at[0] - town.at[0]) < 0.02)
+                  if (temple) {
+                    setTab('temple')
+                    setTown(null)
+                    return choose({ ...temple, icon: 'temple', sub: beside(temple.at) }, 13.4)
+                  }
                   if (opened) close()
                   setChosen(null)
+                  setWithin(false)
+                  carded.current = low.current = false
                   setFound(town)
                   setTown(null)
                   bring([town.at], town.close)
@@ -364,16 +420,12 @@ export default function MapPage({ onBack }) {
                 <h2 className="map-first">அருகில் ஆராய்க</h2>
                 <div className="map-tabs">
                   <button type="button" className="map-near" onClick={seek}>
-                    <span className="map-round">
-                      <Art name="here" />
-                    </span>
+                    <Stone name="here" />
                     என் அருகில்
                   </button>
                   {TABS.map(([name, label]) => (
                     <button key={name} type="button" aria-pressed={tab === name} onClick={() => turn(name)}>
-                      <span className={`map-round of-${name}`}>
-                        <Art name={name} />
-                      </span>
+                      <Stone name={name} />
                       {label}
                     </button>
                   ))}
@@ -411,9 +463,7 @@ export default function MapPage({ onBack }) {
                       className={!row.text && chosen?.name === row.name ? 'is-chosen' : undefined}
                     >
                       <button type="button" onClick={() => choose(row.sub === SEE ? { ...row, sub: KINDS[row.icon] } : row, row.close)}>
-                        <span className={`map-round of-${row.icon}`}>
-                          <Art name={row.icon} />
-                        </span>
+                        <Thumb {...pictures(row)} />
                         <span>
                           {row.name}
                           <small>{row.sub}</small>
@@ -431,7 +481,7 @@ export default function MapPage({ onBack }) {
                   key={full.id}
                   place={stones.find(({ id }) => id === full.id) ?? full}
                   sub={rows.find(({ id }) => id === full.id && full.at)?.sub.replace(SEE, KINDS.stone) ?? KINDS.stone}
-                  temple={stones.some(({ id }) => id === full.id) ? KOVIL : ''}
+                  temple={homes.find((home) => home.stones.some(({ id }) => id === full.id))?.temple.name ?? ''}
                   onClose={() => {
                     setChosen(null)
                     close()

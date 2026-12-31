@@ -1,7 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import Art from './Art.jsx'
+import { Thumb } from './Picture.jsx'
 import { INSIDE, KOVIL, atKovil, drawKovil } from './campus.js'
-import { drawGround, PIN, drawTemples, flat, loadGround, temples, within } from './ground.js'
+import { drawPlans, insideOf, isBare, namePlans } from './plans.js'
+import { drawGround, flat, loadGround, temples, within } from './ground.js'
+import { PIN, drawTemples } from './pins.js'
 
 // A small map of our own: a plain ground with few details, drawn by the site itself (ground.js). Only up close,
 // where streets and buildings help, or far from Tamil Nadu, are the squares of OpenStreetMap asked for, with the
@@ -60,10 +62,12 @@ function makeMap(box, canvas, tell, pads) {
     else brush.clearRect(0, 0, w, h)
     if (streets) street(lamp)
     if (kovil) drawKovil(brush, view, w, h, lamp)
-    if (holy && ground) drawTemples(brush, ground, view, w, h, picked, inside && KOVIL)
+    if (ground) drawPlans(brush, ground, view, w, h, lamp)
+    if (holy && ground) drawTemples(brush, ground, view, w, h, lamp, picked, ({ name, plan }) => (name === KOVIL ? inside : plan && !isBare(plan) && view.z >= insideOf(plan)))
+    if (ground) namePlans(brush, ground, view, w, h, lamp)
     const world = SQUARE * 2 ** view.z
-    for (const { el, x, y, off, at, seen } of marks) {
-      if (seen && (seen === 'near') !== inside) {
+    for (const { el, x, y, off, at, seen, from } of marks) {
+      if (seen && (seen === 'near') !== view.z >= from) {
         el.style.visibility = 'hidden'
         continue
       }
@@ -171,6 +175,7 @@ function makeMap(box, canvas, tell, pads) {
     soon()
   }
 
+  document.fonts.load("20px 'Ravi Balur'", 'த').then(soon, () => {})
   loadGround().then(
     (got) => {
       ground = got
@@ -242,7 +247,7 @@ function makeMap(box, canvas, tell, pads) {
       marks = [...box.querySelectorAll('[data-at]')].map((el) => {
         const at = el.dataset.at.split(',').map(Number)
         const [x, y] = flat(at)
-        return { el, at, x, y, seen: el.dataset.seen, off: el.dataset.off === undefined ? undefined : Number(el.dataset.off) }
+        return { el, at, x, y, seen: el.dataset.seen, from: Number(el.dataset.from), off: el.dataset.off === undefined ? undefined : Number(el.dataset.off) }
       })
       paint()
     },
@@ -261,7 +266,7 @@ function makeMap(box, canvas, tell, pads) {
  * card: { at, content, above } stands over a place, or above the mark that stands there. holy: shows the temples. pads() tells how much of each side is covered.
  * children(zoom) gives what stands on the map
  */
-export default function LiveMap({ marks, here, found, chosen, show, card, holy, pads, onChoose, onTemple, children }) {
+export default function LiveMap({ marks, pictures, here, found, chosen, show, card, holy, pads, onChoose, onTemple, children }) {
   const box = useRef(null)
   const canvas = useRef(null)
   const map = useRef(null)
@@ -416,12 +421,13 @@ export default function LiveMap({ marks, here, found, chosen, show, card, holy, 
             className={mark.icon ? `map-point is-${mark.icon}` : 'map-point'}
             data-at={mark.at.join()}
             data-seen={mark.seen}
+            data-from={mark.from ?? INSIDE}
             aria-label={mark.many ? `${mark.name}, ${mark.many} கல்வெட்டு` : mark.name}
             aria-pressed={mark.id === chosen}
             onClick={() => !moved.current && onChoose(mark.id)}
           >
-            {/* A little stone with a Chola letter cut in it */}
-            <span aria-hidden="true">{mark.icon ? <Art name={mark.icon} /> : 'இ'}</span>
+            {/* As in its row of the list: the temple from above, or a letter */}
+            <span aria-hidden="true"><Thumb {...pictures(mark)} /></span>
             {mark.many && <b aria-hidden="true">{mark.many}</b>}
           </button>
         ))}

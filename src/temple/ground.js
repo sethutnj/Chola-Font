@@ -1,4 +1,3 @@
-import { VIMANA } from './vimana.js'
 import file from '../assets/ground.bin?url'
 
 // The map's own ground: sea, land, rivers, main roads and the names of towns. The lines are from OpenStreetMap (ODbL),
@@ -68,6 +67,16 @@ function unpack(bytes) {
   return lines
 }
 
+// Each temple gets one of four tints, other than its neighbours have
+function tinted(holy) {
+  holy.forEach((temple, i) => {
+    const near = [Infinity, Infinity, Infinity, Infinity]
+    for (const { flat: [x, y], tint } of holy.slice(0, i)) near[tint] = Math.min(near[tint], Math.hypot(x - temple.flat[0], y - temple.flat[1]))
+    temple.tint = near.indexOf(Math.max(...near))
+  })
+  return holy
+}
+
 let loading
 export const loadGround = () => {
   loading ??= Promise.all([
@@ -76,16 +85,26 @@ export const loadGround = () => {
       return r.arrayBuffer()
     }),
     import('./towns.json'),
-  ]).then(([lines, { default: towns }]) => ({
+    import('./plans.json'),
+  ]).then(([lines, { default: towns }, { default: plans }]) => ({
     lines: unpack(new Uint8Array(lines)),
     towns: towns
       .filter(([, , , , , town]) => town)
       .map(([name, , lat, lon, known]) => ({ name: name.split(/[(,]/)[0].trim(), at: flat([lat, lon]), known })),
     names: new Map(),
-    holy: towns
+    holy: tinted(
+      towns
       // The list has a few temple tanks too
       .filter(([name, , , , , town]) => !town && !name.endsWith('குளம்'))
-      .map(([name, , lat, lon, known]) => ({ name, at: [lat, lon], flat: flat([lat, lon]), known })),
+      .map(([name, , lat, lon, known]) => {
+        // Its layout from above, where one is known, tells its place better too
+        const drawn = plans[name]
+        // Marked with a 1: only its streets are known, with a box as a sign, for the card alone
+        const [plan, spot] = drawn?.[4] ? [undefined, drawn] : [drawn, undefined]
+        const at = plan ? plan.slice(0, 2) : [lat, lon]
+        return { name, at, flat: flat(at), known, plan, spot }
+      }),
+    ),
     spots: new Map(),
   }))
   loading.catch(() => (loading = undefined))
@@ -143,47 +162,6 @@ export function temples(ground, z) {
   })
   ground.spots.set(step, got)
   return got
-}
-
-const TOWER = VIMANA.map(([colour, line]) => [colour, new Path2D(line)])
-
-/** How far above its place the round of a temple stands */
-export const PIN = 23
-
-/** The temples as small round marks standing on their places, so that the names below stay in sight. The chosen one comes last */
-export function drawTemples(brush, ground, view, w, h, chosen, without) {
-  const world = 256 * 2 ** view.z
-  const all = temples(ground, view.z).filter(({ name }) => name !== chosen)
-  const one = ground.holy.find(({ name }) => name === chosen)
-  for (const temple of one ? [...all, one] : all) {
-    if (temple.name === without) continue
-    const x = (temple.flat[0] - view.x) * world + w / 2
-    const y = (temple.flat[1] - view.y) * world + h / 2
-    if (x < -20 || x > w + 20 || y < -20 || y > h + 20) continue
-    brush.save()
-    brush.translate(x, y - PIN)
-    brush.beginPath()
-    brush.arc(0, 0, 16, 0.68 * Math.PI, 2.32 * Math.PI)
-    brush.lineTo(0, PIN)
-    brush.closePath()
-    brush.shadowColor = 'rgb(20 40 70 / 35%)'
-    brush.shadowBlur = 6
-    brush.shadowOffsetY = 2
-    brush.fillStyle = temple.name === chosen ? '#1a86ee' : '#ffffff'
-    brush.fill()
-    brush.shadowColor = 'transparent'
-    brush.beginPath()
-    brush.arc(0, 0, 13.5, 0, 2 * Math.PI)
-    brush.fillStyle = '#ffffff'
-    brush.fill()
-    brush.scale(0.44, 0.44)
-    brush.translate(-24, -24.5)
-    for (const [colour, line] of TOWER) {
-      brush.fillStyle = colour
-      brush.fill(line)
-    }
-    brush.restore()
-  }
 }
 
 /** Draws the ground for a view { x, y, z } on a canvas of w by h points. told: a place named already, by a mark */
