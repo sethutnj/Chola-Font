@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { CONSONANTS, GRANTHA, ROWS, VOWELS, isWide, rowOf } from './letters.js'
+import { countDownload } from './temple/store.js'
 
 const GROUPS = [
   ['உயிர்', VOWELS],
@@ -58,7 +59,7 @@ export default function LearnPage() {
         {ROWS.map((letter) => chip(letter, `${letter} வரிசை`))}
       </div>
       <div className="lesson-bar">
-        <a className="print-cards" href={`${import.meta.env.BASE_URL}RaviBalur-Letter-Cards.pdf`} target="_blank" rel="noopener">
+        <a className="print-cards" href={`${import.meta.env.BASE_URL}RaviBalur-Letter-Cards.pdf`} target="_blank" rel="noopener" onClick={() => countDownload('cards')}>
           எழுத்து அட்டைகள் (PDF)
         </a>
       </div>

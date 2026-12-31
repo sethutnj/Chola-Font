@@ -7,6 +7,7 @@ import VoiceGuide from './VoiceGuide.jsx'
 import { useKeyboard } from './useKeyboard.js'
 import { canListen, needsGuide, useVoice } from './useVoice.js'
 import { drawLetters } from './letterImage.js'
+import { countDownload } from './temple/store.js'
 import { allToTamil, toTamil } from './tamil.js'
 import { allToDigits, allToNumerals } from './numbers.js'
 
@@ -168,6 +169,7 @@ export default function TypingPage() {
       document.body.append(link)
       link.click()
       link.remove()
+      countDownload('image')
       setTimeout(() => URL.revokeObjectURL(link.href), 20000)
       setStatus('idle')
     } catch {

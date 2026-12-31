@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import BasedOn from './BasedOn.jsx'
 import { moreBelow } from './moreBelow.js'
 import ScatteredLetters from './ScatteredLetters.jsx'
+import { countDownload } from './temple/store.js'
 import WritingLetter from './WritingLetter.jsx'
 
 const STEPS = [
@@ -13,6 +14,7 @@ const STEPS = [
  * The font is not given out for now: the button only says "soon".
  * To give it out again, make this a link:
  * <a className="download" href={`${import.meta.env.BASE_URL}RaviBalur-Regular.ttf`} download="RaviBalur-Regular.ttf">
+ * and count it as 'font', a new name in FILES of pages.js
  */
 function DownloadButton() {
   const [soon, setSoon] = useState(false)
@@ -23,8 +25,13 @@ function DownloadButton() {
     return () => clearTimeout(timer)
   }, [soon])
 
+  const press = () => {
+    if (!soon) countDownload('asked')
+    setSoon(true)
+  }
+
   return (
-    <button type="button" className="download" onClick={() => setSoon(true)}>
+    <button type="button" className="download" onClick={press}>
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <path d="M12 3v12M7 10.5l5 5 5-5M4 17v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" />
       </svg>
@@ -94,7 +101,7 @@ export default function DownloadPage() {
           <button type="button" className="how" aria-controls="font-pages" onClick={() => setInstall(!install)}>
             {install ? 'யார் இவர்?' : 'நிறுவுவது எப்படி?'}
           </button>
-          <a className="how manual" href={`${import.meta.env.BASE_URL}RaviBalur-Font-Manual.pdf`} target="_blank" rel="noopener">
+          <a className="how manual" href={`${import.meta.env.BASE_URL}RaviBalur-Font-Manual.pdf`} target="_blank" rel="noopener" onClick={() => countDownload('manual')}>
             எழுத்துரு கையேடு (PDF)
           </a>
         </div>

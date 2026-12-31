@@ -22,7 +22,7 @@
 
 @font-face {
   font-family: 'Ravi Balur';
-  src: url('/RaviBalur-Regular.ttf?v=1.23') format('truetype');
+  src: url('/RaviBalur-Regular.ttf?v=1.27') format('truetype');
   font-display: swap;
 }
 
@@ -1471,6 +1471,62 @@ svg {
   box-shadow: 0 0 0 100vmax rgb(20 10 2 / 38%);
 }
 
+/* Ready to be taken, or not yet */
+.scan-frame[data-view='good'] {
+  --corner: #a9e07c;
+}
+
+.scan-frame:is([data-view='dark'], [data-view='bright'], [data-view='blurred']) {
+  --corner: #ff9a5c;
+}
+
+/* Light and zoom, on the picture */
+.scan-aids {
+  position: absolute;
+  z-index: 2;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  gap: 8px;
+}
+
+.scan-aids button {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: #fff3d6;
+  background: rgb(20 10 2 / 62%);
+  font: 600 17px/1 system-ui, sans-serif;
+  cursor: pointer;
+  touch-action: manipulation;
+  place-items: center;
+}
+
+.scan-aids svg {
+  width: 22px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
+
+.scan-aids [aria-pressed='true'] {
+  color: #2a1608;
+  background: #ffd479;
+}
+
+.scan-text .scan-fault {
+  margin-bottom: 8px;
+  padding: 8px 12px;
+  border-left: 3px solid var(--wrong);
+  background: var(--page);
+  color: var(--deep);
+  line-height: 1.5;
+}
+
 .scan-hint {
   position: absolute;
   inset: auto 0 0;
@@ -1775,6 +1831,199 @@ svg {
 .temple-list small {
   color: var(--brown);
   font-size: 0.82em;
+}
+
+.temple-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
+
+.marking-panel .temple-sent {
+  padding: 10px 14px;
+  border-left: 3px solid var(--right);
+  background: var(--page);
+  color: var(--deep);
+  line-height: 1.5;
+}
+
+/* The admin's page */
+.places .marking-panel > :is(.temple-list, .admin-views) {
+  flex: 1 1 auto;
+}
+
+.admin-login {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  max-width: 380px;
+}
+
+.admin-login input {
+  box-sizing: border-box;
+  height: 48px;
+  border: 1px solid rgb(var(--brown-rgb) / 60%);
+  border-radius: 6px;
+  color: var(--ink);
+  background: var(--box);
+}
+
+.marking .admin-login button {
+  min-height: 50px;
+  border: 0;
+  border-radius: 6px;
+  color: var(--on-brown);
+  background: var(--brown);
+}
+
+.admin-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-bottom: 1px solid rgb(var(--brown-rgb) / 35%);
+}
+
+.admin-bar button {
+  min-height: 46px;
+  white-space: nowrap;
+  margin-bottom: -1px;
+  padding: 0 10px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+}
+
+.admin-bar [aria-pressed='true'] {
+  border-color: var(--brown);
+  color: var(--brown);
+}
+
+.admin-bar .admin-out {
+  margin-left: auto;
+  padding-right: 0;
+  color: var(--brown);
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+}
+
+.admin-out svg {
+  display: none;
+  width: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.temple-list[hidden] {
+  display: none;
+}
+
+.admin-views {
+  min-height: 0;
+  padding-right: 12px;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(var(--brown-rgb) / 45%) transparent;
+  overflow-y: auto;
+}
+
+.admin-views {
+  display: flex;
+  align-items: flex-start;
+  gap: 0 clamp(32px, 5vw, 72px);
+}
+
+.admin-views table {
+  flex: 1;
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.admin-views :is(th, td) {
+  height: 40px;
+  padding: 0 0 0 10px;
+  border-bottom: 1px solid rgb(var(--ink-rgb) / 18%);
+  font-weight: 400;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-views th:first-child {
+  padding-left: 0;
+  text-align: left;
+}
+
+.admin-views thead th {
+  color: var(--brown);
+  font-size: 0.86em;
+}
+
+.admin-views .admin-total > * {
+  color: var(--brown);
+  font-size: 1.15em;
+}
+
+.admin-bar i {
+  display: inline-block;
+  min-width: 1.5em;
+  margin-left: 4px;
+  border-radius: 99px;
+  background: rgb(var(--brown-rgb) / 16%);
+  font-size: 0.85em;
+  font-style: normal;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.temple-list .admin-row {
+  flex-wrap: wrap;
+  padding-block: 8px;
+  gap: 2px 10px;
+}
+
+.admin-row small:last-child {
+  flex-basis: 100%;
+}
+
+.admin-view {
+  flex: 1;
+  min-height: 0;
+  padding: 14px 16px;
+  overflow-y: auto;
+  border: 1px solid rgb(var(--brown-rgb) / 18%);
+  border-radius: 8px;
+  background: var(--page);
+  color: var(--deep);
+}
+
+.admin-view h2 {
+  margin: 0 0 8px;
+  font-size: 1.25em;
+  font-weight: 400;
+  line-height: 1.4;
+}
+
+.admin-view dl {
+  margin: 0;
+}
+
+.admin-view dt {
+  color: var(--brown);
+  font-size: 0.86em;
+}
+
+.admin-view dd {
+  margin: 0 0 12px;
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+  white-space: pre-line;
+}
+
+.full-text .full-by {
+  margin-top: 16px;
+  color: var(--brown);
 }
 
 .temple-says:empty {
@@ -4699,7 +4948,50 @@ button.card:active {
   }
 }
 
+@media (--phone) {
+  .admin-bar button {
+    padding-inline: 4px;
+    font-size: 14.5px;
+  }
+
+  /* The short table first, so both are seen without scrolling */
+  .admin-views {
+    flex-direction: column-reverse;
+    justify-content: flex-end;
+    gap: 14px;
+  }
+
+  .admin-views table {
+    flex: none;
+  }
+
+  .admin-out span {
+    display: none;
+  }
+
+  .admin-out svg {
+    display: block;
+  }
+
+  .admin-bar .admin-out {
+    display: grid;
+    justify-items: end;
+    align-items: center;
+    min-width: 40px;
+  }
+}
+
 @media (--phone) and (width < 385px) {
+  .admin-bar button {
+    padding-inline: 2px;
+    font-size: 13px;
+  }
+
+  .admin-view + .temple-says + .scan-tools button {
+    padding-inline: 2px;
+    font-size: 14px;
+  }
+
   .lesson-go.main svg {
     display: none;
   }

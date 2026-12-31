@@ -4,3 +4,5 @@ dist
 # Sheet of line patterns to choose from, not part of the site
 line-options.png
 font-backup
+# The database with its names and passwords
+server/data

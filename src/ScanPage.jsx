@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
+import { SMALL, look } from './scan/quality.js'
 import { points, useReader } from './scan/useReader.js'
 import { VAGUE, distances, follow, nearby } from './temple/near.js'
-import { allPlaces } from './temple/places.js'
+import { readPlaces } from './temple/store.js'
 
 // How large a picture is read
 const STILL = 1100
@@ -12,6 +13,22 @@ const HINTS = {
   denied: 'கேமராவுக்கு அனுமதி இல்லை. அனுமதி தந்து மீண்டும் முயலுக, அல்லது படம் ஒன்றைத் தேர்ந்தெடுக்க',
   none: 'நேரடிக் கேமரா இங்கே இயங்கவில்லை. கல்வெட்டைப் படம் எடுத்து வாசிக்கலாம்',
 }
+
+// While the camera moves: what would make the picture better
+const TIPS = {
+  dark: 'இருட்டாக உள்ளது. வெளிச்சம் படும்படி எடுக்க',
+  lamp: 'இருட்டாக உள்ளது. மேலே உள்ள விளக்கைப் போடுக',
+  bright: 'வெளிச்சம் அதிகம். நிழலில், அல்லது சற்றுச் சாய்வாக எடுக்க',
+  blurred: 'மங்கலாக உள்ளது. கைபேசியை அசைக்காமல் பிடிக்க',
+}
+// Once it is taken
+const FAULTS = {
+  dark: 'படம் இருட்டாக உள்ளது. வெளிச்சத்தில் மீண்டும் எடுத்தால் இன்னும் சரியாக வாசிக்கும்',
+  bright: 'படத்தில் வெளிச்சம் அதிகம். நிழலில் மீண்டும் எடுத்தால் இன்னும் சரியாக வாசிக்கும்',
+  blurred: 'படம் மங்கலாக உள்ளது. அசைக்காமல் மீண்டும் எடுத்தால் இன்னும் சரியாக வாசிக்கும்',
+  small: 'எழுத்துகள் மிகச் சிறியதாக உள்ளன. அருகில் சென்று ஒன்றிரண்டு வரிகளை மட்டும் எடுக்க',
+}
+const ZOOMS = [1, 2, 3]
 
 // Why nothing was read
 const OTHER = 'இது கல்வெட்டுப் படம் போல் தெரியவில்லை.'
@@ -136,7 +153,10 @@ function Full({ place, others, doubt, onChoose, onClose, onAgain }) {
         onTouchCancel={() => (finger.current = null)}
       >
         {about ? (
-          <p className="full-about">{place.about}</p>
+          <>
+            {place.about && <p className="full-about">{place.about}</p>}
+            {place.by && <p className="full-by">தகவல் அளித்தவர்: {place.by}</p>}
+          </>
         ) : (
           <>
             {doubt && (
@@ -172,7 +192,7 @@ function Full({ place, others, doubt, onChoose, onClose, onAgain }) {
         <button type="button" className="scan-main" onClick={onAgain}>
           மீண்டும் வாசிக்க
         </button>
-        {place.about && (
+        {(place.about || place.by) && (
           <button
             type="button"
             onClick={() => {
@@ -202,6 +222,9 @@ function framed(video, frame) {
   return [x, y, Math.min(w - x, box.width / scale), Math.min(h - y, box.height / scale)]
 }
 
+// The middle one of the letters by height
+const usual = (boxes) => boxes.map(({ box }) => box[3] - box[1]).sort((a, b) => a - b)[boxes.length >> 1]
+
 export default function ScanPage() {
   const video = useRef(null)
   const frame = useRef(null)
@@ -214,8 +237,24 @@ export default function ScanPage() {
   const [attempt, setAttempt] = useState(0)
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState(null)
+  // The running camera, what it can do, and what is asked of it
+  const track = useRef(null)
+  const [canLight, setCanLight] = useState(false)
+  const [light, setLight] = useState(false)
+  const [zoom, setZoom] = useState(1)
+  // Cameras that cannot zoom for a web page are enlarged on the screen instead
+  const [enlarged, setEnlarged] = useState(1)
+  const [view, setView] = useState(null)
+  const [fault, setFault] = useState(null)
   // The inscriptions with a marked place, and the phone's own place while there are any
-  const [places] = useState(() => allPlaces().filter((p) => p.at))
+  const [places, setPlaces] = useState([])
+  useEffect(() => {
+    let here = true
+    readPlaces().then((all) => here && setPlaces(all.filter((p) => p.at)))
+    return () => {
+      here = false
+    }
+  }, [])
   const phone = useRef(null)
   const [where, setWhere] = useState('')
   const [near, setNear] = useState([])
@@ -246,7 +285,7 @@ export default function ScanPage() {
   }
   useEffect(() => {
     if (state === 'live') whereabouts()
-  }, [state])
+  }, [state, places])
   useEffect(
     () => () => {
       phone.current?.stop()
@@ -280,6 +319,12 @@ export default function ScanPage() {
         stream = got
         video.current.srcObject = got
         await video.current.play().catch(() => {})
+        // A camera opened anew has its light off and no zoom
+        ;[track.current] = got.getVideoTracks()
+        setCanLight(Boolean(track.current.getCapabilities?.().torch))
+        setLight(false)
+        setZoom(1)
+        setEnlarged(1)
         if (!gone) setState('live')
       } catch (error) {
         if (!gone) setState(error.name === 'NotAllowedError' || error.name === 'SecurityError' ? 'denied' : 'none')
@@ -296,10 +341,51 @@ export default function ScanPage() {
     }
   }, [wantsCamera, attempt])
 
+  // Looks at the view twice a second; a tip changes only when two looks agree
+  useEffect(() => {
+    setView(null)
+    if (state !== 'live') return
+    let before = null
+    const timer = setInterval(() => {
+      if (!video.current?.videoWidth || document.hidden) return
+      const now = look(video.current, framed(video.current, frame.current), STILL)
+      if (now === before) setView(now)
+      before = now
+    }, 500)
+    return () => clearInterval(timer)
+  }, [state])
+
+  const switchLight = async () => {
+    try {
+      await track.current.applyConstraints({ advanced: [{ torch: !light }] })
+      setLight(!light)
+    } catch {
+      setCanLight(false)
+    }
+  }
+
+  const nextZoom = async () => {
+    const wanted = ZOOMS[(ZOOMS.indexOf(zoom) + 1) % ZOOMS.length]
+    const range = track.current.getCapabilities?.().zoom
+    let own = 1
+    if (range?.max > 1) {
+      own = Math.min(wanted, range.max)
+      try {
+        // Named together, since asking for one may drop the other
+        await track.current.applyConstraints({ advanced: [{ zoom: own, ...(canLight && { torch: light }) }] })
+      } catch {
+        own = 1
+      }
+    }
+    setEnlarged(wanted / own)
+    setZoom(wanted)
+  }
+
   // `taken`: a picture taken here and now, not one kept from elsewhere
   const readStill = async (source, part, taken) => {
     const id = ++latest.current
     const { canvas, image } = points(source, part, STILL)
+    const seen = look(source, part, STILL)
     const place = still.current
     place.width = canvas.width
     place.height = canvas.height
@@ -309,6 +395,7 @@ export default function ScanPage() {
     setResult(null)
     setNear([])
     setChosen(null)
+    setFault(null)
     setBusy(true)
     const here = taken && phone.current ? await phone.current.best(6000) : null
     if (latest.current !== id) return
@@ -325,6 +412,10 @@ export default function ScanPage() {
     }
     setBusy(false)
     setResult(got ?? { lines: [], boxes: [] })
+    const boxes = got?.boxes ?? []
+    // Said for pictures that were not read too: a dark one may only look like something else.
+    // A known inscription needs no better picture
+    if (!got?.passage) setFault(seen !== 'good' ? seen : boxes.length > 4 && usual(boxes) < SMALL ? 'small' : null)
     pen.lineWidth = Math.max(2, canvas.width / 400)
     for (const { box, share } of got?.boxes ?? []) {
       pen.strokeStyle = share > 0.6 ? '#ffd479' : 'rgb(255 212 121 / 45%)'
@@ -352,6 +443,7 @@ export default function ScanPage() {
       latest.current++
       still.current.width = 1
       setBusy(false)
+      setFault(null)
       setState('still')
       setResult({ lines: [], boxes: [] })
     } finally {
@@ -361,6 +453,7 @@ export default function ScanPage() {
 
   const again = () => {
     latest.current++
+    setFault(null)
     if (full) close()
     setBusy(false)
     setResult(null)
@@ -375,6 +468,9 @@ export default function ScanPage() {
   // Over a plain http address a phone lends no moving camera, but still takes pictures
   const canMove = Boolean(navigator.mediaDevices?.getUserMedia)
   const blocked = state === 'denied' || state === 'none'
+
+  const tip = state === 'live' && view && TIPS[view === 'dark' && canLight && !light ? 'lamp' : view]
+  const hint = tip || HINTS[state]
 
   let message = 'படம் எடுத்ததும் வாசித்த எழுத்துகள் இங்கே தோன்றும்'
   if (busy) message = 'வாசிக்கிறது…'
@@ -401,10 +497,24 @@ export default function ScanPage() {
       <h1>கல்வெட்டு வாசிப்பு</h1>
 
       <div className="scan-view">
-        <video ref={video} playsInline muted aria-hidden="true" />
+        <video ref={video} playsInline muted aria-hidden="true" style={enlarged > 1 ? { transform: `scale(${enlarged})` } : undefined} />
         <canvas ref={still} aria-hidden="true" />
-        <div className="scan-frame" ref={frame} aria-hidden="true" />
-        {HINTS[state] && <p className="scan-hint">{HINTS[state]}</p>}
+        <div className="scan-frame" ref={frame} data-view={view ?? undefined} aria-hidden="true" />
+        {hint && <p className="scan-hint" role="status">{hint}</p>}
+        {state === 'live' && (
+          <div className="scan-aids">
+            {canLight && (
+              <button type="button" aria-label="கேமரா விளக்கு" aria-pressed={light} onClick={switchLight}>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M13 2 5 14h6l-1 8 8-12h-6z" />
+                </svg>
+              </button>
+            )}
+            <button type="button" aria-label={`பெரிதாக்க, இப்போது ${zoom} மடங்கு`} onClick={nextZoom}>
+              {zoom}×
+            </button>
+          </div>
+        )}
       </div>
 
       <div className="scan-tools">
@@ -437,6 +547,7 @@ export default function ScanPage() {
 
       <div className="scan-text" aria-live="polite" tabIndex={0}>
         <p className="scan-training">இது ஒரு தொடக்க முயற்சி. இன்னும் கற்று வருகிறோம்; விரைவில் சிறப்பாகும்</p>
+        {fault && !busy && <p className="scan-fault">{FAULTS[fault]}</p>}
         {where && <p className="scan-where">{where}</p>}
         {!busy && near.length > 0 && (
           <Near

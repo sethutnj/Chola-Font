@@ -7,7 +7,10 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "wifi": "vite preview --host --port 5181 --strictPort"
+    "wifi": "vite preview --host --port 5181 --strictPort",
+    "site": "node --disable-warning=ExperimentalWarning server/start.js",
+    "admin": "node --disable-warning=ExperimentalWarning server/admin.js",
+    "test": "node --disable-warning=ExperimentalWarning --test server/server.test.js"
   },
   "dependencies": {
     "@fontsource/kavivanar": "^6.0.0",

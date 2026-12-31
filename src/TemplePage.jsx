@@ -1,76 +1,16 @@
-import { useRef, useState } from 'react'
-import { readCoordinates } from './temple/near.js'
+import { useEffect, useRef, useState } from 'react'
+import PlaceForm from './temple/PlaceForm.jsx'
 import { allPlaces, dropPlace, keepPlace, placesFile } from './temple/places.js'
+import { ask, failure, hasStore, readPlaces } from './temple/store.js'
 import { useTypingFit } from './useTypingFit.js'
 
-/** One inscription: its place as coordinates, and its words */
-function Form({ first, isNew, onSave, onDrop, onLeave }) {
-  const [name, setName] = useState(first.name)
-  const [where, setWhere] = useState(first.at?.join(', ') ?? '')
-  const [text, setText] = useState(first.text)
-  const [about, setAbout] = useState(first.about)
-  const [note, setNote] = useState('')
+const EMPTY = { name: '', text: '', about: '', by: '', at: null }
 
-  const at = readCoordinates(where)
-  const wrong = where.trim() && !at
-  const ready = at && name.trim() && text.trim()
-
-  const save = () => {
-    const kept = onSave({ ...first, name: name.trim(), text: text.trim(), about: about.trim(), at })
-    if (!kept) setNote('இந்த உலாவியில் சேமிக்க முடியவில்லை')
-  }
-
-  return (
-    <div className="marking-panel">
-      <label>
-        கல்வெட்டின் பெயர்
-        <input value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" />
-      </label>
-      <label>
-        ஆயத்தொலைவுகள் (அட்சரேகை, தீர்க்கரேகை)
-        <input
-          value={where}
-          onChange={(e) => setWhere(e.target.value)}
-          placeholder="10.78322, 79.13189"
-          autoComplete="off"
-          spellCheck={false}
-        />
-      </label>
-      <label>
-        கல்வெட்டு வாசகம்
-        <textarea value={text} rows={4} spellCheck={false} onChange={(e) => setText(e.target.value)} />
-      </label>
-      <label>
-        விளக்கம்
-        <textarea value={about} rows={3} spellCheck={false} onChange={(e) => setAbout(e.target.value)} />
-      </label>
-      <p className="marking-note temple-says" role="status">
-        {note || (wrong ? 'இரண்டு எண்களும் வேண்டும். எடுத்துக்காட்டு: 10.78322, 79.13189' : '')}
-      </p>
-      <div className="scan-tools">
-        <button type="button" className="scan-main" disabled={!ready} onClick={save}>
-          சேமிக்க
-        </button>
-        <button type="button" onClick={onLeave}>
-          வெளியேறு
-        </button>
-        {!isNew && (
-          <button type="button" onClick={onDrop}>
-            நீக்கு
-          </button>
-        )}
-      </div>
-    </div>
-  )
-}
-
-/** For the club: the inscriptions and where they are, so the scan page can know one by its place */
-export default function TemplePage() {
-  const page = useRef(null)
+/** Without a database: the inscriptions are kept in this browser */
+function OwnPlaces() {
   const [places, setPlaces] = useState(allPlaces)
   const [work, setWork] = useState(null)
   const [note, setNote] = useState('')
-  useTypingFit(page)
 
   const open = (place) => {
     setNote('')
@@ -83,7 +23,7 @@ export default function TemplePage() {
   const save = (place) => {
     const kept = keepPlace(place)
     if (kept) done()
-    return kept
+    else return 'இந்த உலாவியில் சேமிக்க முடியவில்லை'
   }
   const drop = () => {
     if (!window.confirm(work.known ? 'இதன் இடத்தையும் திருத்தங்களையும் நீக்கவா?' : 'இந்தக் கல்வெட்டை நீக்கவா?')) return
@@ -101,42 +41,102 @@ export default function TemplePage() {
     setNote('கோப்பு பதிவிறங்கியதும் அதைக் கழகத்துக்கு அனுப்புக')
   }
 
+  if (work) {
+    const isNew = !places.some((p) => p.id === work.id)
+    return <PlaceForm key={work.id} first={work} onSave={save} onDrop={isNew ? undefined : drop} onLeave={done} />
+  }
+  return (
+    <div className="marking-panel">
+      <p className="marking-note">கல்வெட்டைத் தேர்ந்தெடுத்து, அதன் ஆயத்தொலைவுகளையும் விவரங்களையும் எழுதுக</p>
+      <ul className="temple-list" tabIndex={0} aria-label="கல்வெட்டுகள்">
+        {places.map((place, i) => (
+          <li key={place.id}>
+            <button type="button" onClick={() => open(place)}>
+              <b>{i + 1}</b>
+              <span>{place.name}</span>
+              <small>{place.at ? place.at.join(', ') : 'இடம் இல்லை'}</small>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <div className="scan-tools">
+        <button type="button" className="scan-main" onClick={() => open({ id: `p${Date.now()}`, ...EMPTY })}>
+          புதிய கல்வெட்டு
+        </button>
+        <button type="button" disabled={!places.some((p) => p.at)} onClick={download}>
+          கோப்பு பதிவிறக்க
+        </button>
+      </div>
+      <p className="marking-note temple-says" role="status">
+        {note}
+      </p>
+    </div>
+  )
+}
+
+/** With the database: what is written here goes to the admin, and appears once approved */
+function SendPlace() {
+  const [writing, setWriting] = useState(false)
+  const [sent, setSent] = useState(false)
+  const [places, setPlaces] = useState([])
+  useEffect(() => {
+    let here = true
+    readPlaces().then((got) => here && setPlaces(got))
+    return () => {
+      here = false
+    }
+  }, [])
+
+  const send = async ({ name, text, about, by, at }) => {
+    const got = await ask('places', 'POST', { name, text, about, by, at })
+    if (!got.ok) return failure(got)
+    setSent(true)
+    setWriting(false)
+  }
+
+  if (writing) return <PlaceForm first={EMPTY} saveAs="அனுப்புக" onSave={send} onLeave={() => setWriting(false)} />
+  return (
+    <div className="marking-panel">
+      {sent ? (
+        <p className="marking-note temple-sent" role="status">
+          நன்றி! உங்கள் தகவல் வந்து சேர்ந்தது. நிர்வாகி சரிபார்த்த பின் தளத்தில் தோன்றும்
+        </p>
+      ) : (
+        <p className="marking-note">உங்களுக்குத் தெரிந்த கல்வெட்டின் இடத்தையும் விவரங்களையும் அனுப்பலாம். நிர்வாகி சரிபார்த்த பின் அது தளத்தில் தோன்றும்</p>
+      )}
+      <ul className="temple-list" tabIndex={0} aria-label="தளத்தில் உள்ள கல்வெட்டுகள்">
+        {places.map((place, i) => (
+          <li key={place.id} className="temple-row">
+            <b>{i + 1}</b>
+            <span>{place.name}</span>
+            {place.by && <small>{place.by}</small>}
+          </li>
+        ))}
+      </ul>
+      <div className="scan-tools">
+        <button
+          type="button"
+          className="scan-main"
+          onClick={() => {
+            setSent(false)
+            setWriting(true)
+          }}
+        >
+          {sent ? 'இன்னொரு கல்வெட்டு' : 'புதிய கல்வெட்டு'}
+        </button>
+      </div>
+    </div>
+  )
+}
+
+/** The inscriptions and where they are, so the scan page can know one by its place */
+export default function TemplePage() {
+  const page = useRef(null)
+  useTypingFit(page)
   return (
     <section className="marking places" ref={page}>
       <h1>கல்வெட்டு இடங்கள்</h1>
-      {work ? (
-        <Form key={work.id} first={work} isNew={!places.some((p) => p.id === work.id)} onSave={save} onDrop={drop} onLeave={done} />
-      ) : (
-        <div className="marking-panel">
-          <p className="marking-note">கல்வெட்டைத் தேர்ந்தெடுத்து, அதன் ஆயத்தொலைவுகளையும் விவரங்களையும் எழுதுக</p>
-          <ul className="temple-list" tabIndex={0} aria-label="கல்வெட்டுகள்">
-            {places.map((place, i) => (
-              <li key={place.id}>
-                <button type="button" onClick={() => open(place)}>
-                  <b>{i + 1}</b>
-                  <span>{place.name}</span>
-                  <small>{place.at ? place.at.join(', ') : 'இடம் இல்லை'}</small>
-                </button>
-              </li>
-            ))}
-          </ul>
-          <div className="scan-tools">
-            <button
-              type="button"
-              className="scan-main"
-              onClick={() => open({ id: `p${Date.now()}`, name: '', text: '', about: '', at: null })}
-            >
-              புதிய கல்வெட்டு
-            </button>
-            <button type="button" disabled={!places.some((p) => p.at)} onClick={download}>
-              கோப்பு பதிவிறக்க
-            </button>
-          </div>
-          <p className="marking-note temple-says" role="status">
-            {note}
-          </p>
-        </div>
-      )}
+      {hasStore() ? <SendPlace /> : <OwnPlaces />}
     </section>
   )
 }

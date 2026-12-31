@@ -1,0 +1,222 @@
+import assert from 'node:assert/strict'
+import { randomBytes } from 'node:crypto'
+import { mkdtempSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs'
+import { connect } from 'node:net'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { after, before, test } from 'node:test'
+import { makeApp } from './app.js'
+import { openStore } from './store.js'
+
+const dir = mkdtempSync(join(tmpdir(), 'madhil-'))
+const dist = join(dir, 'dist')
+mkdirSync(join(dist, 'assets'), { recursive: true })
+writeFileSync(join(dist, 'index.html'), '<!doctype html><html lang="ta"></html>')
+writeFileSync(join(dist, 'assets', 'a.js'), '1')
+writeFileSync(join(dir, 'secret.txt'), 'secret')
+
+const password = randomBytes(12).toString('hex')
+const good = { name: 'கல்வெட்டு', at: [10.78, 79.13], text: 'ஸ்வஸ்தி', about: '', by: 'அளித்தவர்' }
+let store, base
+
+async function site() {
+  const s = openStore(':memory:')
+  await s.setAdmin('tester', password)
+  const server = makeApp({ store: s, dist })
+  await new Promise((ready) => server.listen(0, '127.0.0.1', ready))
+  open.push(server)
+  return [s, `http://127.0.0.1:${server.address().port}`]
+}
+const open = []
+const call = (path, { method = 'GET', body, cookie, origin, type = 'application/json', at = base } = {}) =>
+  fetch(at + path, {
+    method,
+    headers: { ...(method !== 'GET' && { origin: origin ?? at, 'content-type': type }), ...(cookie && { cookie }) },
+    body: body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body),
+  })
+const login = async (at = base) => {
+  const got = await call('/api/login', { method: 'POST', body: { name: 'tester', password }, at })
+  assert.equal(got.status, 200)
+  return got.headers.get('set-cookie').split(';')[0]
+}
+
+before(async () => {
+  ;[store, base] = await site()
+})
+after(() => open.forEach((s) => s.close()))
+
+test('visitors see only what is approved', async () => {
+  assert.equal((await call('/api/places', { method: 'POST', body: good })).status, 201)
+  const seen = await (await call('/api/places')).json()
+  assert.deepEqual(seen.map((p) => p.id), ['ravi-balur'])
+})
+
+test('what is sent cannot approve itself or choose its id', async () => {
+  await call('/api/places', { method: 'POST', body: { ...good, name: 'x', approved: true, id: 'ravi-balur' } })
+  const sent = store.all().find((p) => p.name === 'x')
+  assert.equal(sent.approved, false)
+  assert.notEqual(sent.id, 'ravi-balur')
+})
+
+test('wrong data is refused', async () => {
+  for (const change of [{ name: ' ' }, { text: '' }, { by: '' }, { at: null }, { at: [91, 0] }, { at: ['1', 2] }, { at: [1, 2, 3] }, { name: 'x'.repeat(121) }, { text: 5 }])
+    assert.equal((await call('/api/places', { method: 'POST', body: { ...good, ...change } })).status, 400, JSON.stringify(change).slice(0, 40))
+  assert.equal((await call('/api/places', { method: 'POST', body: '{' })).status, 400)
+  assert.equal((await call('/api/places', { method: 'POST', body: 'null' })).status, 400)
+  assert.equal((await call('/api/places', { method: 'POST', body: good, type: 'text/plain' })).status, 415)
+  assert.equal((await call('/api/places', { method: 'POST', body: { ...good, text: 'x'.repeat(200000) } })).status, 413)
+})
+
+test('everything of the admin needs a login', async () => {
+  const id = store.all()[0].id
+  for (const [method, path] of [['GET', '/api/admin/places'], ['GET', '/api/admin/views'], ['PUT', `/api/admin/places/${id}`], ['DELETE', `/api/admin/places/${id}`], ['POST', '/api/logout']])
+    for (const cookie of [undefined, 'madhil=', 'madhil=made-up'])
+      assert.equal((await call(path, { method, cookie, body: method === 'PUT' ? { approved: true, seen: '' } : undefined })).status, 401, `${method} ${path}`)
+  assert.deepEqual(await (await call('/api/me')).json(), { name: null })
+})
+
+test('the login cookie is out of reach of scripts and other sites', async () => {
+  const got = await call('/api/login', { method: 'POST', body: { name: 'tester', password } })
+  assert.match(got.headers.get('set-cookie'), /HttpOnly; SameSite=Strict/)
+})
+
+test('approve, edit, hide and delete', async () => {
+  const cookie = await login()
+  await call('/api/places', { method: 'POST', body: { ...good, name: 'flow' } })
+  let place = (await (await call('/api/admin/places', { cookie })).json()).find((p) => p.name === 'flow')
+  const path = `/api/admin/places/${place.id}`
+  const names = async () => (await (await call('/api/places')).json()).map((p) => p.name)
+  const old = place.changed
+  place = await (await call(path, { method: 'PUT', cookie, body: { seen: place.changed, approved: true } })).json()
+  assert.ok((await names()).includes('flow'))
+  assert.equal((await call(path, { method: 'PUT', cookie, body: { seen: old, place: good } })).status, 409)
+  place = await (await call(path, { method: 'PUT', cookie, body: { seen: place.changed, place: { ...good, name: 'flow 2' } } })).json()
+  assert.ok(place.approved)
+  assert.ok((await names()).includes('flow 2'))
+  place = await (await call(path, { method: 'PUT', cookie, body: { seen: place.changed, approved: false } })).json()
+  assert.ok(!(await names()).includes('flow 2'))
+  assert.equal((await call(path, { method: 'DELETE', cookie })).status, 200)
+  assert.equal((await call(path, { method: 'DELETE', cookie })).status, 404)
+  const record = store.log().filter((l) => l.place === place.id)
+  assert.deepEqual(record.map((l) => l.action), ['sent', 'approved', 'edited', 'hidden', 'deleted'])
+  assert.equal(record.at(-1).admin, 'tester')
+  assert.equal(JSON.parse(record.at(-1).before).name, 'flow 2')
+})
+
+test('another site cannot act with the login', async () => {
+  const cookie = await login()
+  const { id, changed } = store.all()[0]
+  for (const origin of ['https://evil.example', 'null', ''])
+    assert.equal((await call(`/api/admin/places/${id}`, { method: 'PUT', cookie, origin, body: { seen: changed, approved: true } })).status, 403)
+})
+
+test('logging out, and a new password, end the login', async () => {
+  const [s, at] = await site()
+  let cookie = await login(at)
+  await call('/api/logout', { method: 'POST', cookie, at })
+  assert.equal((await call('/api/admin/places', { cookie, at })).status, 401)
+  cookie = await login(at)
+  assert.equal((await call('/api/admin/places', { cookie, at })).status, 200)
+  await s.setAdmin('tester', password)
+  assert.equal((await call('/api/admin/places', { cookie, at })).status, 401)
+})
+
+test('guessing passwords is stopped, also many at once', async () => {
+  const [, at] = await site()
+  const tries = await Promise.all(
+    Array.from({ length: 12 }, () => call('/api/login', { method: 'POST', body: { name: 'tester', password: 'wrong' }, at })),
+  )
+  assert.ok(tries.every((r) => r.status === 401 || r.status === 429))
+  assert.ok(tries.filter((r) => r.status === 401).length <= 5)
+  for (let i = 0; i < 5; i++) await call('/api/login', { method: 'POST', body: { name: 'tester', password: 'wrong' }, at })
+  assert.equal((await call('/api/login', { method: 'POST', body: { name: 'tester', password }, at })).status, 429)
+})
+
+test('an unknown name is answered like a wrong password', async () => {
+  const [, at] = await site()
+  const a = await call('/api/login', { method: 'POST', body: { name: 'nobody', password }, at })
+  const b = await call('/api/login', { method: 'POST', body: { name: 'tester', password: 'wrong' }, at })
+  assert.equal(a.status, b.status)
+  assert.equal(await a.text(), await b.text())
+})
+
+test('too many sent from one place are stopped', async () => {
+  const [, at] = await site()
+  const got = []
+  for (let i = 0; i < 22; i++) got.push((await call('/api/places', { method: 'POST', body: good, at })).status)
+  assert.deepEqual([got[19], got[20], got[21]], [201, 429, 429])
+})
+
+test('views are counted page by page, and each visitor once', async () => {
+  const [, at] = await site()
+  const view = (page, cookie) => call('/api/views', { method: 'POST', body: { page }, cookie, at })
+  const first = await view('home')
+  const a = first.headers.get('set-cookie').split(';')[0]
+  assert.match(first.headers.get('set-cookie'), /HttpOnly; SameSite=Strict/)
+  await view('home', a)
+  await view('learn', a)
+  const b = (await view('home')).headers.get('set-cookie').split(';')[0]
+  assert.notEqual(a, b)
+  const cookie = await login(at)
+  assert.equal((await view('home', `${b}; ${cookie}`)).status, 200)
+  for (const page of ['admin', 'made-up', undefined, 5]) assert.equal((await view(page, a)).status, 400)
+  assert.notEqual((await view('scan', 'visitor=<script>')).headers.get('set-cookie').split(';')[0], 'visitor=<script>')
+  const got = await (await call('/api/admin/views', { cookie, at })).json()
+  assert.deepEqual([got.views, got.visitors], [5, 3])
+  assert.deepEqual(Object.fromEntries(got.pages.map((p) => [p.page, [p.views, p.visitors]])), { home: [3, 2], learn: [1, 1], scan: [1, 1] })
+})
+
+test('downloads are counted apart from views', async () => {
+  const [, at] = await site()
+  const take = (file, cookie) => call('/api/downloads', { method: 'POST', body: { file }, cookie, at })
+  const a = (await take('image')).headers.get('set-cookie').split(';')[0]
+  await take('image', a)
+  await take('cards', a)
+  await take('image')
+  for (const file of ['home', 'made-up', undefined]) assert.equal((await take(file, a)).status, 400)
+  const cookie = await login(at)
+  await take('image', `${a}; ${cookie}`)
+  const got = await (await call('/api/admin/views', { cookie, at })).json()
+  assert.deepEqual(Object.fromEntries(got.downloads.map((d) => [d.file, [d.times, d.visitors]])), { image: [3, 2], cards: [1, 1] })
+  assert.equal(got.views, 0)
+})
+
+test('views sent without end are stopped', async () => {
+  const [s, at] = await site()
+  const got = await Promise.all(Array.from({ length: 310 }, () => call('/api/views', { method: 'POST', body: { page: 'home' }, at })))
+  assert.equal(got.filter((r) => r.status === 200).length, 300)
+  assert.equal(s.views().views, 300)
+})
+
+test('words are kept as words, not as commands', async () => {
+  const name = `'); DROP TABLE places; --`
+  await call('/api/places', { method: 'POST', body: { ...good, name, text: '<img src=x onerror=alert(1)>' } })
+  assert.ok(store.all().some((p) => p.name === name))
+})
+
+test('only the files of the site are given', async () => {
+  const raw = (path) =>
+    new Promise((done) => {
+      let all = ''
+      const c = connect(new URL(base).port, '127.0.0.1', () => c.write(`GET ${path} HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n`))
+      c.on('data', (d) => (all += d)).on('close', () => done(all))
+    })
+  for (const path of ['/../secret.txt', '/%2e%2e/secret.txt', '/..%2fsecret.txt', '/assets/..%2f..%2fsecret.txt', '/..%5csecret.txt', '/.git/config', '/%00', '/%'])
+    assert.doesNotMatch(await raw(path), /secret(?!\.)|HTTP\/1.1 (200|500)/, path)
+  const page = await call('/')
+  assert.match(await page.text(), /<html data-store/)
+  assert.equal(page.headers.get('x-frame-options'), 'DENY')
+  assert.equal(await (await call('/assets/a.js')).text(), '1')
+})
+
+test('no password can be read in the database', async () => {
+  const file = join(dir, 'kept', 'a.db')
+  const s = openStore(file)
+  await s.setAdmin('tester', password)
+  const token = await s.login('tester', password)
+  s.close()
+  const kept = readFileSync(file).toString('latin1')
+  assert.ok(kept.includes('tester'))
+  assert.ok(!kept.includes(password))
+  assert.ok(!kept.includes(token))
+})

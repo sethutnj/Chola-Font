@@ -5,6 +5,7 @@ import logoTimes from './assets/logo-time.png'
 import tree from './assets/banana-tree.png'
 import treeLines from './assets/banana-lines.svg?url'
 import figure from './assets/about-1.png'
+import AdminPage from './AdminPage.jsx'
 import AboutPage from './AboutPage.jsx'
 import ContactPage from './ContactPage.jsx'
 import DownloadPage from './DownloadPage.jsx'
@@ -20,10 +21,8 @@ import PracticePage from './PracticePage.jsx'
 import ScanPage from './ScanPage.jsx'
 import TemplePage from './TemplePage.jsx'
 import TypingPage from './TypingPage.jsx'
-
-// 'practice' is reached from the learn page, and 'learn' stays marked in the menu there.
-// 'mark' and 'temple' are in no menu: the club opens them by their address, #/mark and #/temple
-const PAGES = ['enter', 'learn', 'practice', 'about', 'download', 'contact', 'scan', 'mark', 'temple']
+import { COUNTED, PAGES } from './pages.js'
+import { ask, hasStore } from './temple/store.js'
 
 function readPage() {
   const name = window.location.hash.replace(/^#\/?/, '')
@@ -162,6 +161,10 @@ export default function App() {
   const page = usePage()
   // Before the page is painted, so the other light never flashes
   useLayoutEffect(() => lampFor(page), [page])
+  // Counted in the site's own database, where there is one
+  useEffect(() => {
+    if (hasStore() && COUNTED.includes(page)) ask('views', 'POST', { page })
+  }, [page])
   return (
     <main className="screen">
       {page !== 'home' && <Diamonds edge="top-edge" />}
@@ -183,6 +186,7 @@ export default function App() {
       {page === 'scan' && <ScanPage />}
       {page === 'mark' && <MarkPage />}
       {page === 'temple' && <TemplePage />}
+      {page === 'admin' && <AdminPage />}
     </main>
   )
 }
