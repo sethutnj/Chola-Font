@@ -1,3 +1,4 @@
+import { VIMANA } from './vimana.js'
 import file from '../assets/ground.bin?url'
 
 // The map's own ground: sea, land, rivers, main roads and the names of towns. The lines are from OpenStreetMap (ODbL),
@@ -82,7 +83,8 @@ export const loadGround = () => {
       .map(([name, , lat, lon, known]) => ({ name: name.split(/[(,]/)[0].trim(), at: flat([lat, lon]), known })),
     names: new Map(),
     holy: towns
-      .filter(([, , , , , town]) => !town)
+      // The list has a few temple tanks too
+      .filter(([name, , , , , town]) => !town && !name.endsWith('குளம்'))
       .map(([name, , lat, lon, known]) => ({ name, at: [lat, lon], flat: flat([lat, lon]), known })),
     spots: new Map(),
   }))
@@ -90,11 +92,11 @@ export const loadGround = () => {
   return loading
 }
 
-const DAY = { sea: '#4db3f7', land: '#f0ede4', sand: '#f8dc9a', wood: '#bfdfa6', river: '#7fcbfa', road: '#ffffff', edge: '#d9d5ca', name: '#33383f', halo: '#faf9f5' }
-const LAMP = { sea: '#123a5c', land: '#20242b', sand: '#5a5138', wood: '#263c2d', river: '#275a80', road: '#4b525e', edge: '#15181d', name: '#e8ebf0', halo: '#20242b' }
+const DAY = { sea: ['#7fd3fb', '#45adf5'], land: '#f1eee7', sand: '#fbdf9f', wood: '#cbe4b8', river: '#8dd2fa', road: '#ffffff', edge: '#e3dfd5', name: '#5a616b', strong: '#23272e', halo: '#f7f5f0' }
+const LAMP = { sea: ['#174a72', '#103350'], land: '#20242b', sand: '#5a5138', wood: '#263c2d', river: '#275a80', road: '#4b525e', edge: '#15181d', name: '#b4bcc8', strong: '#eef1f5', halo: '#20242b' }
 
 const FONT = "system-ui, 'Noto Sans Tamil', sans-serif"
-const size = (known) => (known >= 36 ? 17 : known >= 18 ? 15 : 13)
+const size = (known) => (known >= 36 ? 15 : known >= 18 ? 13 : 12)
 
 // Which names have room at this nearness: the better known first. Worked out once for the whole
 // land, so that no name comes or goes while the map is dragged
@@ -103,16 +105,16 @@ function names(ground, brush, z) {
   const had = ground.names.get(step)
   if (had) return had
   const world = 256 * 2 ** step
-  const least = step < 8 ? 24 : step < 9.5 ? 14 : step < 11 ? 8 : 0
+  const least = step < 8 ? 24 : step < 9.5 ? 16 : step < 11 ? 9 : 0
   const taken = new Map()
   const got = []
   for (const town of ground.towns) {
     if (town.known < least) continue
     const tall = size(town.known)
-    brush.font = `${tall}px ${FONT}`
+    brush.font = `600 ${tall}px ${FONT}`
     const wide = brush.measureText(town.name).width
     const [x, y] = [town.at[0] * world, town.at[1] * world]
-    const box = [x - wide / 2 - 16, y - 16, x + wide / 2 + 16, y + tall + 22]
+    const box = [x - wide / 2 - 34, y - 34, x + wide / 2 + 34, y + tall + 40]
     const cells = []
     for (let i = Math.floor(box[0] / 120); i <= Math.floor(box[2] / 120); i++) {
       for (let j = Math.floor(box[1] / 120); j <= Math.floor(box[3] / 120); j++) cells.push(`${i},${j}`)
@@ -134,7 +136,7 @@ export function temples(ground, z) {
   const world = 256 * 2 ** step
   const taken = new Set()
   const got = ground.holy.filter(({ flat: [x, y] }) => {
-    const [i, j] = [Math.round((x * world) / 30), Math.round((y * world) / 30)]
+    const [i, j] = [Math.round((x * world) / 40), Math.round((y * world) / 40)]
     for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) if (taken.has(`${i + a},${j + b}`)) return false
     taken.add(`${i},${j}`)
     return true
@@ -143,26 +145,36 @@ export function temples(ground, z) {
   return got
 }
 
-const TOWER = new Path2D('M-6 7h12M-5 7l1.5 -5h7l1.5 5M-3 2l1 -4h4l1 4M-1.3 -2v-3h2.6v3M0 -5v-2.5M-1.5 7V4.5h3V7')
+const TOWER = VIMANA.map(([colour, line]) => [colour, new Path2D(line)])
 
 /** The temples as small round marks, drawn over everything else */
-export function drawTemples(brush, ground, view, w, h, chosen) {
+export function drawTemples(brush, ground, view, w, h, chosen, without) {
   const world = 256 * 2 ** view.z
   for (const temple of temples(ground, view.z)) {
+    if (temple.name === without) continue
     const x = (temple.flat[0] - view.x) * world + w / 2
     const y = (temple.flat[1] - view.y) * world + h / 2
     if (x < -20 || x > w + 20 || y < -20 || y > h + 20) continue
-    brush.beginPath()
-    brush.arc(x, y, 13, 0, 2 * Math.PI)
-    brush.fillStyle = temple.name === chosen ? '#1a86ee' : '#e0852b'
-    brush.fill()
-    brush.strokeStyle = '#ffffff'
-    brush.lineWidth = 2.5
-    brush.stroke()
     brush.save()
-    brush.translate(x, y - 0.5)
-    brush.lineWidth = 1.2
-    brush.stroke(TOWER)
+    brush.translate(x, y)
+    brush.beginPath()
+    brush.arc(0, 0, 16, 0, 2 * Math.PI)
+    brush.shadowColor = 'rgb(20 40 70 / 35%)'
+    brush.shadowBlur = 6
+    brush.shadowOffsetY = 2
+    brush.fillStyle = temple.name === chosen ? '#1a86ee' : '#ffffff'
+    brush.fill()
+    brush.shadowColor = 'transparent'
+    brush.beginPath()
+    brush.arc(0, 0, 13.5, 0, 2 * Math.PI)
+    brush.fillStyle = '#fdf0d5'
+    brush.fill()
+    brush.scale(0.44, 0.44)
+    brush.translate(-24, -24.5)
+    for (const [colour, line] of TOWER) {
+      brush.fillStyle = colour
+      brush.fill(line)
+    }
     brush.restore()
   }
 }
@@ -174,7 +186,9 @@ export function drawGround(brush, ground, view, w, h, lamp, named = true, told =
   const [left, top] = [view.x * world - w / 2, view.y * world - h / 2]
   const seen = [(left - 20) / world, (top - 20) / world, (left + w + 20) / world, (top + h + 20) / world]
   const level = view.z < 9.5 ? 2 : view.z < 12 ? 1 : 0
-  brush.fillStyle = colour.sea
+  const deep = brush.createLinearGradient(0, 0, w, h)
+  colour.sea.forEach((c, i) => deep.addColorStop(i, c))
+  brush.fillStyle = deep
   brush.fillRect(0, 0, w, h)
   const draw = (chosen) => {
     brush.beginPath()
@@ -198,7 +212,7 @@ export function drawGround(brush, ground, view, w, h, lamp, named = true, told =
   // The shore is a strip of sand, half of it under the land
   draw((kind) => kind === COAST || kind === ISLAND)
   brush.strokeStyle = colour.sand
-  brush.lineWidth = 4 + 10 * near
+  brush.lineWidth = 9 + 14 * near
   brush.stroke()
   brush.fillStyle = colour.land
   brush.fill()
@@ -211,10 +225,10 @@ export function drawGround(brush, ground, view, w, h, lamp, named = true, told =
   fill(LAKE, colour.river)
   stroke((kind) => kind === RIVER, colour.river, 1 + 3.5 * near)
   const small = view.z > 9
-  if (small) stroke((kind) => kind === ROAD, colour.edge, 2.2 + 3.6 * near)
-  stroke((kind) => kind === GREAT, colour.edge, 2.8 + 5.2 * near)
-  if (small) stroke((kind) => kind === ROAD, colour.road, 1 + 2.6 * near)
-  stroke((kind) => kind === GREAT, colour.road, 1.4 + 4 * near)
+  if (small) stroke((kind) => kind === ROAD, colour.edge, 2.4 + 5.4 * near)
+  stroke((kind) => kind === GREAT, colour.edge, 4.2 + 9 * near)
+  if (small) stroke((kind) => kind === ROAD, colour.road, 1.4 + 4.6 * near)
+  stroke((kind) => kind === GREAT, colour.road, 3 + 8 * near)
   if (!named) return
   brush.textAlign = 'center'
   brush.textBaseline = 'top'
@@ -223,10 +237,10 @@ export function drawGround(brush, ground, view, w, h, lamp, named = true, told =
     if (told && Math.abs(town.at[0] - told.x) + Math.abs(town.at[1] - told.y) < 1e-7) continue
     if (x < -town.wide || x > w + town.wide || y < -40 || y > h + 10) continue
     brush.beginPath()
-    brush.arc(x, y, town.known >= 36 ? 3.5 : 2.5, 0, 2 * Math.PI)
-    brush.fillStyle = colour.name
+    brush.arc(x, y, town.known >= 36 ? 3 : 2, 0, 2 * Math.PI)
+    brush.fillStyle = town.known >= 36 ? colour.strong : colour.name
     brush.fill()
-    brush.font = `${town.tall}px ${FONT}`
+    brush.font = `${town.known >= 36 ? 600 : 400} ${town.tall}px ${FONT}`
     brush.strokeStyle = colour.halo
     brush.lineWidth = 4
     brush.strokeText(town.name, x, y + 5)

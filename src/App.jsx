@@ -166,8 +166,14 @@ function Home() {
 
 export default function App() {
   const page = usePage()
-  // The map has its own colours, but not an inscription opened from it
-  const [reading, setReading] = useState(false)
+  // The map stands alone, without the menu
+  const bare = page === 'map'
+  // Where the map's back button leads: the page before, or home when the map was opened directly
+  const walked = useRef([])
+  useEffect(() => {
+    if (walked.current.at(-1) !== page) walked.current.push(page)
+  }, [page])
+  const back = () => (walked.current.length > 1 ? history.back() : (window.location.hash = '#/'))
   // Before the page is painted, so the other light never flashes
   useLayoutEffect(() => lampFor(page), [page])
   // Counted in the site's own database, where there is one
@@ -175,16 +181,16 @@ export default function App() {
     if (hasStore() && COUNTED.includes(page)) ask('views', 'POST', { page })
   }, [page])
   return (
-    <main className={page === 'map' && !reading ? 'screen on-map' : 'screen'}>
+    <main className="screen">
       {!['home', 'map'].includes(page) && <Diamonds edge="top-edge" />}
       {/* The temple stands at the foot of the contact page, and the map fills its own */}
       {!['home', 'contact', 'map'].includes(page) && <Diamonds edge="foot-edge" />}
-      {page !== 'home' && (
+      {page !== 'home' && !bare && (
         <a className="logo" href="#/">
           <img src={logo} alt="மதில்" />
         </a>
       )}
-      {page !== 'home' && <Menu page={page === 'practice' ? 'learn' : page} />}
+      {page !== 'home' && !bare && <Menu page={page === 'practice' ? 'learn' : page} />}
       {page === 'home' && <Home />}
       {page === 'enter' && <TypingPage />}
       {page === 'learn' && <LearnPage />}
@@ -193,7 +199,7 @@ export default function App() {
       {page === 'download' && <DownloadPage />}
       {page === 'contact' && <ContactPage />}
       {page === 'scan' && <ScanPage />}
-      {page === 'map' && <MapPage onRead={setReading} />}
+      {page === 'map' && <MapPage onBack={back} />}
       {page === 'mark' && <MarkPage />}
       {page === 'temple' && <TemplePage />}
       {page === 'admin' && <AdminPage />}

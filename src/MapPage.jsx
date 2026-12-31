@@ -1,7 +1,11 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { Full } from './temple/Full.jsx'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import logo from './assets/logo.png'
+import Lamp from './Lamp.jsx'
+import Art from './temple/Art.jsx'
 import LiveMap from './temple/LiveMap.jsx'
+import Reader from './temple/Reader.jsx'
 import SearchPlace from './temple/SearchPlace.jsx'
+import { KOVIL, WHOLE, ofKovil } from './temple/campus.js'
 import { loadGround } from './temple/ground.js'
 import { VAGUE, distances, follow, metres } from './temple/near.js'
 import { readPlaces } from './temple/store.js'
@@ -21,20 +25,13 @@ const CITIES = [
   ['சிதம்பரம்', 'நடராசர் கோயில்', [11.3995, 79.6909]],
 ].map(([name, about, at]) => ({ name, about, at }))
 
-const ICONS = {
-  stone: 'M6 21V8a6 6 0 0 1 12 0v13M4 21h16M9 10h6M9 13.5h6M9 17h4',
-  temple: 'M4 21h16M5.5 21l2-7h9l2 7M8.5 14l1.3-5h4.4l1.3 5M10.5 9V5.5h3V9M12 5.5V3M10.5 21v-3.5h3V21',
-  city: 'M4 21V11l4-3 4 3v10M12 21V7l4-3 4 3v14M3 21h18M7 13.5h2M7 17h2M15 10h2M15 14h2M15 18h2',
-  here: 'M12 3v3M12 18v3M3 12h3M18 12h3M12 7a5 5 0 1 0 0 10a5 5 0 1 0 0-10z',
-}
-const Icon = ({ name }) => (
-  <svg viewBox="0 0 24 24" aria-hidden="true">
-    <path d={ICONS[name]} />
-  </svg>
-)
-
 const SEE = 'வரைபடத்தில் காண்க'
-const KINDS = { stone: 'கல்வெட்டு', temple: 'கோவில்' }
+// The towns whose temples can be listed alone, and how far around them, in metres
+const AROUND = 15000
+const TOWNS = CITIES.filter(({ name }) => ['தஞ்சாவூர்', 'கும்பகோணம்', 'திருவாரூர்', 'நாகப்பட்டினம்', 'சிதம்பரம்'].includes(name))
+const BIG = { name: KOVIL, at: [10.7826, 79.1314], icon: 'temple', sub: 'கோவில்' }
+const counted = (many) => (many === 1 ? '1 கல்வெட்டு உள்ளது' : `${many} கல்வெட்டுகள் உள்ளன`)
+const KINDS = { stone: 'கல்வெட்டு', temple: 'கோவில்', city: 'சோழர் நகரம்' }
 const TABS = [
   ['stone', 'கல்வெட்டுகள்'],
   ['temple', 'கோவில்கள்'],
@@ -42,7 +39,7 @@ const TABS = [
 ]
 
 /** Every kept inscription as a point on a map over the whole page, with the temples and towns around it */
-export default function MapPage({ onRead }) {
+export default function MapPage({ onBack }) {
   const [places, setPlaces] = useState([])
   const [show, setShow] = useState({ places: CITIES.slice(0, 5).map((c) => c.at), close: 12, key: 0 })
   const bring = (list, close = CLOSE) => setShow((s) => ({ places: list, close, key: s.key + 1 }))
@@ -76,8 +73,10 @@ export default function MapPage({ onRead }) {
   const [fresh, setFresh] = useState(0) // empties the search field
   const seek = () => {
     touched.current = true
+    if (opened) close()
     setFound(null)
     setChosen(null)
+    setTown(null)
     setFresh((n) => n + 1)
     // Browsers tell the place only to a safe address
     if (!window.isSecureContext) return setState('closed')
@@ -93,24 +92,39 @@ export default function MapPage({ onRead }) {
     phone.current = mine
   }
   const from = found ?? here
+  // From afar the Periya Kovil is one mark for all its inscriptions; near by each stands on its own place
+  const stones = useMemo(() => ofKovil(places), [places])
   const [tab, setTab] = useState('stone')
+  // The temples of one town only, or of the whole land
+  const [town, setTown] = useState(null)
+  const towns = useMemo(
+    () => TOWNS.map((c) => ({ ...c, holy: distances(holy, c).filter(({ far }) => far < AROUND) })).filter((c) => c.holy.length),
+    [holy],
+  )
   const rows = useMemo(() => {
     if (tab === 'city') {
       return CITIES.map((city) => ({ ...city, icon: 'city', close: 12, sub: city.about }))
     }
     if (tab === 'temple') {
-      return distances(holy, from ?? { at: TEMPLE })
-        .slice(0, 20)
-        .map(({ place, far }) => ({ ...place, icon: 'temple', close: 16.5, sub: from ? metres(far) : SEE }))
+      const all = towns.find((c) => c.name === town)?.holy ?? distances(holy, from ?? { at: TEMPLE }).slice(0, 25)
+      return all
+        .map(({ place, far }) => ({ ...place, icon: 'temple', close: 13.4, sub: town ? `${town} · ${metres(far)}` : from ? metres(far) : KINDS.temple }))
     }
-    const near = from ? distances(places, from) : places.filter((p) => p.at).map((place) => ({ place }))
-    return [...near, ...places.filter((p) => !p.at).map((place) => ({ place }))].map(({ place, far }) => ({
+    const all = places.map((p) => stones.find(({ id }) => id === p.id) ?? p)
+    const near = from ? distances(all, from) : all.filter((p) => p.at).map((place) => ({ place }))
+    return [...near, ...all.filter((p) => !p.at).map((place) => ({ place }))].map(({ place, far }) => ({
       ...place,
       icon: 'stone',
       close: CLOSE,
-      sub: !place.at ? 'இடம் இன்னும் குறிக்கவில்லை' : far === undefined ? SEE : metres(far),
+      sub: !place.at
+        ? 'இடம் இன்னும் குறிக்கவில்லை'
+        : place.rough
+          ? `${place.where} · தோராயமான இடம்`
+          : far === undefined
+            ? (place.where ?? SEE)
+            : metres(far),
     }))
-  }, [tab, holy, places, from])
+  }, [tab, holy, places, from, town, towns, stones])
 
   // Once per press: the phone with the nearest inscriptions; one far away would show the whole country
   useEffect(() => {
@@ -126,32 +140,49 @@ export default function MapPage({ onRead }) {
   const [chosen, setChosen] = useState(null)
   const [opened, setOpened] = useState(null)
   const full = places.find((p) => p.id === opened)
+  // The same map goes up to the temple, where its inscriptions show
+  const enter = () => {
+    setChosen(null)
+    setTab('stone')
+    bring(WHOLE, 20)
+  }
   // The phone's own back button closes the inscription, not the map
   const isFull = Boolean(full)
-  useLayoutEffect(() => {
-    onRead(isFull)
-    return () => onRead(false)
-  }, [isFull, onRead])
   useEffect(() => {
-    if (!isFull) return
-    if (!history.state?.full) history.pushState({ full: true }, '')
-    const back = () => setOpened(null)
+    if (isFull && !history.state?.full) history.pushState({ full: true }, '')
+  }, [isFull])
+  useEffect(() => {
+    const back = () => {
+      if (history.state?.full) return
+      setOpened(null)
+      setTall(false)
+      setChosen((c) => (c?.id ? null : c))
+    }
     window.addEventListener('popstate', back)
     return () => window.removeEventListener('popstate', back)
-  }, [isFull])
+  }, [])
   const close = () => {
     setOpened(null)
+    setTall(false)
     if (history.state?.full) history.back()
   }
 
   const marked = useMemo(() => places.filter((p) => p.at), [places])
+  const marks = useMemo(() => {
+    const others = marked.filter((p) => !stones.some(({ id }) => id === p.id))
+    const near = stones.map((p) => ({ ...p, seen: 'near' }))
+    // Among the temples it is drawn already
+    const far = stones.length && tab !== 'temple' ? [{ ...BIG, id: KOVIL, many: stones.length, seen: 'far' }] : []
+    return [...others, ...near, ...far]
+  }, [marked, stones, tab])
   const choose = (row, near) => {
     touched.current = true
-    // Nothing to see on the map: its words at once
-    if (!row.at) return setOpened(row.id)
     setTall(false)
     setChosen(row)
-    bring([row.at], near)
+    // An inscription is read at once, beside its point; the others get a card
+    if (row.id) setOpened(row.id)
+    else if (opened) close()
+    if (row.at) bring([row.at], near)
   }
   const page = useRef(null)
   const side = useRef(null)
@@ -162,11 +193,17 @@ export default function MapPage({ onRead }) {
     panel.current?.querySelector('.is-chosen')?.scrollIntoView({ block: 'nearest' })
   }, [chosen])
 
-  // How much of the map the panel covers: its left side, or on upright screens its foot
+  // How much of the map the panels cover: its left side, or on upright screens its foot. Their own sizes are
+  // asked for, since they may still be sliding in
   const pads = () => {
-    const [all, field, foot] = [side.current.parentElement, side.current.querySelector('.map-search'), side.current.querySelector('.map-panel')].map((el) => el.getBoundingClientRect())
-    if (foot.width < all.width * 0.6) return { left: foot.right - all.left, right: 60, top: all.height * 0.2, bottom: 0 }
-    return { left: 0, right: 0, top: field.bottom - all.top + 60, bottom: all.bottom - foot.top }
+    const left = side.current
+    const all = left.parentElement
+    // The reading covers the map; its point waits in the middle for the way back
+    if (left.offsetWidth < all.clientWidth * 0.6) {
+      return { left: left.offsetLeft + left.offsetWidth, right: 60, top: all.clientHeight * 0.2, bottom: 0 }
+    }
+    const field = left.querySelector('.map-search')
+    return { left: 0, right: 0, top: left.offsetTop + field.offsetTop + field.offsetHeight + 60, bottom: panel.current.offsetHeight }
   }
 
   // Dragging the handle up or down opens or folds the list
@@ -184,25 +221,27 @@ export default function MapPage({ onRead }) {
   else if (state === 'refused') says = 'இருப்பிடத்துக்கு அனுமதி இல்லை. உலாவியின் அமைப்பில் அனுமதி தந்து மீண்டும் முயலுக'
   else if (state === 'seeking') says = 'இருப்பிடம் தேடுகிறது…'
   else if (here?.off > VAGUE) says = `இருப்பிடம் தெளிவாக இல்லை (±${metres(here.off)}). திறந்த வெளியில் சற்று நிற்க`
-  const near = found ? `${found.name} அருகில்` : here ? 'உங்கள் அருகில்' : ''
+  const near = town && tab === 'temple' ? `${town} கோவில்கள்` : found ? `${found.name} அருகில்` : here ? 'உங்கள் அருகில்' : ''
 
   const card = useMemo(
     () =>
-      chosen && {
+      chosen &&
+      !chosen.id && {
         at: chosen.at,
-        high: Boolean(chosen.id),
+        above: marks.some(({ id }) => id === chosen.name),
         content: (
           <>
             <span className={`map-round of-${chosen.icon}`}>
-              <Icon name={chosen.icon} />
+              <Art name={chosen.icon} />
             </span>
             <p>
               {chosen.name}
-              {chosen.sub && <small>{chosen.sub}</small>}
+              {chosen.sub && <small>{chosen.name === KOVIL && stones.length ? counted(stones.length) : chosen.sub}</small>}
+              {chosen.name !== KOVIL && chosen.sub !== KINDS[chosen.icon] && <i>{KINDS[chosen.icon]}</i>}
             </p>
-            {chosen.id && (
-              <button type="button" className="map-read" onClick={() => setOpened(chosen.id)}>
-                வாசிக்க
+            {chosen.name === KOVIL && (
+              <button type="button" className="map-enter" onClick={enter}>
+                கல்வெட்டு இருக்கும் இடம் காண்க
               </button>
             )}
             <button type="button" className="map-shut" aria-label="மூடுக" onClick={() => setChosen(null)}>
@@ -213,19 +252,15 @@ export default function MapPage({ onRead }) {
           </>
         ),
       },
-    [chosen],
+    [chosen, stones],
   )
 
   return (
     <>
-      {full && (
-        <section className="scan is-full">
-          <Full key={full.id} place={full} again="வரைபடம்" onAgain={close} />
-        </section>
-      )}
-      <section className="map-page" ref={page} hidden={isFull}>
+      <section className="map-page" ref={page}>
+        <h1>கல்வெட்டு வரைபடம்</h1>
         <LiveMap
-          marks={marked}
+          marks={marks}
           here={here}
           found={found}
           chosen={chosen?.id ?? chosen?.name}
@@ -233,15 +268,20 @@ export default function MapPage({ onRead }) {
           card={card}
           holy={tab === 'temple'}
           pads={pads}
-          onChoose={(id) => choose({ ...marked.find((p) => p.id === id), icon: 'stone', sub: 'கல்வெட்டு' }, 'same')}
+          onChoose={(id) => choose(id === KOVIL ? BIG : { ...marks.find((p) => p.id === id), icon: 'stone', sub: 'கல்வெட்டு' }, 'same')}
           onTemple={(temple) => (temple ? choose({ ...temple, icon: 'temple', sub: 'கோவில்' }, 'same') : setChosen(null))}
         >
           {(zoom) => (
-            <div className={`map-side${tall ? ' is-tall' : ''}`} ref={side}>
-              <h1>
-                <Icon name="stone" />
-                கல்வெட்டு வரைபடம்
-              </h1>
+            <div className={`map-side${tall ? ' is-tall' : ''}${full ? ' is-reading' : ''}`} ref={side}>
+              <button type="button" className="map-place" onClick={seek}>
+                <span>
+                  <Art name="here" />
+                </span>
+                <span>
+                  <small>{found && !here ? 'தேடிய இடம்' : 'உங்கள் இருப்பிடம்'}</small>
+                  {found?.name ?? (here ? 'கண்டறியப்பட்டது' : 'என் அருகில் காண்க')}
+                </span>
+              </button>
               <SearchPlace
                 key={fresh}
                 places={marked}
@@ -249,8 +289,11 @@ export default function MapPage({ onRead }) {
                   touched.current = true
                   setTall(false)
                   if (town.id) return choose({ ...town, icon: 'stone', sub: 'கல்வெட்டு' }, CLOSE)
+                  if (town.name === KOVIL) return choose(BIG, 13.4)
+                  if (opened) close()
                   setChosen(null)
                   setFound(town)
+                  setTown(null)
                   bring([town.at], town.close)
                 }}
                 onClear={() => setFound(null)}
@@ -260,7 +303,7 @@ export default function MapPage({ onRead }) {
                   © OpenStreetMap
                 </a>
                 <button type="button" className="map-locate" aria-label="என் இருப்பிடம்" onClick={seek}>
-                  <Icon name="here" />
+                  <Art name="here" />
                 </button>
                 <div className="map-zoom">
                   <button type="button" aria-label="பெரிதாக்க" onClick={() => zoom(1)}>
@@ -285,22 +328,43 @@ export default function MapPage({ onRead }) {
                   onPointerCancel={() => (pulled.current = null)}
                   onKeyDown={(event) => ['Enter', ' '].includes(event.key) && setTall(!tall)}
                 />
+                <h2 className="map-first">அருகில் ஆராய்க</h2>
                 <div className="map-tabs">
                   <button type="button" className="map-near" onClick={seek}>
                     <span className="map-round">
-                      <Icon name="here" />
+                      <Art name="here" />
                     </span>
                     என் அருகில்
                   </button>
                   {TABS.map(([name, label]) => (
                     <button key={name} type="button" aria-pressed={tab === name} onClick={() => setTab(name)}>
                       <span className={`map-round of-${name}`}>
-                        <Icon name={name} />
+                        <Art name={name} />
                       </span>
                       {label}
                     </button>
                   ))}
                 </div>
+                {tab === 'temple' && towns.length > 0 && (
+                  <div className="map-chips">
+                    {[{ name: null, holy }, ...towns].map(({ name, at, holy: { length } }) => (
+                      <button
+                        key={name ?? ''}
+                        type="button"
+                        aria-pressed={town === name}
+                        onClick={(event) => {
+                          event.currentTarget.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' })
+                          setTown(name)
+                          setChosen(null)
+                          touched.current = true
+                          if (at) bring([at], 12)
+                        }}
+                      >
+                        {name ?? 'அனைத்தும்'} <small>{length}</small>
+                      </button>
+                    ))}
+                  </div>
+                )}
                 {says && (
                   <p className="map-says" role="status">
                     {says}
@@ -312,7 +376,7 @@ export default function MapPage({ onRead }) {
                     <li key={row.id ?? `${row.name}${row.at}`} className={chosen && chosen.name === row.name ? 'is-chosen' : undefined}>
                       <button type="button" onClick={() => choose(row.sub === SEE ? { ...row, sub: KINDS[row.icon] } : row, row.close)}>
                         <span className={`map-round of-${row.icon}`}>
-                          <Icon name={row.icon} />
+                          <Art name={row.icon} />
                         </span>
                         <span>
                           {row.name}
@@ -326,9 +390,31 @@ export default function MapPage({ onRead }) {
                   ))}
                 </ul>
               </div>
+              {full && (
+                <Reader
+                  key={full.id}
+                  place={full}
+                  sub={rows.find(({ id }) => id === full.id && full.at)?.sub.replace(SEE, KINDS.stone) ?? KINDS.stone}
+                  onClose={() => {
+                    setChosen(null)
+                    close()
+                  }}
+                />
+              )}
             </div>
           )}
         </LiveMap>
+        <header className="map-top">
+          <a href="#/">
+            <img src={logo} alt="மதில்" />
+          </a>
+          <button type="button" className="map-back" aria-label="பின் செல்க" onClick={() => (opened ? history.back() : onBack())}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M15 5l-7 7 7 7" />
+            </svg>
+          </button>
+          <Lamp />
+        </header>
       </section>
     </>
   )

@@ -1,4 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import Art from './Art.jsx'
+import { INSIDE, KOVIL, atKovil, drawKovil } from './campus.js'
 import { drawGround, drawTemples, flat, loadGround, temples, within } from './ground.js'
 
 // A small map of our own: a plain ground with few details, drawn by the site itself (ground.js). Only up close,
@@ -50,13 +52,21 @@ function makeMap(box, canvas, tell, pads) {
     }
     brush.setTransform(dots, 0, 0, dots, 0, 0)
     const lamp = 'lamp' in document.documentElement.dataset
-    const streets = view.z >= STREETS || view.z < 6 || !within(unflat(view.x, view.y))
+    // The Periya Kovil is drawn by the site itself, on its own ground
+    const kovil = ground && atKovil(view, w, h)
+    const inside = view.z >= INSIDE
+    const streets = !kovil && (view.z >= STREETS || view.z < 6 || !within(unflat(view.x, view.y)))
     if (ground) drawGround(brush, ground, view, w, h, lamp, !streets, marks.find((m) => m.el.className === 'map-found'))
     else brush.clearRect(0, 0, w, h)
     if (streets) street(lamp)
-    if (holy && ground) drawTemples(brush, ground, view, w, h, picked)
+    if (kovil) drawKovil(brush, view, w, h, lamp)
+    if (holy && ground) drawTemples(brush, ground, view, w, h, picked, inside && KOVIL)
     const world = SQUARE * 2 ** view.z
-    for (const { el, x, y, off, at } of marks) {
+    for (const { el, x, y, off, at, seen } of marks) {
+      if (seen && (seen === 'near') !== inside) {
+        el.style.visibility = 'hidden'
+        continue
+      }
       const dx = ((((x - view.x + 0.5) % 1) + 1) % 1) - 0.5
       el.style.transform = `translate3d(${Math.round(w / 2 + dx * world)}px, ${Math.round(h / 2 + (y - view.y) * world)}px, 0)`
       el.style.visibility = 'visible'
@@ -232,7 +242,7 @@ function makeMap(box, canvas, tell, pads) {
       marks = [...box.querySelectorAll('[data-at]')].map((el) => {
         const at = el.dataset.at.split(',').map(Number)
         const [x, y] = flat(at)
-        return { el, at, x, y, off: el.dataset.off === undefined ? undefined : Number(el.dataset.off) }
+        return { el, at, x, y, seen: el.dataset.seen, off: el.dataset.off === undefined ? undefined : Number(el.dataset.off) }
       })
       paint()
     },
@@ -245,9 +255,10 @@ function makeMap(box, canvas, tell, pads) {
 }
 
 /**
- * marks: [{ id, name, at }]; here: { at, off } of the phone, if known; found: { name, at } searched for.
+ * marks: [{ id, name, at, many, seen }], with `many` for a temple of so many inscriptions and `seen` 'near' or 'far' for
+ * one that shows only inside the Periya Kovil or only from farther off; here: { at, off } of the phone, if known; found: { name, at } searched for.
  * show: { places, close, key }: the places to bring into view whenever its key changes; close 'same' keeps the nearness.
- * card: { at, content, high } stands over a place, or if high over its mark. holy: shows the temples. pads() tells how much of each side is covered.
+ * card: { at, content, above } stands over a place, or above the mark that stands there. holy: shows the temples. pads() tells how much of each side is covered.
  * children(zoom) gives what stands on the map
  */
 export default function LiveMap({ marks, here, found, chosen, show, card, holy, pads, onChoose, onTemple, children }) {
@@ -270,12 +281,13 @@ export default function LiveMap({ marks, here, found, chosen, show, card, holy, 
     }
   }, [])
   useLayoutEffect(() => map.current.show(show.places, show.close), [show.key])
-  useLayoutEffect(() => map.current.mark(), [marks.map((m) => `${m.id}${m.at}`).join(), here, found, card])
+  useLayoutEffect(() => map.current.mark(), [marks.map((m) => `${m.id}${m.at}${m.many}`).join(), here, found, card])
   useLayoutEffect(() => map.current.temples(holy, chosen), [holy, chosen])
 
   const fingers = useRef(new Map())
   const moved = useRef(false)
   const trail = useRef([])
+  const tapped = useRef(null)
   const spot = (event) => {
     const all = box.current.getBoundingClientRect()
     return [event.clientX - all.left - all.width / 2, event.clientY - all.top - all.height / 2]
@@ -327,10 +339,26 @@ export default function LiveMap({ marks, here, found, chosen, show, card, holy, 
       event.preventDefault()
       const [x, y] = spot(event)
       map.current.stop()
-      map.current.move(0, 0, clamp(-event.deltaY * (event.deltaMode ? 0.05 : 0.004), -1, 1), x, y)
+      // Two fingers spread on a trackpad come as small turns of a wheel with ctrl held
+      const rate = event.deltaMode ? 0.05 : event.ctrlKey ? 0.015 : 0.004
+      map.current.move(0, 0, clamp(-event.deltaY * rate, -1, 1), x, y)
+    }
+    // Safari tells of the trackpad in its own way; on its phones the fingers are already followed
+    let size = 1
+    const spread = (event) => {
+      event.preventDefault()
+      if (event.type === 'gesturestart') size = 1
+      else if (!fingers.current.size) map.current.move(0, 0, Math.log2(event.scale / size), ...spot(event))
+      size = event.scale
     }
     el.addEventListener('wheel', wheel, { passive: false })
-    return () => el.removeEventListener('wheel', wheel)
+    el.addEventListener('gesturestart', spread, { passive: false })
+    el.addEventListener('gesturechange', spread, { passive: false })
+    return () => {
+      el.removeEventListener('wheel', wheel)
+      el.removeEventListener('gesturestart', spread)
+      el.removeEventListener('gesturechange', spread)
+    }
   }, [])
   const key = (event) => {
     if (event.target !== box.current) return
@@ -354,14 +382,21 @@ export default function LiveMap({ marks, here, found, chosen, show, card, holy, 
         onPointerMove={drag}
         onPointerUp={up}
         onPointerCancel={up}
-        onLostPointerCapture={up}
+        // A finger is held first by what it touches; that hold ends as the map takes it over, which is no letting go
+        onLostPointerCapture={(event) => event.target === box.current && up(event)}
         onPointerLeave={(event) => !box.current.hasPointerCapture(event.pointerId) && up(event)}
         onKeyDown={key}
         onClick={(event) => {
           if (moved.current || event.target.closest('button, .map-card')) return
-          onTemple(map.current.pick(...spot(event)))
+          // Two quick taps go closer. Counted here, since not every phone tells of a double click
+          const [now, last] = [spot(event), tapped.current]
+          tapped.current = [event.timeStamp, ...now]
+          if (last && event.timeStamp - last[0] < 350 && Math.hypot(now[0] - last[1], now[1] - last[2]) < 30) {
+            tapped.current = null
+            return map.current.zoom(1, ...now)
+          }
+          onTemple(map.current.pick(...now))
         }}
-        onDoubleClick={(event) => !event.target.closest('button') && map.current.zoom(1, ...spot(event))}
       >
         <canvas className="map-ground" ref={canvas} aria-hidden="true" />
         {here && (
@@ -378,18 +413,20 @@ export default function LiveMap({ marks, here, found, chosen, show, card, holy, 
           <button
             key={mark.id}
             type="button"
-            className="map-point"
+            className={mark.many ? 'map-point is-temple' : 'map-point'}
             data-at={mark.at.join()}
-            aria-label={mark.name}
+            data-seen={mark.seen}
+            aria-label={mark.many ? `${mark.name}, ${mark.many} கல்வெட்டு` : mark.name}
             aria-pressed={mark.id === chosen}
             onClick={() => !moved.current && onChoose(mark.id)}
           >
             {/* A little stone with a Chola letter cut in it */}
-            <span aria-hidden="true">இ</span>
+            <span aria-hidden="true">{mark.many ? <Art name="temple" /> : 'இ'}</span>
+            {mark.many && <b aria-hidden="true">{mark.many}</b>}
           </button>
         ))}
         {card && (
-          <div className={`map-card${card.high ? ' is-high' : ''}`} data-at={card.at.join()} key={card.at.join()}>
+          <div className={card.above ? 'map-card is-above' : 'map-card'} data-at={card.at.join()} key={card.at.join()}>
             {card.content}
           </div>
         )}

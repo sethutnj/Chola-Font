@@ -19,8 +19,7 @@ export function Near({ title, places, onChoose, children }) {
 }
 
 // One inscription over the whole page: its words or what it is about, and the two buttons always in sight
-// `again`: what the first button says; without onClose there is no picture it could have been taken from
-export function Full({ place, others = [], doubt, again = 'மீண்டும் வாசிக்க', onChoose, onClose, onAgain }) {
+export function Full({ place, others = [], doubt, onChoose, onClose, onAgain }) {
   const [about, setAbout] = useState(false)
   // On an upright phone one reading is shown at a time
   const [today, setToday] = useState(false)
@@ -109,7 +108,7 @@ export function Full({ place, others = [], doubt, again = 'மீண்டும
       </div>
       <div className="scan-tools">
         <button type="button" className="scan-main" onClick={onAgain}>
-          {again}
+          மீண்டும் வாசிக்க
         </button>
         {(place.about || place.by) && (
           <button
