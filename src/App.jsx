@@ -166,6 +166,8 @@ function Home() {
 
 export default function App() {
   const page = usePage()
+  // The map has its own colours, but not an inscription opened from it
+  const [reading, setReading] = useState(false)
   // Before the page is painted, so the other light never flashes
   useLayoutEffect(() => lampFor(page), [page])
   // Counted in the site's own database, where there is one
@@ -173,10 +175,10 @@ export default function App() {
     if (hasStore() && COUNTED.includes(page)) ask('views', 'POST', { page })
   }, [page])
   return (
-    <main className="screen">
-      {page !== 'home' && <Diamonds edge="top-edge" />}
-      {/* The temple stands at the foot of the contact page */}
-      {page !== 'home' && page !== 'contact' && <Diamonds edge="foot-edge" />}
+    <main className={page === 'map' && !reading ? 'screen on-map' : 'screen'}>
+      {!['home', 'map'].includes(page) && <Diamonds edge="top-edge" />}
+      {/* The temple stands at the foot of the contact page, and the map fills its own */}
+      {!['home', 'contact', 'map'].includes(page) && <Diamonds edge="foot-edge" />}
       {page !== 'home' && (
         <a className="logo" href="#/">
           <img src={logo} alt="மதில்" />
@@ -191,7 +193,7 @@ export default function App() {
       {page === 'download' && <DownloadPage />}
       {page === 'contact' && <ContactPage />}
       {page === 'scan' && <ScanPage />}
-      {page === 'map' && <MapPage />}
+      {page === 'map' && <MapPage onRead={setReading} />}
       {page === 'mark' && <MarkPage />}
       {page === 'temple' && <TemplePage />}
       {page === 'admin' && <AdminPage />}

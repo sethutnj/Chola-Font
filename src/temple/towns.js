@@ -10,7 +10,7 @@ const load = () => {
       at: [lat, lon],
       known,
       town: Boolean(town),
-      close: town ? (known > 38 ? 13 : 14) : 17,
+      close: town ? (known > 38 ? 11.5 : 12) : 17,
       keys: [...new Set([name, ...other.split('|')].map(sound))].filter(Boolean),
     })),
   )

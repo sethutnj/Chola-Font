@@ -1,73 +1,290 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { drawGround, drawTemples, flat, loadGround, temples, within } from './ground.js'
 
-// A small map of our own. Only its background comes from elsewhere: the squares of OpenStreetMap,
-// asked for with the site's address alone, as their rules want. The marks and the phone's place are drawn here.
+// A small map of our own: a plain ground with few details, drawn by the site itself (ground.js). Only up close,
+// where streets and buildings help, or far from Tamil Nadu, are the squares of OpenStreetMap asked for, with the
+// site's address alone, as their rules want. Everything moves at once, once for each picture the screen shows,
+// without going through React.
 const SQUARE = 256
-const FAR = 3
+const FAR = 5
 const NEAR = 21
 const LAST = 19 // the closest squares there are; closer than that they are enlarged
-const square = (z, x, y) => `https://tile.openstreetmap.org/${z}/${x}/${y}.png`
+const STREETS = 15.5 // from here on the squares are shown
+const KEEP = 160
 
-// The whole world as one square from 0 to 1
-const flat = ([lat, lon]) => {
-  const s = Math.sin((lat * Math.PI) / 180)
-  return [lon / 360 + 0.5, 0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)]
-}
-const within = (v, low, high) => Math.min(high, Math.max(low, v))
+const clamp = (v, low, high) => Math.min(high, Math.max(low, v))
+const unflat = (x, y) => [(Math.atan(Math.sinh(Math.PI * (1 - 2 * y))) * 180) / Math.PI, (x - 0.5) * 360]
+const still = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** The view that shows all these places */
-export function around(places, [w, h], close = 18) {
+function around(places, [w, h], close = 18, pad = { left: 0, right: 0, top: 0, bottom: 0 }) {
   const all = places.map(flat)
   const [left, right] = [Math.min(...all.map(([x]) => x)), Math.max(...all.map(([x]) => x))]
   const [top, foot] = [Math.min(...all.map(([, y]) => y)), Math.max(...all.map(([, y]) => y))]
-  const room = Math.min((w * 0.56) / Math.max(right - left, 1e-9), (h * 0.6) / Math.max(foot - top, 1e-9))
-  return { x: (left + right) / 2, y: (top + foot) / 2, z: within(Math.log2(room / SQUARE), FAR, close) }
+  const [wide, high] = [Math.max(120, w - pad.left - pad.right), Math.max(120, h - pad.top - pad.bottom)]
+  const room = Math.min((wide * 0.62) / Math.max(right - left, 1e-9), (high * 0.62) / Math.max(foot - top, 1e-9))
+  const z = clamp(Math.log2(room / SQUARE), FAR, close)
+  // In the middle of what the panel leaves free
+  const world = SQUARE * 2 ** z
+  return { x: (left + right) / 2 - (pad.left - pad.right) / 2 / world, y: (top + foot) / 2 - (pad.top - pad.bottom) / 2 / world, z }
+}
+
+// The map itself, outside React: it knows the view, paints it, and keeps the marks on their places
+function makeMap(box, canvas, tell, pads) {
+  const brush = canvas.getContext('2d')
+  const squares = new Map()
+  let [w, h, view, ground, asked, going, wanted] = [0, 0, null, null, 0, null, 0]
+  let marks = []
+  let over = false
+  let holy = false // whether the temples are shown, and the name of the chosen one
+  let picked = null
+
+  const paint = () => {
+    asked = 0
+    if (over || !view || !w) return
+    if (going) going()
+    const dots = Math.min(2, window.devicePixelRatio || 1)
+    if (canvas.width !== Math.round(w * dots) || canvas.height !== Math.round(h * dots)) {
+      canvas.width = Math.round(w * dots)
+      canvas.height = Math.round(h * dots)
+    }
+    brush.setTransform(dots, 0, 0, dots, 0, 0)
+    const lamp = 'lamp' in document.documentElement.dataset
+    const streets = view.z >= STREETS || view.z < 6 || !within(unflat(view.x, view.y))
+    if (ground) drawGround(brush, ground, view, w, h, lamp, !streets, marks.find((m) => m.el.className === 'map-found'))
+    else brush.clearRect(0, 0, w, h)
+    if (streets) street(lamp)
+    if (holy && ground) drawTemples(brush, ground, view, w, h, picked)
+    const world = SQUARE * 2 ** view.z
+    for (const { el, x, y, off, at } of marks) {
+      const dx = ((((x - view.x + 0.5) % 1) + 1) % 1) - 0.5
+      el.style.transform = `translate3d(${Math.round(w / 2 + dx * world)}px, ${Math.round(h / 2 + (y - view.y) * world)}px, 0)`
+      el.style.visibility = 'visible'
+      if (off === undefined) continue
+      const wide = (2 * off * world) / (40075017 * Math.cos((at[0] * Math.PI) / 180))
+      el.firstChild.style.width = el.firstChild.style.height = `${wide}px`
+    }
+  }
+  const soon = () => {
+    asked ||= requestAnimationFrame(paint)
+  }
+
+  const fetchSquare = (key) => {
+    const img = new Image()
+    img.referrerPolicy = 'strict-origin-when-cross-origin'
+    img.decoding = 'async'
+    squares.set(key, img)
+    img.onload = () => {
+      tell(false)
+      soon()
+    }
+    img.onerror = () => {
+      squares.delete(key)
+      if (!over) tell(true)
+    }
+    img.src = `https://tile.openstreetmap.org/${key}.png`
+    if (squares.size > KEEP) squares.delete(squares.keys().next().value)
+  }
+  const ready = (key) => {
+    const img = squares.get(key)
+    return img?.complete && img.naturalWidth ? img : null
+  }
+  function street(lamp) {
+    const world = SQUARE * 2 ** view.z
+    const z = clamp(Math.round(view.z), 0, LAST)
+    const many = 2 ** z
+    const side = world / many
+    const [left, top] = [view.x * world - w / 2, view.y * world - h / 2]
+    // While the nearness changes only what is there already is shown; new squares are asked for once it rests
+    const resting = !going && performance.now() - wanted > 120
+    if (!resting && !going) setTimeout(soon, 130)
+    for (let y = Math.max(0, Math.floor(top / side)); y <= Math.min(many - 1, Math.floor((top + h) / side)); y++) {
+      for (let i = Math.floor(left / side); i <= Math.floor((left + w) / side); i++) {
+        const x = ((i % many) + many) % many
+        const key = `${z}/${x}/${y}`
+        if (resting && !squares.has(key)) fetchSquare(key)
+        const place = [i * side - left, y * side - top, side + 0.5, side + 0.5]
+        const img = ready(key)
+        if (img) {
+          brush.drawImage(img, ...place)
+          continue
+        }
+        // Till it comes: the part of a farther square that covers it, else the nearer ones inside it
+        for (let up = 1; up < 5 && z - up >= 0; up++) {
+          const by = 2 ** up
+          const wider = ready(`${z - up}/${Math.floor(x / by)}/${Math.floor(y / by)}`)
+          if (!wider) continue
+          const part = SQUARE / by
+          brush.drawImage(wider, (x % by) * part, (y % by) * part, part, part, ...place)
+          break
+        }
+        for (let n = 0; n < 4; n++) {
+          const inner = ready(`${z + 1}/${2 * x + (n % 2)}/${2 * y + (n >> 1)}`)
+          if (inner) brush.drawImage(inner, place[0] + ((n % 2) * side) / 2, place[1] + ((n >> 1) * side) / 2, side / 2 + 0.5, side / 2 + 0.5)
+        }
+      }
+    }
+    // Toned to the paper, so the marks stand out
+    brush.globalCompositeOperation = 'multiply'
+    brush.fillStyle = lamp ? '#8b94a1' : '#fbfaf6'
+    brush.fillRect(0, 0, w, h)
+    brush.globalCompositeOperation = 'source-over'
+    brush.fillStyle = lamp ? 'rgb(32 36 43 / 34%)' : 'rgb(240 237 228 / 22%)'
+    brush.fillRect(0, 0, w, h)
+  }
+
+  // Goes on by itself for a while: `step` gets how far along it is, 0 to 1
+  const glide = (time, step) => {
+    const start = performance.now()
+    going = () => {
+      const t = Math.min(1, (performance.now() - start) / time)
+      step(t)
+      if (t < 1) return soon()
+      going = null
+      wanted = 0
+      soon()
+    }
+    soon()
+  }
+  const stop = () => (going = null)
+
+  const move = (dx, dy, by = 0, px = 0, py = 0) => {
+    if (!view) return
+    const z = clamp(view.z + by, FAR, NEAR)
+    const [before, after] = [SQUARE * 2 ** view.z, SQUARE * 2 ** z]
+    if (by) wanted = performance.now()
+    view = {
+      z,
+      x: (((view.x + px / before - (px + dx) / after) % 1) + 1) % 1,
+      y: clamp(view.y + py / before - (py + dy) / after, 0.02, 0.98),
+    }
+    soon()
+  }
+
+  loadGround().then(
+    (got) => {
+      ground = got
+      soon()
+      document.fonts?.load("15px 'Kavivanar'", 'அக').then(() => {
+        got.names.clear()
+        soon()
+      })
+    },
+    () => tell(true),
+  )
+  const lamps = new MutationObserver(soon)
+  lamps.observe(document.documentElement, { attributes: true, attributeFilter: ['data-lamp'] })
+
+  return {
+    move,
+    stop,
+    temples(on, name) {
+      ;[holy, picked] = [on, name]
+      soon()
+    },
+    /** The temple drawn at this spot */
+    pick(px, py) {
+      if (!holy || !ground || !view) return null
+      const world = SQUARE * 2 ** view.z
+      const far = ({ flat: [x, y] }) => Math.hypot((x - view.x) * world - px, (y - view.y) * world - py)
+      return temples(ground, view.z).filter((t) => far(t) < 24).sort((a, b) => far(a) - far(b))[0] ?? null
+    },
+    zoom(by, px = 0, py = 0) {
+      if (still()) return move(0, 0, by, px, py)
+      let done = 0
+      glide(220, (t) => {
+        const now = by * (1 - (1 - t) ** 3)
+        move(0, 0, now - done, px, py)
+        done = now
+      })
+    },
+    // Let go in the middle of a drag, the map runs on a little
+    throwOn(vx, vy) {
+      if (still() || Math.hypot(vx, vy) < 0.15) return
+      let done = 0
+      glide(700, (t) => {
+        const now = 230 * (1 - (1 - t) ** 3)
+        move(vx * (now - done), vy * (now - done))
+        done = now
+      })
+    },
+    resize(wide, high) {
+      ;[w, h] = [wide, high]
+      paint()
+    },
+    show(places, close) {
+      const to = around(places, [w, h], close === 'same' ? view?.z : close, pads())
+      const world = SQUARE * 2 ** Math.min(to.z, view?.z ?? 0)
+      const near = view && Math.hypot(to.x - view.x, to.y - view.y) * world < 1500
+      if (!near || still()) {
+        stop()
+        view = to
+        return soon()
+      }
+      const from = view
+      glide(450, (t) => {
+        const e = t < 0.5 ? 2 * t * t : 1 - 2 * (1 - t) ** 2
+        view = { x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * e, z: from.z + (to.z - from.z) * e }
+      })
+    },
+    // Each mark's element and place
+    mark() {
+      marks = [...box.querySelectorAll('[data-at]')].map((el) => {
+        const at = el.dataset.at.split(',').map(Number)
+        const [x, y] = flat(at)
+        return { el, at, x, y, off: el.dataset.off === undefined ? undefined : Number(el.dataset.off) }
+      })
+      paint()
+    },
+    end() {
+      over = true
+      cancelAnimationFrame(asked)
+      lamps.disconnect()
+    },
+  }
 }
 
 /**
  * marks: [{ id, name, at }]; here: { at, off } of the phone, if known; found: { name, at } searched for.
- * show: { places, close, key }: the places to bring into view whenever its key changes
+ * show: { places, close, key }: the places to bring into view whenever its key changes; close 'same' keeps the nearness.
+ * card: { at, content, high } stands over a place, or if high over its mark. holy: shows the temples. pads() tells how much of each side is covered.
+ * children(zoom) gives what stands on the map
  */
-export default function LiveMap({ marks, here, found, chosen, show, onChoose, children }) {
+export default function LiveMap({ marks, here, found, chosen, show, card, holy, pads, onChoose, onTemple, children }) {
   const box = useRef(null)
-  const [size, setSize] = useState(null)
-  const [view, setView] = useState(null)
+  const canvas = useRef(null)
+  const map = useRef(null)
+  const padded = useRef(pads)
+  padded.current = pads
   const [missing, setMissing] = useState(false)
   useLayoutEffect(() => {
-    const measure = () => setSize([box.current.clientWidth, box.current.clientHeight])
+    const made = makeMap(box.current, canvas.current, setMissing, () => padded.current())
+    map.current = made
+    const measure = () => made.resize(box.current.clientWidth, box.current.clientHeight)
     measure()
     const watch = new ResizeObserver(measure)
     watch.observe(box.current)
-    return () => watch.disconnect()
+    return () => {
+      watch.disconnect()
+      made.end()
+    }
   }, [])
-  const ready = Boolean(size?.[0] && size[1])
-  useLayoutEffect(() => {
-    if (ready) setView(around(show.places, size, show.close))
-  }, [ready, show.key])
-
-  // Moves by points on the screen, and closer or farther around one of them
-  const move = (dx, dy, by = 0, px = 0, py = 0) =>
-    setView((v) => {
-      if (!v) return v
-      const z = within(v.z + by, FAR, NEAR)
-      const before = SQUARE * 2 ** v.z
-      const after = SQUARE * 2 ** z
-      return {
-        z,
-        x: (((v.x + px / before - (px + dx) / after) % 1) + 1) % 1,
-        y: within(v.y + py / before - (py + dy) / after, 0.02, 0.98),
-      }
-    })
+  useLayoutEffect(() => map.current.show(show.places, show.close), [show.key])
+  useLayoutEffect(() => map.current.mark(), [marks.map((m) => `${m.id}${m.at}`).join(), here, found, card])
+  useLayoutEffect(() => map.current.temples(holy, chosen), [holy, chosen])
 
   const fingers = useRef(new Map())
   const moved = useRef(false)
+  const trail = useRef([])
   const spot = (event) => {
     const all = box.current.getBoundingClientRect()
     return [event.clientX - all.left - all.width / 2, event.clientY - all.top - all.height / 2]
   }
   const down = (event) => {
     if (event.button) return
+    map.current.stop()
     if (!fingers.current.size) moved.current = false
+    trail.current = []
     fingers.current.set(event.pointerId, spot(event))
   }
   const drag = (event) => {
@@ -75,59 +292,55 @@ export default function LiveMap({ marks, here, found, chosen, show, onChoose, ch
     if (!was) return
     const now = spot(event)
     // A finger is never quite still: a mark may still be tapped
-    if (!moved.current && fingers.current.size === 1 && Math.hypot(now[0] - was[0], now[1] - was[1]) < 6) return
-    moved.current = true
-    if (!box.current.hasPointerCapture(event.pointerId)) box.current.setPointerCapture(event.pointerId)
+    if (!moved.current && fingers.current.size === 1) {
+      if (Math.hypot(now[0] - was[0], now[1] - was[1]) < 5) return
+    }
+    if (!moved.current) {
+      moved.current = true
+      fingers.current.forEach((_, id) => box.current.setPointerCapture(id))
+      fingers.current.set(event.pointerId, now)
+      return
+    }
     const other = [...fingers.current].find(([id]) => id !== event.pointerId)?.[1]
     fingers.current.set(event.pointerId, now)
-    if (!other) return move(now[0] - was[0], now[1] - was[1])
+    if (!other) {
+      trail.current = [...trail.current.filter(([time]) => event.timeStamp - time < 90), [event.timeStamp, ...now]]
+      return map.current.move(now[0] - was[0], now[1] - was[1])
+    }
+    trail.current = []
     const apart = (p) => Math.max(20, Math.hypot(p[0] - other[0], p[1] - other[1]))
     const [ox, oy] = [(was[0] + other[0]) / 2, (was[1] + other[1]) / 2]
-    move((now[0] - was[0]) / 2, (now[1] - was[1]) / 2, Math.log2(apart(now) / apart(was)), ox, oy)
+    map.current.move((now[0] - was[0]) / 2, (now[1] - was[1]) / 2, Math.log2(apart(now) / apart(was)), ox, oy)
   }
-  const up = (event) => fingers.current.delete(event.pointerId)
+  const up = (event) => {
+    if (!fingers.current.delete(event.pointerId) || fingers.current.size) return
+    const [first, last] = [trail.current[0], trail.current.at(-1)]
+    trail.current = []
+    if (event.type !== 'pointerup' || !first || last[0] - first[0] < 10 || event.timeStamp - last[0] > 60) return
+    const time = last[0] - first[0]
+    map.current.throwOn((last[1] - first[1]) / time, (last[2] - first[2]) / time)
+  }
   // The page must not zoom or scroll with the map, which only a listener of this kind can stop
   useEffect(() => {
     const el = box.current
     const wheel = (event) => {
       event.preventDefault()
       const [x, y] = spot(event)
-      move(0, 0, within(-event.deltaY * (event.deltaMode ? 0.05 : 0.004), -1, 1), x, y)
+      map.current.stop()
+      map.current.move(0, 0, clamp(-event.deltaY * (event.deltaMode ? 0.05 : 0.004), -1, 1), x, y)
     }
     el.addEventListener('wheel', wheel, { passive: false })
     return () => el.removeEventListener('wheel', wheel)
   }, [])
   const key = (event) => {
     if (event.target !== box.current) return
-    const step = { ArrowLeft: [80, 0], ArrowRight: [-80, 0], ArrowUp: [0, 80], ArrowDown: [0, -80], '+': [0, 0, 1], '=': [0, 0, 1], '-': [0, 0, -1] }[event.key]
-    if (!step) return
+    const step = { ArrowLeft: [80, 0], ArrowRight: [-80, 0], ArrowUp: [0, 80], ArrowDown: [0, -80] }[event.key]
+    const by = { '+': 1, '=': 1, '-': -1 }[event.key]
+    if (!step && !by) return
     event.preventDefault()
-    move(...step)
+    if (step) map.current.move(...step)
+    else map.current.zoom(by)
   }
-
-  const [w, h] = size ?? [0, 0]
-  const world = view ? SQUARE * 2 ** view.z : 0
-  const at = (place) => {
-    const [x, y] = flat(place)
-    // The nearer way round the world
-    const dx = ((((x - view.x + 0.5) % 1) + 1) % 1) - 0.5
-    return [w / 2 + dx * world, h / 2 + (y - view.y) * world]
-  }
-  const squares = []
-  if (view && ready) {
-    const z = within(Math.round(view.z), 0, LAST)
-    const many = 2 ** z
-    const side = world / many
-    const [left, top] = [view.x * world - w / 2, view.y * world - h / 2]
-    for (let y = Math.max(0, Math.floor(top / side)); y <= Math.min(many - 1, Math.floor((top + h) / side)); y++) {
-      for (let x = Math.floor(left / side); x <= Math.floor((left + w) / side); x++) {
-        squares.push({ z, x: ((x % many) + many) % many, y, key: `${z}/${x}/${y}`, left: x * side - left, top: y * side - top, side })
-      }
-    }
-  }
-  const put = ([left, top]) => ({ transform: `translate(${left}px, ${top}px)` })
-  // How wide the phone's doubt is, on this map
-  const doubt = here && view ? (here.off / (40075017 * Math.cos((here.at[0] * Math.PI) / 180))) * world : 0
 
   return (
     <div className="map">
@@ -144,63 +357,45 @@ export default function LiveMap({ marks, here, found, chosen, show, onChoose, ch
         onLostPointerCapture={up}
         onPointerLeave={(event) => !box.current.hasPointerCapture(event.pointerId) && up(event)}
         onKeyDown={key}
-        onDoubleClick={(event) => !event.target.closest('button') && move(0, 0, 1, ...spot(event))}
+        onClick={(event) => {
+          if (moved.current || event.target.closest('button, .map-card')) return
+          onTemple(map.current.pick(...spot(event)))
+        }}
+        onDoubleClick={(event) => !event.target.closest('button') && map.current.zoom(1, ...spot(event))}
       >
-        <div className="map-ground" aria-hidden="true">
-          {squares.map((s) => (
-            <img
-              key={s.key}
-              src={square(s.z, s.x, s.y)}
-              alt=""
-              draggable={false}
-              referrerPolicy="strict-origin-when-cross-origin"
-              style={{ ...put([s.left, s.top]), width: s.side + 0.5, height: s.side + 0.5 }}
-              onLoad={() => setMissing(false)}
-              onError={() => setMissing(true)}
-            />
-          ))}
-        </div>
-        {here && view && (
-          <span className="map-here" style={put(at(here.at))} role="img" aria-label="நீங்கள் இருக்கும் இடம்">
-            <i style={{ width: 2 * doubt, height: 2 * doubt }} />
+        <canvas className="map-ground" ref={canvas} aria-hidden="true" />
+        {here && (
+          <span className="map-here" data-at={here.at.join()} data-off={here.off} role="img" aria-label="நீங்கள் இருக்கும் இடம்">
+            <i />
           </span>
         )}
-        {found && view && (
-          <span className="map-found" style={put(at(found.at))}>
+        {found && (
+          <span className="map-found" data-at={found.at.join()}>
             <b>{found.name}</b>
           </span>
         )}
-        {view &&
-          marks.map((mark) => (
-            <button
-              key={mark.id}
-              type="button"
-              className="map-point"
-              style={put(at(mark.at))}
-              aria-label={mark.name}
-              aria-pressed={mark.id === chosen}
-              onClick={() => !moved.current && onChoose(mark.id)}
-            >
-              <svg viewBox="0 0 24 32" aria-hidden="true">
-                <path d="M12 31C5 21 1.5 17 1.5 11.5a10.5 10.5 0 0 1 21 0C22.5 17 19 21 12 31z" />
-                <circle cx="12" cy="11.5" r="4" />
-              </svg>
-            </button>
-          ))}
+        {marks.map((mark) => (
+          <button
+            key={mark.id}
+            type="button"
+            className="map-point"
+            data-at={mark.at.join()}
+            aria-label={mark.name}
+            aria-pressed={mark.id === chosen}
+            onClick={() => !moved.current && onChoose(mark.id)}
+          >
+            {/* A little stone with a Chola letter cut in it */}
+            <span aria-hidden="true">இ</span>
+          </button>
+        ))}
+        {card && (
+          <div className={`map-card${card.high ? ' is-high' : ''}`} data-at={card.at.join()} key={card.at.join()}>
+            {card.content}
+          </div>
+        )}
       </div>
-      <div className="map-zoom">
-        <button type="button" aria-label="பெரிதாக்க" onClick={() => move(0, 0, 1)}>
-          +
-        </button>
-        <button type="button" aria-label="சிறிதாக்க" onClick={() => move(0, 0, -1)}>
-          −
-        </button>
-      </div>
-      {children}
+      {children((by) => map.current.zoom(by))}
       {missing && <p className="map-missing">வரைபடத்தின் பின்னணி வரவில்லை. இணைப்பைப் பார்க்க</p>}
-      <a className="map-source" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">
-        © OpenStreetMap
-      </a>
     </div>
   )
 }
