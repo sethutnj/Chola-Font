@@ -147,18 +147,25 @@ export function temples(ground, z) {
 
 const TOWER = VIMANA.map(([colour, line]) => [colour, new Path2D(line)])
 
-/** The temples as small round marks, drawn over everything else */
+/** How far above its place the round of a temple stands */
+export const PIN = 23
+
+/** The temples as small round marks standing on their places, so that the names below stay in sight. The chosen one comes last */
 export function drawTemples(brush, ground, view, w, h, chosen, without) {
   const world = 256 * 2 ** view.z
-  for (const temple of temples(ground, view.z)) {
+  const all = temples(ground, view.z).filter(({ name }) => name !== chosen)
+  const one = ground.holy.find(({ name }) => name === chosen)
+  for (const temple of one ? [...all, one] : all) {
     if (temple.name === without) continue
     const x = (temple.flat[0] - view.x) * world + w / 2
     const y = (temple.flat[1] - view.y) * world + h / 2
     if (x < -20 || x > w + 20 || y < -20 || y > h + 20) continue
     brush.save()
-    brush.translate(x, y)
+    brush.translate(x, y - PIN)
     brush.beginPath()
-    brush.arc(0, 0, 16, 0, 2 * Math.PI)
+    brush.arc(0, 0, 16, 0.68 * Math.PI, 2.32 * Math.PI)
+    brush.lineTo(0, PIN)
+    brush.closePath()
     brush.shadowColor = 'rgb(20 40 70 / 35%)'
     brush.shadowBlur = 6
     brush.shadowOffsetY = 2
@@ -167,7 +174,7 @@ export function drawTemples(brush, ground, view, w, h, chosen, without) {
     brush.shadowColor = 'transparent'
     brush.beginPath()
     brush.arc(0, 0, 13.5, 0, 2 * Math.PI)
-    brush.fillStyle = '#fdf0d5'
+    brush.fillStyle = '#ffffff'
     brush.fill()
     brush.scale(0.44, 0.44)
     brush.translate(-24, -24.5)

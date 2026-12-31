@@ -3,9 +3,10 @@ import logo from './assets/logo.png'
 import Lamp from './Lamp.jsx'
 import Art from './temple/Art.jsx'
 import LiveMap from './temple/LiveMap.jsx'
+import { Peek, Scene } from './temple/Picture.jsx'
 import Reader from './temple/Reader.jsx'
 import SearchPlace from './temple/SearchPlace.jsx'
-import { KOVIL, WHOLE, ofKovil } from './temple/campus.js'
+import { KOVIL, PEEK, WHOLE, ofKovil } from './temple/campus.js'
 import { loadGround } from './temple/ground.js'
 import { VAGUE, distances, follow, metres } from './temple/near.js'
 import { readPlaces } from './temple/store.js'
@@ -29,14 +30,21 @@ const SEE = 'வரைபடத்தில் காண்க'
 // The towns whose temples can be listed alone, and how far around them, in metres
 const AROUND = 15000
 const TOWNS = CITIES.filter(({ name }) => ['தஞ்சாவூர்', 'கும்பகோணம்', 'திருவாரூர்', 'நாகப்பட்டினம்', 'சிதம்பரம்'].includes(name))
-const BIG = { name: KOVIL, at: [10.7826, 79.1314], icon: 'temple', sub: 'கோவில்' }
+const BIG = { name: KOVIL, at: [10.7826, 79.1314], icon: 'temple', sub: 'தஞ்சாவூர்' }
 const counted = (many) => (many === 1 ? '1 கல்வெட்டு உள்ளது' : `${many} கல்வெட்டுகள் உள்ளன`)
 const KINDS = { stone: 'கல்வெட்டு', temple: 'கோவில்', city: 'சோழர் நகரம்' }
 const TABS = [
   ['stone', 'கல்வெட்டுகள்'],
   ['temple', 'கோவில்கள்'],
-  ['city', 'சோழர் நகரங்கள்'],
+  ['city', 'நகரங்கள்'],
 ]
+const TITLES = { stone: 'கல்வெட்டுகள்', temple: 'கோவில்கள்', city: 'சோழர் நகரங்கள்' }
+
+/** Which town a place is in, or how far from the nearest one */
+const beside = (at) => {
+  const [{ place, far }] = distances(CITIES, { at })
+  return far < 3000 ? place.name : `${place.name} · ${metres(far)}`
+}
 
 /** Every kept inscription as a point on a map over the whole page, with the temples and towns around it */
 export default function MapPage({ onBack }) {
@@ -108,7 +116,7 @@ export default function MapPage({ onBack }) {
     if (tab === 'temple') {
       const all = towns.find((c) => c.name === town)?.holy ?? distances(holy, from ?? { at: TEMPLE }).slice(0, 25)
       return all
-        .map(({ place, far }) => ({ ...place, icon: 'temple', close: 13.4, sub: town ? `${town} · ${metres(far)}` : from ? metres(far) : KINDS.temple }))
+        .map(({ place, far }) => ({ ...place, icon: 'temple', close: 13.4, sub: town ? `${town} · ${metres(far)}` : from ? metres(far) : beside(place.at) }))
     }
     const all = places.map((p) => stones.find(({ id }) => id === p.id) ?? p)
     const near = from ? distances(all, from) : all.filter((p) => p.at).map((place) => ({ place }))
@@ -144,6 +152,7 @@ export default function MapPage({ onBack }) {
   const enter = () => {
     setChosen(null)
     setTab('stone')
+    carded.current = false
     bring(WHOLE, 20)
   }
   // The phone's own back button closes the inscription, not the map
@@ -171,11 +180,15 @@ export default function MapPage({ onBack }) {
   const marks = useMemo(() => {
     const others = marked.filter((p) => !stones.some(({ id }) => id === p.id))
     const near = stones.map((p) => ({ ...p, seen: 'near' }))
-    // Among the temples it is drawn already
-    const far = stones.length && tab !== 'temple' ? [{ ...BIG, id: KOVIL, many: stones.length, seen: 'far' }] : []
-    return [...others, ...near, ...far]
+    // Among the temples it is drawn already, and among the towns it would hide its own
+    const far = stones.length && tab === 'stone' ? [{ ...BIG, id: KOVIL, many: stones.length, seen: 'far' }] : []
+    const cities = tab === 'city' ? CITIES.map((c) => ({ ...c, id: c.name, icon: 'city' })) : []
+    return [...others, ...near, ...far, ...cities]
   }, [marked, stones, tab])
+  const carded = useRef(false)
   const choose = (row, near) => {
+    carded.current = !row.id
+    if (!row.id) setTall(false)
     touched.current = true
     setTall(false)
     setChosen(row)
@@ -183,6 +196,15 @@ export default function MapPage({ onBack }) {
     if (row.id) setOpened(row.id)
     else if (opened) close()
     if (row.at) bring([row.at], near)
+  }
+  // Another kind: the open card goes, and the towns come into view together
+  const turn = (name) => {
+    setTab(name)
+    setChosen(null)
+    carded.current = false
+    if (name !== 'city') return
+    touched.current = true
+    bring(CITIES.map(({ at }) => at), 12)
   }
   const page = useRef(null)
   const side = useRef(null)
@@ -198,12 +220,20 @@ export default function MapPage({ onBack }) {
   const pads = () => {
     const left = side.current
     const all = left.parentElement
+    const high = all.clientHeight
+    // A card with its picture stands above its place: the picture, the words and the mark
+    const need = carded.current ? (high < 700 ? 84 : 116) + 92 + 70 + 10 : 0
     // The reading covers the map; its point waits in the middle for the way back
     if (left.offsetWidth < all.clientWidth * 0.6) {
-      return { left: left.offsetLeft + left.offsetWidth, right: 60, top: all.clientHeight * 0.2, bottom: 0 }
+      return { left: left.offsetLeft + left.offsetWidth, right: carded.current && high < 700 ? 122 : 60, top: Math.max(high * 0.2, 2 * need - high), bottom: 0 }
     }
     const field = left.querySelector('.map-search')
-    return { left: 0, right: 0, top: left.offsetTop + field.offsetTop + field.offsetHeight + 60, bottom: panel.current.offsetHeight }
+    const under = left.offsetTop + field.offsetTop + field.offsetHeight
+    // On short screens the list folds down to its buttons for the card
+    const low = carded.current && parseFloat(getComputedStyle(panel.current).getPropertyValue('--low'))
+    const bottom = low || panel.current.offsetHeight
+    const middle = Math.min(under + need, high - bottom - 16)
+    return { left: 0, right: 46, top: Math.max(under + 60, 2 * middle - (high - bottom)), bottom }
   }
 
   // Dragging the handle up or down opens or folds the list
@@ -231,19 +261,22 @@ export default function MapPage({ onBack }) {
         above: marks.some(({ id }) => id === chosen.name),
         content: (
           <>
-            <span className={`map-round of-${chosen.icon}`}>
-              <Art name={chosen.icon} />
-            </span>
+            {chosen.name === KOVIL ? <Peek {...PEEK} marks={stones} /> : <Scene kind={chosen.icon} />}
             <p>
               {chosen.name}
-              {chosen.sub && <small>{chosen.name === KOVIL && stones.length ? counted(stones.length) : chosen.sub}</small>}
-              {chosen.name !== KOVIL && chosen.sub !== KINDS[chosen.icon] && <i>{KINDS[chosen.icon]}</i>}
+              {chosen.sub && <small>{chosen.sub}</small>}
+              {/* The whole card leads to the inscriptions of the temple */}
+              {chosen.name === KOVIL && stones.length ? (
+                <button type="button" className="map-enter" onClick={enter}>
+                  {counted(stones.length)}
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M9 5l7 7-7 7" />
+                  </svg>
+                </button>
+              ) : (
+                <i>{KINDS[chosen.icon]}</i>
+              )}
             </p>
-            {chosen.name === KOVIL && (
-              <button type="button" className="map-enter" onClick={enter}>
-                கல்வெட்டு இருக்கும் இடம் காண்க
-              </button>
-            )}
             <button type="button" className="map-shut" aria-label="மூடுக" onClick={() => setChosen(null)}>
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M7 7l10 10M17 7L7 17" />
@@ -268,11 +301,11 @@ export default function MapPage({ onBack }) {
           card={card}
           holy={tab === 'temple'}
           pads={pads}
-          onChoose={(id) => choose(id === KOVIL ? BIG : { ...marks.find((p) => p.id === id), icon: 'stone', sub: 'கல்வெட்டு' }, 'same')}
-          onTemple={(temple) => (temple ? choose({ ...temple, icon: 'temple', sub: 'கோவில்' }, 'same') : setChosen(null))}
+          onChoose={(id) => choose(id === KOVIL ? BIG : (rows.find((r) => r.icon === 'city' && r.name === id) ?? { ...marks.find((p) => p.id === id), icon: 'stone', sub: 'கல்வெட்டு' }), 'same')}
+          onTemple={(temple) => (temple ? choose({ ...temple, icon: 'temple', sub: beside(temple.at) }, 'same') : setChosen(null))}
         >
           {(zoom) => (
-            <div className={`map-side${tall ? ' is-tall' : ''}${full ? ' is-reading' : ''}`} ref={side}>
+            <div className={`map-side${tall ? ' is-tall' : ''}${full ? ' is-reading' : ''}${chosen && !chosen.id ? ' has-card' : ''}`} ref={side}>
               <button type="button" className="map-place" onClick={seek}>
                 <span>
                   <Art name="here" />
@@ -337,7 +370,7 @@ export default function MapPage({ onBack }) {
                     என் அருகில்
                   </button>
                   {TABS.map(([name, label]) => (
-                    <button key={name} type="button" aria-pressed={tab === name} onClick={() => setTab(name)}>
+                    <button key={name} type="button" aria-pressed={tab === name} onClick={() => turn(name)}>
                       <span className={`map-round of-${name}`}>
                         <Art name={name} />
                       </span>
@@ -370,10 +403,13 @@ export default function MapPage({ onBack }) {
                     {says}
                   </p>
                 )}
-                {!says && <h2>{(tab !== 'city' && near) || TABS.find(([name]) => name === tab)[1]}</h2>}
-                <ul className="map-list" tabIndex={0} aria-label={TABS.find(([name]) => name === tab)[1]}>
+                {!says && <h2>{(tab !== 'city' && near) || TITLES[tab]}</h2>}
+                <ul key={tab} className="map-list" tabIndex={0} aria-label={TITLES[tab]}>
                   {rows.map((row) => (
-                    <li key={row.id ?? `${row.name}${row.at}`} className={chosen && chosen.name === row.name ? 'is-chosen' : undefined}>
+                    <li
+                      key={row.id ?? `${row.name}${row.at}`}
+                      className={!row.text && chosen?.name === row.name ? 'is-chosen' : undefined}
+                    >
                       <button type="button" onClick={() => choose(row.sub === SEE ? { ...row, sub: KINDS[row.icon] } : row, row.close)}>
                         <span className={`map-round of-${row.icon}`}>
                           <Art name={row.icon} />
@@ -393,8 +429,9 @@ export default function MapPage({ onBack }) {
               {full && (
                 <Reader
                   key={full.id}
-                  place={full}
+                  place={stones.find(({ id }) => id === full.id) ?? full}
                   sub={rows.find(({ id }) => id === full.id && full.at)?.sub.replace(SEE, KINDS.stone) ?? KINDS.stone}
+                  temple={stones.some(({ id }) => id === full.id) ? KOVIL : ''}
                   onClose={() => {
                     setChosen(null)
                     close()

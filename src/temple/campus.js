@@ -31,6 +31,8 @@ export const ofKovil = (places) =>
 
 // The heart of it, for the map to go to
 export const WHOLE = [toPlace(-94, -64), toPlace(118, 74)]
+/** Its middle, and how near a small picture of it is drawn */
+export const PEEK = { at: toPlace(10, -12), close: 16.55 }
 // From this nearness the inscriptions stand on their own places; from farther off one mark stands for them all
 export const INSIDE = 16.2
 /** Whether the map is near enough to the temple to draw it */
@@ -108,7 +110,7 @@ const blend = ([light, dark], t) => {
   return `rgb(${a.map((v, i) => Math.round(b[i] + (v - b[i]) * Math.min(1, Math.max(0, t)))).join(' ')})`
 }
 
-export function drawKovil(brush, view, w, h, lamp) {
+export function drawKovil(brush, view, w, h, lamp, named = true) {
   const ink = lamp ? LAMP : DAY
   const size = (256 * 2 ** view.z) / ROUND // of a metre
   const [left, top] = [w / 2 + (MIDDLE[0] - view.x) * ROUND * size, h / 2 + (MIDDLE[1] - view.y) * ROUND * size]
@@ -163,7 +165,7 @@ export function drawKovil(brush, view, w, h, lamp) {
   }
   brush.restore()
 
-  if (view.z < INSIDE) return
+  if (!named || view.z < INSIDE) return
   // The names that have room, the greater first
   const taken = []
   brush.textAlign = 'center'

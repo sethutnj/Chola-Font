@@ -1973,6 +1973,8 @@ svg {
 }
 
 .map-point[aria-pressed='true'] span {
+  transform: scale(1.12);
+  transform-origin: 50% 100%;
   border-color: var(--brown);
 }
 
@@ -2247,13 +2249,14 @@ svg {
 }
 
 .map-tabs button[aria-pressed='true'] .map-round {
-  box-shadow: 0 0 0 3px #1a86ee, 0 5px 14px rgb(26 134 238 / 40%);
+  background: linear-gradient(#5bbcff, #1a7fe6);
+  box-shadow: inset 0 0 0 2px rgb(255 255 255 / 45%), 0 5px 14px rgb(26 134 238 / 40%);
 }
 
 .map-panel h2 {
   flex: none;
   margin: 0;
-  padding: 2px 16px 4px;
+  padding: 4px 16px 6px;
   font-size: 1.08em;
   font-weight: 700;
 }
@@ -2326,8 +2329,8 @@ svg {
   height: 40px;
   border-radius: 50%;
   color: #1a86ee;
-  background: linear-gradient(#fffaf0, #fbe8c6);
-  box-shadow: 0 0 0 1px var(--edge), 0 2px 7px rgb(20 40 70 / 16%);
+  background: #fff;
+  box-shadow: 0 2px 8px rgb(20 40 70 / 18%);
 }
 
 .map-art {
@@ -2342,10 +2345,6 @@ svg {
 .map-round .map-art {
   width: 74%;
   height: 74%;
-}
-
-.map-near .map-round {
-  background: #fff;
 }
 
 /* The towns whose temples can be listed alone, in one row that slides */
@@ -2392,7 +2391,7 @@ svg {
   box-sizing: border-box;
   max-width: 1240px;
   margin-inline: auto;
-  padding-top: 16px;
+  overflow: hidden;
   border-radius: var(--round);
   animation: map-come 0.25s ease;
 }
@@ -2404,48 +2403,99 @@ svg {
   }
 }
 
-.map-reader header {
+/* Its place on the map, its name, and with room its story */
+.map-about {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.map-hero {
+  position: relative;
   flex: none;
+  height: 200px;
+  overflow: hidden;
+}
+
+.map-page .map-hero button {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.map-see {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 0 10px 12px 16px;
+  gap: 5px;
+  padding: 5px 13px 5px 8px;
+  border-radius: 16px;
+  background: var(--solid);
+  box-shadow: var(--shade);
+  font-size: 0.86em;
+  font-weight: 600;
+}
+
+.map-see .map-art {
+  width: 17px;
+  height: 17px;
+  color: var(--brown);
 }
 
 .map-reader h2 {
-  flex: 1;
-  min-width: 0;
   margin: 0;
-  font-size: 1.2em;
+  font-size: 1.35em;
   font-weight: 700;
   line-height: 1.3;
 }
 
 .map-reader h2 small {
-  font-size: 0.75em;
+  margin-top: 2px;
+  font-size: 0.68em;
 }
 
-.map-reader header button {
+.map-where {
+  width: fit-content;
+  margin: 7px 0 0;
+  padding: 2px 11px;
+  border-radius: 12px;
+  color: var(--brown);
+  background: rgb(var(--brown-rgb) / 13%);
+  font-size: 0.88em;
+  font-weight: 600;
+}
+
+.map-reader h3 {
+  margin: 0 0 6px;
+  color: var(--dim);
+  font-size: 0.88em;
+  font-weight: 600;
+}
+
+.map-read {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.map-bar {
   flex: none;
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border: 7px solid transparent;
-  border-radius: 50%;
-  background: var(--soft) padding-box;
-}
-
-.map-reader header button svg {
-  width: 18px;
-  height: 18px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .map-parts {
-  flex: none;
+  flex: 1;
   display: flex;
-  margin: 0 14px;
+  min-width: 0;
   padding: 4px;
   border-radius: 24px;
   background: var(--soft);
@@ -2453,7 +2503,7 @@ svg {
 
 .map-parts button {
   flex: 1 1 auto;
-  min-height: 40px;
+  min-height: 38px;
   padding: 0 8px;
   border: 0;
   border-radius: 20px;
@@ -2463,52 +2513,154 @@ svg {
   line-height: 1.2;
 }
 
+/* The chosen part is a white pill, as on the map itself */
 .map-page .map-parts [aria-pressed='true'] {
-  color: #fff;
-  background: linear-gradient(#2f96f5, #1273d6);
-  box-shadow: 0 2px 8px rgb(26 134 238 / 40%);
+  color: var(--brown);
+  background: var(--solid);
+  box-shadow: 0 2px 8px rgb(20 40 70 / 18%);
+}
+
+:root[data-lamp] .map-page .map-parts [aria-pressed='true'] {
+  background: rgb(255 255 255 / 14%);
+}
+
+.map-page :is(.map-size, .map-close) {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--soft);
+  font-weight: 600;
+}
+
+.map-size span {
+  font-size: 12px;
+  line-height: 1;
+}
+
+.map-size b {
+  font-size: 18px;
+}
+
+.map-close svg {
+  width: 19px;
+  height: 19px;
 }
 
 .map-words {
   flex: 1;
   min-height: 0;
-  margin-top: 10px;
-  padding: 4px 18px 18px;
+  margin-top: 8px;
+  padding: 6px 18px 24px;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
   scrollbar-color: rgb(120 130 145 / 55%) transparent;
-  font-size: 1.12em;
+  font-size: calc(1.12em * var(--size));
   line-height: 1.75;
   animation: map-come 0.2s ease;
 }
 
-.map-words:focus-visible {
+.map-words:focus-visible,
+.map-story:focus-visible {
   outline: 2px solid var(--brown);
   outline-offset: -4px;
   border-radius: var(--round);
 }
 
-.map-words p {
-  margin: 0 0 0.5em;
+.map-reader :is(.map-words, .map-story) p {
+  margin: 0 0 0.6em;
   overflow-wrap: anywhere;
 }
 
-.map-words.is-carved {
+.map-words .is-chola {
   font-family: 'Ravi Balur', 'Kavivanar', cursive;
-  font-size: 1.75em;
+  font-size: 1.55em;
   line-height: 1.5;
 }
 
-.map-words .map-by {
+.map-reader .map-by {
   color: var(--dim);
   font-size: 0.9em;
 }
 
-/* The Periya Kovil on the map, with the count of its inscriptions */
-.map-point.is-temple span {
+/* A still piece of the map, and a drawn scene */
+.map-peek,
+.map-scene {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--under);
+}
+
+.map-peek canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.map-dot {
+  position: absolute;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin: -15px 0 0 -15px;
+  padding-top: 3px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  color: #4a2310;
+  background: radial-gradient(circle at 32% 26%, #f3c896, #cf8f58 58%, #a9663a);
+  box-shadow: 0 0 0 5px rgb(26 134 238 / 28%), 0 3px 8px rgb(40 20 5 / 35%);
+  font: 15px/1 'Ravi Balur', 'Kavivanar', cursive;
+}
+
+.map-scene > svg:first-child {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: none;
+}
+
+.map-scene > .map-art {
+  position: absolute;
+  bottom: 10%;
+  left: 50%;
+  height: 82%;
+  width: auto;
+  aspect-ratio: 1;
+  transform: translateX(-50%);
+}
+
+.map-scene .is-sky { fill: #c4e6fb; }
+.map-scene .is-sun { fill: #fbdf9f; }
+.map-scene .is-far { fill: #cbe4b8; }
+.map-scene .is-field { fill: #a9d18e; }
+.map-scene .is-river { fill: #8dd2fa; }
+.map-scene .is-trunk { stroke: #8a6238; stroke-width: 3; }
+.map-scene .is-leaf { stroke: #5f9a4a; stroke-width: 4; stroke-linecap: round; }
+
+:root[data-lamp] .map-scene .is-sky { fill: #14283c; }
+:root[data-lamp] .map-scene .is-sun { fill: #e8edf5; }
+:root[data-lamp] .map-scene .is-far { fill: #22382f; }
+:root[data-lamp] .map-scene .is-field { fill: #263c2d; }
+:root[data-lamp] .map-scene .is-river { fill: #275a80; }
+:root[data-lamp] .map-scene .is-trunk { stroke: #5d4630; }
+:root[data-lamp] .map-scene .is-leaf { stroke: #3d6a40; }
+
+/* A temple or a town on the map, and the count of the temple's inscriptions */
+.map-point:is(.is-temple, .is-city) span {
   padding: 0;
-  background: linear-gradient(#fffaf0, #fbe8c6);
+  background: #fff;
 }
 
 .map-point .map-art {
@@ -2526,7 +2678,7 @@ svg {
   border: 2px solid #fff;
   border-radius: 12px;
   color: #fff;
-  background: #1273d6;
+  background: #15181d;
   font: 700 12px/18px system-ui, sans-serif;
 }
 
@@ -2546,7 +2698,8 @@ svg {
   border-radius: 8px;
   color: var(--ink);
   background: var(--glass);
-  font: 12px/1.4 system-ui, sans-serif;
+  font: 11px/1.5 system-ui, sans-serif;
+  text-decoration: none;
 }
 
 .map-locate {
@@ -2582,7 +2735,7 @@ svg {
   border-top: 1px solid var(--edge);
 }
 
-/* The card over the chosen place; the mark itself stays in sight below it */
+/* The card over the chosen place, with its picture on top; the mark itself stays in sight below it */
 .map-card {
   position: absolute;
   z-index: 2;
@@ -2590,16 +2743,18 @@ svg {
   left: -138px;
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 10px;
+  gap: 0 10px;
   box-sizing: border-box;
   width: 276px;
-  margin-bottom: 26px;
-  padding: 10px 34px 10px 10px;
-  border-radius: 16px;
+  margin-bottom: 50px;
+  border-radius: 18px;
   cursor: default;
   visibility: hidden;
   will-change: transform;
+}
+
+.map-page .map-card {
+  --glass: var(--solid);
 }
 
 .map-card::after {
@@ -2608,69 +2763,104 @@ svg {
   top: 100%;
   left: 50%;
   border: 9px solid transparent;
-  border-top-color: var(--glass);
+  border-top-color: var(--solid);
   transform: translateX(-50%);
+}
+
+.map-card :is(.map-peek, .map-scene) {
+  flex: 0 0 100%;
+  height: 116px;
+  border-radius: 17px 17px 0 0;
 }
 
 .map-card p {
   flex: 1;
   min-width: 0;
   margin: 0;
+  padding: 10px 14px 13px;
   line-height: 1.35;
-}
-
-.map-card .map-round {
-  align-self: flex-start;
-  width: 58px;
-  height: 58px;
-  border-radius: 14px;
-  background: linear-gradient(#fff6e2, #f8dfb2);
 }
 
 .map-card i {
   display: inline-block;
-  margin-top: 3px;
-  padding: 1px 9px;
-  border-radius: 10px;
+  margin-top: 6px;
+  padding: 2px 10px;
+  border-radius: 12px;
   color: var(--brown);
   background: rgb(var(--brown-rgb) / 13%);
-  font-size: 0.82em;
+  font-size: 0.86em;
   font-style: normal;
-  font-weight: 500;
+  font-weight: 600;
 }
 
-/* The way into the temple */
+/* Short screens: the picture is a little lower */
+@media (height < 700px) {
+  .map-card :is(.map-peek, .map-scene) {
+    height: 84px;
+  }
+
+  .map-card p {
+    padding-block: 8px 10px;
+  }
+}
+
+/* Narrow: clear of the edges and the round buttons */
+@media (width < 350px), (--phone-side) {
+  .map-card {
+    left: -121px;
+    width: 242px;
+  }
+}
+
+/* The way to the temple's inscriptions: a small word, but the whole card answers */
 .map-page .map-enter {
-  flex: 1 0 100%;
-  min-height: 44px;
-  margin-right: -24px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  width: fit-content;
+  margin-top: 6px;
+  padding: 3px 7px 3px 11px;
   border: 0;
   border-radius: 12px;
-  color: #fff;
-  background: linear-gradient(#2f96f5, #1273d6);
+  color: var(--brown);
+  background: rgb(var(--brown-rgb) / 13%);
+  font-size: 0.86em;
   font-weight: 600;
+}
+
+.map-enter::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 18px;
+}
+
+.map-enter svg {
+  width: 13px;
+  height: 13px;
 }
 
 .map-card.is-above {
   margin-bottom: 70px;
 }
 
-.map-shut {
+.map-page .map-shut {
   position: absolute;
-  top: 0;
-  right: 0;
+  top: 2px;
+  right: 2px;
+  z-index: 1;
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   border: 0;
-  background: none;
+  background: radial-gradient(circle, var(--solid) 14px, transparent 14.5px);
 }
 
 .map-shut svg {
-  width: 18px;
-  height: 18px;
+  width: 15px;
+  height: 15px;
 }
 
 .map-missing {
@@ -2724,36 +2914,74 @@ svg {
   }
 
   .map-page .map-reader {
-    --glass: var(--sheet-glass);
+    --glass: var(--solid);
   }
 }
 
-@media (--desktop), (--tablet-side) {
-  .map-reader header,
-  .map-words {
-    padding-inline: clamp(24px, 4vw, 64px);
+/* Sideways: its place and story on the left, the words on the right */
+@media (orientation: landscape) {
+  .map-reader {
+    flex-direction: row;
+  }
+
+  .map-about {
+    flex: none;
+    width: clamp(230px, 28%, 340px);
+    border-right: 1px solid var(--edge);
+  }
+
+  .map-hero {
+    flex: 0 1 230px;
+    min-height: 96px;
+  }
+
+  .map-about header {
+    flex: none;
+    padding: 16px 20px 12px;
+  }
+
+  .map-story {
+    flex: 1 1 0;
+    min-height: 0;
+    padding: 4px 20px 16px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgb(120 130 145 / 55%) transparent;
+    line-height: 1.6;
+  }
+
+  .map-bar {
+    padding: 14px 16px 0 20px;
   }
 
   .map-parts {
-    width: min(560px, 100% - 2 * clamp(24px, 4vw, 64px));
-    margin-inline: clamp(24px, 4vw, 64px);
+    max-width: 480px;
   }
 
-  .map-reader h2 {
-    font-size: 1.5em;
-  }
-
-  .map-reader h2 small {
-    font-size: 0.62em;
+  .map-size {
+    margin-left: auto;
   }
 
   .map-words {
-    margin-top: 16px;
-    font-size: 1.35em;
+    padding: 8px 24px 24px;
   }
 
-  .map-words.is-carved {
-    font-size: clamp(30px, 2.7vw, 46px);
+  .map-words.is-both {
+    display: grid;
+    grid-template-columns: 1.45fr 1fr;
+    align-content: start;
+    gap: 0 28px;
+  }
+
+  .map-words.is-both h3 {
+    position: sticky;
+    top: -8px;
+    z-index: 1;
+    margin: 0 0 8px;
+    padding: 8px 0 6px;
+    border-bottom: 1px solid var(--edge);
+    background: var(--solid);
+    font-size: 0.8em;
   }
 }
 
@@ -2809,7 +3037,7 @@ svg {
 
   .map-panel {
     box-sizing: border-box;
-    height: 272px;
+    height: 262px;
     padding: 0 0 env(safe-area-inset-bottom);
     border-radius: 22px 22px 0 0;
     transition: height 0.28s ease;
@@ -2824,6 +3052,17 @@ svg {
     height: 58dvh;
   }
 
+  /* Very short screens: the list makes room for the card, and comes back when it is closed or pulled up */
+  @media (height < 640px) {
+    .map-panel {
+      --low: 112px;
+    }
+
+    .has-card:not(.is-tall) .map-panel {
+      height: var(--low);
+    }
+  }
+
   /* The inscription over the whole page, with nothing showing through. What it covers keeps its place for the way back */
   .is-reading > :not(.map-reader) {
     visibility: hidden;
@@ -2833,10 +3072,53 @@ svg {
     --from: translateY(40px);
     inset: 0;
     max-width: none;
-    padding: calc(var(--edge-y) + 60px + env(safe-area-inset-top)) 0 env(safe-area-inset-bottom);
+    padding: 0 0 env(safe-area-inset-bottom);
     border: 0;
     border-radius: 0;
     background: var(--solid);
+  }
+
+  /* The picture goes up under the logo, and the rest stands on it as a sheet */
+  .map-reader {
+    --hero: clamp(170px, 29dvh, 300px);
+  }
+
+  .map-hero {
+    height: var(--hero);
+  }
+
+  .map-see {
+    right: var(--edge-x);
+    bottom: 34px;
+  }
+
+  .map-about header {
+    position: relative;
+    margin-top: -22px;
+    padding: 16px calc(var(--edge-x) + 98px) 12px var(--edge-x);
+    border-radius: 22px 22px 0 0;
+    background: var(--solid);
+  }
+
+  .map-bar {
+    padding-inline: var(--edge-x);
+  }
+
+  /* The two buttons stand beside the name, which leaves the row to the parts */
+  .map-page :is(.map-size, .map-close) {
+    position: absolute;
+    top: calc(var(--hero) - 10px);
+    right: var(--edge-x);
+    width: 44px;
+    height: 44px;
+  }
+
+  .map-page .map-size {
+    right: calc(var(--edge-x) + 50px);
+  }
+
+  .map-words {
+    padding-inline: var(--edge-x);
   }
 
   .map-page .map-handle {
@@ -2869,25 +3151,40 @@ svg {
   }
 }
 
+@media (--tablet) {
+  .map-side:not(.is-tall) .map-panel {
+    height: 300px;
+  }
+}
+
+/* Where the pill asks for one's own place, one button is enough */
+@media (--desktop), (--tablet-side) {
+  .map-tools .map-locate {
+    display: none;
+  }
+}
+
 /* Phones: one's own place is asked for by the buttons there */
 @media (--phone), (--phone-side) {
   .map-page .map-place,
-  .map-first {
+  .map-panel .map-first {
     display: none;
   }
 }
 
 @media (--phone-side) {
-  .map-reader {
-    padding-top: 6px;
+  .map-about header {
+    padding: 10px 14px;
   }
 
-  .map-reader header {
-    padding-bottom: 4px;
+  .map-see {
+    gap: 0;
+    padding: 7px;
+    font-size: 0;
   }
 
-  .map-reader .map-round {
-    display: none;
+  .map-bar {
+    padding: 8px 10px 0 14px;
   }
 
   .map-tabs .map-round {

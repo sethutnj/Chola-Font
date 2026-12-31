@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import Art from './Art.jsx'
 import { INSIDE, KOVIL, atKovil, drawKovil } from './campus.js'
-import { drawGround, drawTemples, flat, loadGround, temples, within } from './ground.js'
+import { drawGround, PIN, drawTemples, flat, loadGround, temples, within } from './ground.js'
 
 // A small map of our own: a plain ground with few details, drawn by the site itself (ground.js). Only up close,
 // where streets and buildings help, or far from Tamil Nadu, are the squares of OpenStreetMap asked for, with the
@@ -196,7 +196,7 @@ function makeMap(box, canvas, tell, pads) {
     pick(px, py) {
       if (!holy || !ground || !view) return null
       const world = SQUARE * 2 ** view.z
-      const far = ({ flat: [x, y] }) => Math.hypot((x - view.x) * world - px, (y - view.y) * world - py)
+      const far = ({ flat: [x, y] }) => Math.hypot((x - view.x) * world - px, (y - view.y) * world - PIN - py)
       return temples(ground, view.z).filter((t) => far(t) < 24).sort((a, b) => far(a) - far(b))[0] ?? null
     },
     zoom(by, px = 0, py = 0) {
@@ -255,7 +255,7 @@ function makeMap(box, canvas, tell, pads) {
 }
 
 /**
- * marks: [{ id, name, at, many, seen }], with `many` for a temple of so many inscriptions and `seen` 'near' or 'far' for
+ * marks: [{ id, name, at, icon, many, seen }], with `icon` for a picture in place of the stone, `many` for a temple of so many inscriptions and `seen` 'near' or 'far' for
  * one that shows only inside the Periya Kovil or only from farther off; here: { at, off } of the phone, if known; found: { name, at } searched for.
  * show: { places, close, key }: the places to bring into view whenever its key changes; close 'same' keeps the nearness.
  * card: { at, content, above } stands over a place, or above the mark that stands there. holy: shows the temples. pads() tells how much of each side is covered.
@@ -413,7 +413,7 @@ export default function LiveMap({ marks, here, found, chosen, show, card, holy, 
           <button
             key={mark.id}
             type="button"
-            className={mark.many ? 'map-point is-temple' : 'map-point'}
+            className={mark.icon ? `map-point is-${mark.icon}` : 'map-point'}
             data-at={mark.at.join()}
             data-seen={mark.seen}
             aria-label={mark.many ? `${mark.name}, ${mark.many} கல்வெட்டு` : mark.name}
@@ -421,7 +421,7 @@ export default function LiveMap({ marks, here, found, chosen, show, card, holy, 
             onClick={() => !moved.current && onChoose(mark.id)}
           >
             {/* A little stone with a Chola letter cut in it */}
-            <span aria-hidden="true">{mark.many ? <Art name="temple" /> : 'இ'}</span>
+            <span aria-hidden="true">{mark.icon ? <Art name={mark.icon} /> : 'இ'}</span>
             {mark.many && <b aria-hidden="true">{mark.many}</b>}
           </button>
         ))}
