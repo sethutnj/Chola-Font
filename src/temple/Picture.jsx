@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import Art from './Art.jsx'
 import Stone from './Stone.jsx'
+import { hasLetters, letters, paintBadge, paintPoint } from './badges.js'
 import { drawKovil, atKovil } from './campus.js'
 import { drawPlans } from './plans.js'
 import { drawGround, flat, loadGround } from './ground.js'
@@ -8,7 +9,7 @@ import { drawGround, flat, loadGround } from './ground.js'
 const NONE = []
 
 /** A still piece of the map round a place, with the inscriptions marked on it. close: how near; names: whether the shrines are named; bare: the temple's own mark stands in the middle */
-export function Peek({ at, close, marks, names = false, bare = false, spot = null }) {
+export function Peek({ at, close, marks, names = false, bare = false, spot = null, sign = null }) {
   const canvas = useRef(null)
   const [size, setSize] = useState([0, 0])
   const [ground, setGround] = useState(null)
@@ -44,13 +45,13 @@ export function Peek({ at, close, marks, names = false, bare = false, spot = nul
       const view = { x, y, z }
       drawGround(brush, ground, view, w, h, lamp, names)
       if (atKovil(view, w, h)) drawKovil(brush, view, w, h, lamp, names)
-      drawPlans(brush, ground, view, w, h, lamp, true, spot)
+      drawPlans(brush, ground, view, w, h, lamp, true, spot, sign)
     }
     paint()
     const lamps = new MutationObserver(paint)
     lamps.observe(document.documentElement, { attributes: true, attributeFilter: ['data-lamp'] })
     return () => lamps.disconnect()
-  }, [ground, w, h, x, y, z, names, spot])
+  }, [ground, w, h, x, y, z, names, spot, sign?.kind, sign?.green])
   const world = 256 * 2 ** z
   return (
     <span className="map-peek" aria-hidden="true">
@@ -73,8 +74,31 @@ export function Peek({ at, close, marks, names = false, bare = false, spot = nul
   )
 }
 
-/** What stands before a row of the list and on its point: a small picture, drawn once it comes into sight, or a letter as the Cholas wrote it */
-export function Thumb({ letter, tint, ...peek }) {
+/** The first letter of a name: on its petal, or as point on the map with the number of inscriptions */
+export function Badge({ tint, letter, point = false, many = 0, lit = false }) {
+  const canvas = useRef(null)
+  useLayoutEffect(() => {
+    let open = true
+    const paint = () => {
+      if (!open) return
+      const how = { tint, letter, many, lit, lamp: 'lamp' in document.documentElement.dataset }
+      const draw = point ? paintPoint : paintBadge
+      draw(canvas.current, how, Math.max(2, Math.min(3, window.devicePixelRatio || 1)))
+    }
+    paint()
+    if (!hasLetters()) letters().then(paint)
+    const lamps = new MutationObserver(paint)
+    lamps.observe(document.documentElement, { attributes: true, attributeFilter: ['data-lamp'] })
+    return () => {
+      open = false
+      lamps.disconnect()
+    }
+  }, [tint, letter, point, many, lit])
+  return <canvas ref={canvas} className="map-badge" aria-hidden="true" />
+}
+
+/** A small top view for a row of the list, drawn once it comes into sight */
+export function Thumb(peek) {
   const box = useRef(null)
   const [seen, setSeen] = useState(false)
   useEffect(() => {
@@ -90,8 +114,8 @@ export function Thumb({ letter, tint, ...peek }) {
     return () => watch.disconnect()
   }, [])
   return (
-    <span className={letter ? `map-thumb is-letter of-${tint}` : 'map-thumb'} ref={box} aria-hidden="true">
-      {letter ?? (seen && <Peek {...peek} marks={NONE} bare={false} />)}
+    <span className="map-thumb" ref={box} aria-hidden="true">
+      {seen && <Peek {...peek} marks={NONE} bare={false} />}
     </span>
   )
 }

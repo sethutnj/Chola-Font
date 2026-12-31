@@ -3,15 +3,16 @@ import logo from './assets/logo.png'
 import Lamp from './Lamp.jsx'
 import Art from './temple/Art.jsx'
 import LiveMap from './temple/LiveMap.jsx'
-import { Peek, Scene, Thumb } from './temple/Picture.jsx'
+import { Badge, Peek, Scene, Thumb } from './temple/Picture.jsx'
 import Reader from './temple/Reader.jsx'
 import Stone, { StoneColours } from './temple/Stone.jsx'
 import SearchPlace from './temple/SearchPlace.jsx'
+import { TINTS } from './temple/badges.js'
 import { KOVIL, PEEK, WHOLE } from './temple/campus.js'
 import { loadGround } from './temple/ground.js'
 import { firstLetter } from './temple/letters.js'
 import { VAGUE, distances, follow, metres } from './temple/near.js'
-import { byTemple, insideOf, isDrawn, peekOf, thumbOf, wholeOf } from './temple/plans.js'
+import { byTemple, insideOf, peekOf, thumbOf, wholeOf } from './temple/plans.js'
 import { readPlaces } from './temple/store.js'
 import { useTypingFit } from './useTypingFit.js'
 
@@ -19,16 +20,15 @@ import { useTypingFit } from './useTypingFit.js'
 const TEMPLE = [10.7828, 79.1318]
 const CLOSE = 18
 
-// Each with its great temple, whose layout is its picture
 const CITIES = [
-  ['தஞ்சாவூர்', 'இராசராசனின் தலைநகர்', [10.786, 79.1381], KOVIL],
-  ['கங்கைகொண்ட சோழபுரம்', 'இராசேந்திரனின் தலைநகர்', [11.2062, 79.4503], 'கங்கைகொண்ட சோழீசுவரர் கோயில்'],
-  ['தாராசுரம்', 'ஐராவதேஸ்வரர் கோயில்', [10.9514, 79.3569], 'ஐராவதேஸ்வரர் கோயில்'],
-  ['கும்பகோணம்', 'கோவில் நகரம்', [10.9604, 79.3821], 'கும்பகோணம் சாரங்கபாணி சுவாமி கோயில்'],
-  ['திருவாரூர்', 'தியாகராஜர் கோயில்', [10.7667, 79.6352], 'திருவாரூர் தியாகராஜர் கோயில்'],
-  ['நாகப்பட்டினம்', 'சோழர் துறைமுகம்', [10.7672, 79.8449], 'நாகபட்டினம் காயாரோகணேசுவரர் கோயில்'],
-  ['சிதம்பரம்', 'நடராசர் கோயில்', [11.3995, 79.6909], 'சிதம்பரம் நடராசர் கோயில்'],
-].map(([name, about, at, great]) => ({ name, about, at, great }))
+  ['தஞ்சாவூர்', 'இராசராசனின் தலைநகர்', [10.786, 79.1381]],
+  ['கங்கைகொண்ட சோழபுரம்', 'இராசேந்திரனின் தலைநகர்', [11.2062, 79.4503]],
+  ['தாராசுரம்', 'ஐராவதேஸ்வரர் கோயில்', [10.9514, 79.3569]],
+  ['கும்பகோணம்', 'கோவில் நகரம்', [10.9604, 79.3821]],
+  ['திருவாரூர்', 'தியாகராஜர் கோயில்', [10.7667, 79.6352]],
+  ['நாகப்பட்டினம்', 'சோழர் துறைமுகம்', [10.7672, 79.8449]],
+  ['சிதம்பரம்', 'நடராசர் கோயில்', [11.3995, 79.6909]],
+].map(([name, about, at]) => ({ name, about, at }))
 
 const SEE = 'வரைபடத்தில் காண்க'
 // The towns whose temples can be listed alone, and how far around them, in metres
@@ -109,6 +109,7 @@ export default function MapPage({ onBack }) {
   const from = found ?? here
   // From afar a temple is one mark for all its inscriptions; near by each stands on its own place
   const homes = useMemo(() => byTemple(places, holy, BIG), [places, holy])
+  const counts = useMemo(() => Object.fromEntries(homes.map(({ temple, stones }) => [temple.name, stones.length])), [homes])
   const stones = useMemo(() => homes.flatMap((home) => home.stones), [homes])
   const [tab, setTab] = useState('stone')
   // The temples of one town only, or of the whole land
@@ -142,24 +143,20 @@ export default function MapPage({ onBack }) {
     }))
   }, [tab, holy, places, from, town, towns, stones])
 
-  // What a row and its point show: a temple from above or the first letter of its name, for a town its great temple, for an inscription the first letter
-  // of its name. A temple with one inscription bears the letter of that one, with more its own
+  // What a row and its point show: a temple in the list from above; else the first letter of the name,
+  // each with a colour of its own. A temple with one inscription bears the letter of that one, with more its own
   const pictures = useMemo(() => {
-    const known = new Map(holy.map((temple) => [temple.name, thumbOf(temple)]))
-    known.set(KOVIL, thumbOf(BIG))
-    const cities = new Map(CITIES.map(({ name, great }) => [name, known.get(great)]))
-    const tints = new Map(places.map(({ id }, i) => [id, i % 4]))
-    const letter = ({ id, name }) => ({ letter: firstLetter(name), tint: tints.get(id) ?? 0 })
+    // Three on each time, so that the rows and points beside one another differ
+    const tints = new Map([...places.map(({ id }) => id), ...CITIES.map(({ name }) => name)].map((key, i) => [key, (i * 3) % TINTS]))
+    const letter = ({ id, name, tint }) => ({ letter: firstLetter(name), tint: tint ?? tints.get(id) ?? tints.get(name) ?? 0 })
     return (row) => {
       if (row.many) {
         const { stones } = homes.find(({ temple }) => temple.name === row.name)
         return letter(stones.length === 1 ? stones[0] : row)
       }
-      if (tints.has(row.id)) return letter(row)
-      if (row.icon === 'temple' && !isDrawn(row)) return { letter: firstLetter(row.name), tint: row.tint ?? 0 }
-      return (row.icon === 'city' ? cities.get(row.name) : known.get(row.name)) ?? { at: row.at, close: 15 }
+      return (row.icon === 'temple' && thumbOf(row)) || letter(row)
     }
-  }, [holy, homes, places])
+  }, [homes, places])
 
   // Once per press: the phone with the nearest inscriptions; one far away would show the whole country
   useEffect(() => {
@@ -343,6 +340,7 @@ export default function MapPage({ onBack }) {
         <LiveMap
           marks={marks}
           pictures={pictures}
+          counts={counts}
           here={here}
           found={found}
           chosen={chosen?.id ?? chosen?.name}
@@ -463,7 +461,7 @@ export default function MapPage({ onBack }) {
                       className={!row.text && chosen?.name === row.name ? 'is-chosen' : undefined}
                     >
                       <button type="button" onClick={() => choose(row.sub === SEE ? { ...row, sub: KINDS[row.icon] } : row, row.close)}>
-                        <Thumb {...pictures(row)} />
+                        {pictures(row).letter ? <Badge {...pictures(row)} /> : <Thumb {...pictures(row)} />}
                         <span>
                           {row.name}
                           <small>{row.sub}</small>

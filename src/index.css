@@ -1931,63 +1931,31 @@ svg {
   left: 0;
 }
 
-/* The picture of its row in the list, on a pin with a white rim. Its tip stands on the place */
+/* A round of glass with a letter, above a dot on the place (badges.js) */
 .map-point {
-  width: 50px;
-  height: 50px;
-  margin: -60px 0 0 -25px;
+  width: 62px;
+  height: 61px;
+  margin: -61px 0 0 -31px;
   padding: 0;
   border: 0;
   background: none;
 }
 
-.map-point > span {
+.map-point .map-badge {
+  position: relative;
   display: block;
-  box-sizing: border-box;
-  width: 50px;
-  height: 50px;
-  border: 3px solid #fff;
-  border-radius: 16px;
-  background: #fff;
-  box-shadow: 0 4px 12px rgb(20 30 50 / 35%);
+  width: 62px;
+  height: 68px;
+  transform-origin: 50% 61px;
   transition: transform 0.2s;
-}
-
-.map-point .map-thumb {
-  display: block;
-  width: 44px;
-  height: 44px;
-  border-radius: 13px;
-  box-shadow: none;
-}
-
-.map-point .map-thumb.is-letter {
-  display: grid;
-  font-size: 28px;
-}
-
-.map-point::after {
-  content: '';
-  position: absolute;
-  top: 48px;
-  left: 16px;
-  border: 9px solid transparent;
-  border-top: 11px solid #fff;
-  border-bottom: 0;
 }
 
 .map-point[aria-pressed='true'] {
   z-index: 1;
 }
 
-.map-point[aria-pressed='true'] > span {
-  transform: scale(1.12);
-  transform-origin: 50% 100%;
-  border-color: var(--brown);
-}
-
-.map-point[aria-pressed='true']::after {
-  border-top-color: var(--brown);
+.map-point[aria-pressed='true'] .map-badge {
+  transform: scale(1.1);
 }
 
 /* Granite: by day grey and cut deep; the chosen one dark, its sign glowing as if a lamp burnt inside */
@@ -2377,7 +2345,7 @@ svg {
   width: 56px;
   height: 56px;
   overflow: hidden;
-  border-radius: 14px;
+  border-radius: 48% 48% 48% 7px;
   background: var(--edge);
   box-shadow: 0 0 0 1px var(--edge);
 }
@@ -2389,49 +2357,10 @@ svg {
   height: 100%;
 }
 
-/* The first letter of an inscription's name. The same tints as in pins.js */
-.map-thumb.is-letter {
-  display: grid;
-  place-items: center;
-  color: #6b3a14;
-  background: #f6dcb4;
-  font: 32px/1 'Ravi Balur', 'Kavivanar', cursive;
-  -webkit-text-stroke: 0.4px currentcolor;
-}
-
-.map-thumb.of-1 {
-  color: #174d79;
-  background: #c9e4fa;
-}
-
-.map-thumb.of-2 {
-  color: #2f5a24;
-  background: #d3e8c3;
-}
-
-.map-thumb.of-3 {
-  color: #7c2f23;
-  background: #f6d0c5;
-}
-
-[data-lamp] .map-thumb.is-letter {
-  color: #f5cf97;
-  background: #4a3b2b;
-}
-
-[data-lamp] .map-thumb.of-1 {
-  color: #a9d6f8;
-  background: #264057;
-}
-
-[data-lamp] .map-thumb.of-2 {
-  color: #bfe0ac;
-  background: #2e4630;
-}
-
-[data-lamp] .map-thumb.of-3 {
-  color: #f5bcad;
-  background: #543630;
+.map-list .map-badge {
+  flex: none;
+  width: 56px;
+  height: 56px;
 }
 
 .map-list .is-chosen .map-thumb {
@@ -2841,19 +2770,17 @@ svg {
 :root[data-lamp] .map-scene .is-leaf { stroke: #3d6a40; }
 
 /* A temple or a town on the map, and the count of the temple's inscriptions */
-.map-point b {
-  z-index: 2;
+/* What lies behind the glass is blurred, so that a letter there does not mix with its own */
+.map-point::before {
+  content: '';
   position: absolute;
-  top: -4px;
-  right: -6px;
-  box-sizing: border-box;
-  min-width: 22px;
-  padding: 0 5px;
-  border: 2px solid #fff;
-  border-radius: 12px;
-  color: #fff;
-  background: #15181d;
-  font: 700 12px/18px system-ui, sans-serif;
+  top: 7px;
+  left: 8px;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  -webkit-backdrop-filter: blur(7px);
+  backdrop-filter: blur(7px);
 }
 
 /* Beside the map's far edge */

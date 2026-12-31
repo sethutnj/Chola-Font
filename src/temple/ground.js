@@ -1,3 +1,4 @@
+import { TINTS } from './badges.js'
 import file from '../assets/ground.bin?url'
 
 // The map's own ground: sea, land, rivers, main roads and the names of towns. The lines are from OpenStreetMap (ODbL),
@@ -67,12 +68,14 @@ function unpack(bytes) {
   return lines
 }
 
-// Each temple gets one of four tints, other than its neighbours have
+// Each temple gets one of the colours as if by chance, but not one that its near neighbours have
 function tinted(holy) {
   holy.forEach((temple, i) => {
-    const near = [Infinity, Infinity, Infinity, Infinity]
+    const near = Array(TINTS).fill(Infinity)
     for (const { flat: [x, y], tint } of holy.slice(0, i)) near[tint] = Math.min(near[tint], Math.hypot(x - temple.flat[0], y - temple.flat[1]))
-    temple.tint = near.indexOf(Math.max(...near))
+    const free = near.map((far, tint) => ({ far, tint })).sort((a, b) => b.far - a.far || a.tint - b.tint).slice(0, TINTS - 3)
+    const chance = [...temple.name].reduce((n, c) => (n * 31 + c.codePointAt(0)) % 9973, 7)
+    temple.tint = free[chance % free.length].tint
   })
   return holy
 }

@@ -58,13 +58,13 @@ const NAMES = [
 export const DAY = {
   bold: '#d2cab9', lone: '#efcf9c',
   street: '#ffffff', base: '#eed5ab', veil: '241 238 231', kerb: '#e3dfd5',
-  court: '#f4e7cb', lawn: '#c6dfa9', water: '#8dd2fa', path: '#fffaf0', wall: '#c9a87c',
+  court: '#f4e7cb', lawn: '#c6dfa9', garden: '#c0de9f', tree: '#7fae5c', water: '#8dd2fa', path: '#fffaf0', wall: '#c9a87c',
   roof: '#e3b987', rim: '#b98552', tower: ['#f0c48e', '#a9672f'], shade: 'rgb(70 40 10 / 26%)', gold: '#f2b705', name: '#3a2a1a', halo: '#fff8ea',
 }
 export const LAMP = {
   bold: '#12151a', lone: '#6d543a',
   street: '#4b525e', base: '#5c4936', veil: '32 36 43', kerb: '#15181d',
-  court: '#33312e', lawn: '#2b4030', water: '#275a80', path: '#45423d', wall: '#7a654a',
+  court: '#33312e', lawn: '#2b4030', garden: '#44683a', tree: '#7da567', water: '#275a80', path: '#45423d', wall: '#7a654a',
   roof: '#9a7650', rim: '#d0a26d', tower: ['#d0a26d', '#5e3a1b'], shade: 'rgb(0 0 0 / 45%)', gold: '#f2b705', name: '#fbeeda', halo: '#20242b',
 }
 

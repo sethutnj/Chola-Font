@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Thumb } from './Picture.jsx'
+import { letters } from './badges.js'
+import { Badge } from './Picture.jsx'
 import { INSIDE, KOVIL, atKovil, drawKovil } from './campus.js'
 import { drawPlans, insideOf, isBare, namePlans } from './plans.js'
 import { drawGround, flat, loadGround, temples, within } from './ground.js'
@@ -42,6 +43,7 @@ function makeMap(box, canvas, tell, pads) {
   let over = false
   let holy = false // whether the temples are shown, and the name of the chosen one
   let picked = null
+  let counts = {} // how many inscriptions each has
 
   const paint = () => {
     asked = 0
@@ -63,7 +65,7 @@ function makeMap(box, canvas, tell, pads) {
     if (streets) street(lamp)
     if (kovil) drawKovil(brush, view, w, h, lamp)
     if (ground) drawPlans(brush, ground, view, w, h, lamp)
-    if (holy && ground) drawTemples(brush, ground, view, w, h, lamp, picked, ({ name, plan }) => (name === KOVIL ? inside : plan && !isBare(plan) && view.z >= insideOf(plan)))
+    if (holy && ground) drawTemples(brush, ground, view, w, h, lamp, picked, counts, ({ name, plan }) => (name === KOVIL ? inside : plan && !isBare(plan) && view.z >= insideOf(plan)))
     if (ground) namePlans(brush, ground, view, w, h, lamp)
     const world = SQUARE * 2 ** view.z
     for (const { el, x, y, off, at, seen, from } of marks) {
@@ -175,7 +177,7 @@ function makeMap(box, canvas, tell, pads) {
     soon()
   }
 
-  document.fonts.load("20px 'Ravi Balur'", 'த').then(soon, () => {})
+  letters().then(soon)
   loadGround().then(
     (got) => {
       ground = got
@@ -193,8 +195,8 @@ function makeMap(box, canvas, tell, pads) {
   return {
     move,
     stop,
-    temples(on, name) {
-      ;[holy, picked] = [on, name]
+    temples(on, name, many) {
+      ;[holy, picked, counts] = [on, name, many]
       soon()
     },
     /** The temple drawn at this spot */
@@ -266,7 +268,7 @@ function makeMap(box, canvas, tell, pads) {
  * card: { at, content, above } stands over a place, or above the mark that stands there. holy: shows the temples. pads() tells how much of each side is covered.
  * children(zoom) gives what stands on the map
  */
-export default function LiveMap({ marks, pictures, here, found, chosen, show, card, holy, pads, onChoose, onTemple, children }) {
+export default function LiveMap({ marks, pictures, counts, here, found, chosen, show, card, holy, pads, onChoose, onTemple, children }) {
   const box = useRef(null)
   const canvas = useRef(null)
   const map = useRef(null)
@@ -287,7 +289,7 @@ export default function LiveMap({ marks, pictures, here, found, chosen, show, ca
   }, [])
   useLayoutEffect(() => map.current.show(show.places, show.close), [show.key])
   useLayoutEffect(() => map.current.mark(), [marks.map((m) => `${m.id}${m.at}${m.many}`).join(), here, found, card])
-  useLayoutEffect(() => map.current.temples(holy, chosen), [holy, chosen])
+  useLayoutEffect(() => map.current.temples(holy, chosen, counts), [holy, chosen, counts])
 
   const fingers = useRef(new Map())
   const moved = useRef(false)
@@ -426,9 +428,7 @@ export default function LiveMap({ marks, pictures, here, found, chosen, show, ca
             aria-pressed={mark.id === chosen}
             onClick={() => !moved.current && onChoose(mark.id)}
           >
-            {/* As in its row of the list: the temple from above, or a letter */}
-            <span aria-hidden="true"><Thumb {...pictures(mark)} /></span>
-            {mark.many && <b aria-hidden="true">{mark.many}</b>}
+            <Badge {...pictures(mark)} point many={mark.many} lit={mark.id === chosen} />
           </button>
         ))}
         {card && (

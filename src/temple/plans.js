@@ -1,5 +1,6 @@
 import { DAY, INSIDE, KOVIL, LAMP, PEEK, blend, inKovil, line, ofKovil, storeys } from './campus.js'
 import { flat } from './ground.js'
+import { drawSign, signOf } from './sign.js'
 
 // The other temples from above. Their walls, gopurams, shrines and tanks are from OpenStreetMap (ODbL), made ready by
 // kalvettu-training/plans/plans.py. A temple has plan: [lat, lon, reach, shapes]; shapes are half metres in steps
@@ -25,6 +26,7 @@ function ready(plan) {
     return { path: line(foot), sides: four && storeys(four, four.map((c) => c.map((v, k) => middle[k] + (v - middle[k]) * 0.4)), 4) }
   })
   const got = {
+    box: shapes.court?.[0]?.length === 8 ? points(shapes.court[0]) : null,
     across: ROUND * Math.cos((lat * Math.PI) / 180),
     towers,
     roads: (shapes.road ?? []).map(([wide, ...s]) => [wide, line(points(s), false)]),
@@ -36,8 +38,9 @@ function ready(plan) {
 }
 
 /** Draws every temple in sight whose plan is known. On the great map the squares around a temple pale, so
- * that it stands out; small: a little picture, without them and without names; spot: a box as a sign for a temple whose layout nobody has drawn yet */
-export function drawPlans(brush, ground, view, w, h, lamp, small = false, spot = null) {
+ * that it stands out; small: a little picture, without them and without names; spot: a box as a sign for a temple whose layout nobody has drawn yet;
+ * sign: what to put in it (sign.js) */
+export function drawPlans(brush, ground, view, w, h, lamp, small = false, spot = null, sign = null) {
   if (view.z < LEAST && !small) return
   // On the smallest pictures walls and streets are made bolder, or they would vanish
   const bold = small && h < 80 ? 116 / h : 1
@@ -93,12 +96,12 @@ export function drawPlans(brush, ground, view, w, h, lamp, small = false, spot =
     at(seen, ({ roads }) => roads.forEach(([wide, path]) => stroke([path], ink.street, wide * (bold > 1 ? 1.4 : 1))))
     brush.globalAlpha = 1
   }
-  at(seen, ({ lake, court, base, roof, water, lawn, walls, towers }) => {
+  at(seen, ({ box, lake, court, base, roof, water, lawn, walls, towers }) => {
     const lone = bold > 1 && !base.length && !roof.length && !towers.length
     fill(lake, ink.water)
     stroke(lake, ink.wall, 1)
     if (lone) court.forEach((p) => shadow(p, 7))
-    fill(court, lone ? ink.lone : ink.court)
+    fill(court, lone && !sign?.kind ? ink.lone : ink.court)
     fill(lawn, ink.lawn)
     fill(base, ink.base)
     stroke(base, ink.rim, 0.7)
@@ -107,6 +110,7 @@ export function drawPlans(brush, ground, view, w, h, lamp, small = false, spot =
     // The wall around it, with its shade
     stroke(court, ink.rim, 3.6 * bold)
     stroke(court, ink.roof, 2.4 * (bold > 1 ? 1.4 : 1))
+    if (sign && box) drawSign(brush, box, sign, ink)
     stroke(walls, ink.rim, 2.4)
     stroke(walls, ink.roof, 1.5)
     roof.forEach((p) => shadow(p, 2.4))
@@ -165,15 +169,16 @@ export const peekOf = ({ plan }) => {
     bare: isBare(plan),
   }
 }
-/** Whether it has a picture of its own; the others show the first letter of their name, since plain boxes look alike */
-export const isDrawn = ({ name, plan }) => name === KOVIL || Boolean(plan && isRich(plan))
-
-/** Its small picture, for the list and the map: { at, close, spot }. A box shows a little more of its streets and tank */
+/** Its small picture, for the list: { at, close, spot, sign }. A box shows a little more of its streets and tank */
 export function thumbOf({ name, plan, spot }) {
   if (name === KOVIL) return { ...PEEK, close: PEEK.close - 0.2 }
   if (!plan && !spot) return null
   const { at, close } = peekOf({ plan: plan ?? spot })
-  return { at, close: close - (plan && isRich(plan) ? 0 : 0.35), spot: plan ? null : spot }
+  if (plan && isRich(plan)) return { at, close }
+  // Within four plain walls stands a sign, unless something there is known
+  const { court, base, roof, tower, water, lawn, wall } = (plan ?? spot)[3]
+  const plain = court?.[0].length === 8 && !(base || roof || tower || water || lawn || wall)
+  return plain ? { at, close: close - 0.2, spot: plan ?? spot, sign: signOf(name) } : { at, close: close - 0.35 }
 }
 
 /** The whole temple, for the map to go to */
