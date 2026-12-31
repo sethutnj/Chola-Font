@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
+import { GROUPS, KEYS, LONGEST, TAGS } from '../details.js'
 import { readCoordinates } from '../temple/near.js'
 import { Peek } from '../temple/Picture.jsx'
 import Icon from './Icon.jsx'
@@ -24,9 +25,10 @@ const draftOf = (place) => ({
   text: place.text,
   about: place.about,
   by: place.by ?? '',
+  ...Object.fromEntries(KEYS.map((key) => [key, place.more?.[key] ?? ''])),
   seen: place.changed,
 })
-const SAME = ['name', 'where', 'text', 'about', 'by']
+const SAME = ['name', 'where', 'text', 'about', 'by', ...KEYS]
 
 function Editor({ w, lang, place, draft, setDraft, call, onPlaces }) {
   const [note, setNote] = useState('')
@@ -44,7 +46,7 @@ function Editor({ w, lang, place, draft, setDraft, call, onPlaces }) {
   }
   const send = async (approved) => {
     setBusy(true)
-    const words = { name: now.name.trim(), text: now.text.trim(), about: now.about.trim(), by: now.by.trim(), at }
+    const words = { name: now.name.trim(), text: now.text.trim(), about: now.about.trim(), by: now.by.trim(), at, more: Object.fromEntries(KEYS.map((key) => [key, now[key].trim()])) }
     const got = place
       ? await call(`admin/places/${place.id}`, 'PUT', { seen: now.seen, ...(dirty && { place: words }), ...(approved !== undefined && { approved }) })
       : await call('admin/places', 'POST', { place: words, approved: Boolean(approved) })
@@ -83,6 +85,9 @@ function Editor({ w, lang, place, draft, setDraft, call, onPlaces }) {
     </label>
   )
 
+  const tongue = lang === 'ta' ? 0 : 1
+  const detail = (key, words) => <Fragment key={key}>{field(key, words[tongue], { maxLength: LONGEST, placeholder: words[2] && `${w.such} ${words[2]}` })}</Fragment>
+
   return (
     <form
       className="ad-card ad-form"
@@ -113,6 +118,15 @@ function Editor({ w, lang, place, draft, setDraft, call, onPlaces }) {
         )}
         {field('text', w.words, { rows: 5, maxLength: 20000 })}
         {field('about', w.about, { rows: 3, maxLength: 5000 })}
+        {GROUPS.map(({ name, label, fields }) => (
+          <details key={name} className="ad-more">
+            <summary>
+              {label[tongue]} <small>{fields.filter(([key]) => now[key].trim()).length || ''}</small>
+            </summary>
+            <div>{fields.map(([key, ...words]) => detail(key, words))}</div>
+          </details>
+        ))}
+        {detail(TAGS[0], TAGS.slice(1))}
         {field('by', w.by, { maxLength: 80 })}
         {place && (
           <p className="ad-soft">
@@ -155,7 +169,7 @@ export default function Stones({ w, lang, places, open, drafts, setDrafts, call,
   const [kind, setKind] = useState('')
   const wanted = search.trim().toLowerCase()
   const of = (which) => places.filter((p) => !which || stateOf(p) === which)
-  const shown = of(kind).filter((p) => !wanted || [p.name, p.text, p.by].some((words) => words?.toLowerCase().includes(wanted)))
+  const shown = of(kind).filter((p) => !wanted || [p.name, p.text, p.by, ...Object.values(p.more ?? {})].some((words) => words?.toLowerCase().includes(wanted)))
   const place = places.find(({ id }) => id === open)
   const editing = open === 'new' || Boolean(place)
   const setDraft = (draft) =>

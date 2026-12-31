@@ -2629,6 +2629,198 @@ svg {
   font-size: 0.9em;
 }
 
+/* What is known of the inscription: its king, his time, its story, the rest folded away */
+.map-details {
+  font-size: 0.95em;
+  line-height: 1.6;
+}
+
+.map-line {
+  flex: none;
+  width: 1.25em;
+  height: 1.25em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.map-time {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 14px;
+  padding: 14px 16px 11px;
+  border: 1px solid rgb(var(--brown-rgb) / 14%);
+  border-radius: 18px;
+  background: linear-gradient(120deg, rgb(var(--brown-rgb) / 12%), rgb(var(--brown-rgb) / 5%));
+}
+
+.map-king {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  line-height: 1.35;
+}
+
+.map-king p {
+  flex: none;
+  margin: 0;
+}
+
+.map-king b {
+  display: block;
+  padding-right: 3px;
+  color: transparent;
+  background: linear-gradient(160deg, var(--brown), color-mix(in srgb, var(--brown) 55%, #a8d6ff)) text;
+  font-size: 3.7em;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.045em;
+}
+
+.map-king div {
+  flex: 1 1 8.5em;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.map-page .map-king small {
+  display: block;
+  color: var(--dim);
+  font-size: 0.86em;
+}
+
+.map-king strong {
+  display: block;
+  font-size: 1.18em;
+}
+
+.map-page .map-years {
+  display: block;
+  width: 100%;
+  max-width: 440px;
+  height: auto;
+  stroke: none;
+}
+
+.map-years rect {
+  fill: rgb(var(--brown-rgb) / 20%);
+}
+
+.map-years .is-past {
+  fill: var(--brown);
+}
+
+.map-years circle {
+  fill: var(--solid);
+  stroke: var(--brown);
+  stroke-width: 3.5;
+}
+
+.map-years text {
+  fill: var(--dim);
+  font-size: 11.5px;
+}
+
+.map-details details {
+  border-top: 1px solid var(--edge);
+}
+
+.map-details summary {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+
+.map-details summary::-webkit-details-marker {
+  display: none;
+}
+
+.map-details summary .map-line {
+  color: var(--brown);
+}
+
+.map-details summary::after {
+  content: '';
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin: 0 5px 4px auto;
+  border: solid var(--dim);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  transition: transform 0.2s;
+}
+
+.map-details [open] > summary::after {
+  margin-bottom: -4px;
+  transform: rotate(225deg);
+}
+
+.map-details dl {
+  margin: 0 0 8px;
+}
+
+.map-details dl div {
+  display: flex;
+  gap: 12px;
+  padding: 7px 0;
+  line-height: 1.45;
+}
+
+.map-details dl div + div {
+  border-top: 1px solid var(--edge);
+}
+
+.map-details dt {
+  flex: 0 0 36%;
+  color: var(--dim);
+}
+
+.map-details dd {
+  min-width: 0;
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.map-page .map-details button {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin-bottom: 7px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--soft);
+  text-align: left;
+}
+
+.map-details ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 0 0 12px;
+  padding: 12px 0 0;
+  border-top: 1px solid var(--edge);
+  list-style: none;
+}
+
+.map-details li {
+  padding: 2px 12px;
+  border-radius: 14px;
+  color: var(--brown);
+  background: rgb(var(--brown-rgb) / 12%);
+  font-size: 0.9em;
+  font-weight: 600;
+}
+
 /* A still piece of the map, and a drawn scene */
 .map-peek,
 .map-scene {
@@ -2995,24 +3187,6 @@ svg {
   .map-words {
     padding: 8px 24px 24px;
   }
-
-  .map-words.is-both {
-    display: grid;
-    grid-template-columns: 1.45fr 1fr;
-    align-content: start;
-    gap: 0 28px;
-  }
-
-  .map-words.is-both h3 {
-    position: sticky;
-    top: -8px;
-    z-index: 1;
-    margin: 0 0 8px;
-    padding: 8px 0 6px;
-    border-bottom: 1px solid var(--edge);
-    background: var(--solid);
-    font-size: 0.8em;
-  }
 }
 
 /* Upright screens: the list is a sheet at the foot, drawn up and down by a finger (sheet.js has the same heights) */
@@ -3074,7 +3248,9 @@ svg {
     height: max(262px, 42dvh);
     padding: 0 0 env(safe-area-inset-bottom);
     border-radius: 22px 22px 0 0;
-    transition: height 0.28s ease;
+    overflow: hidden;
+    /* Kept ready as one picture, to be slid */
+    will-change: transform;
   }
 
   .map-page .map-panel {
@@ -3088,6 +3264,11 @@ svg {
 
   .is-low .map-panel {
     height: calc(122px + env(safe-area-inset-bottom));
+  }
+
+  .map-list,
+  .map-read {
+    touch-action: pan-y;
   }
 
   /* Hardly any map is left to zoom */

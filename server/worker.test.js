@@ -8,6 +8,7 @@ import { test } from 'node:test'
 import { keyOf } from '../src/key.js'
 import { adminSql, dataSql } from './cloud.js'
 import { likeD1, openStore } from './mac.js'
+import { ADD_MORE } from './schema.js'
 import { makeStore } from './store.js'
 import worker from './worker.js'
 
@@ -127,4 +128,14 @@ test('http is sent on to https', async () => {
   const got = await worker.fetch(new Request('http://x.test/?a=1'), {})
   assert.equal(got.status, 301)
   assert.equal(got.headers.get('location'), 'https://x.test/?a=1')
+})
+
+test('a database made before there were details gets them, and keeps all else', async () => {
+  const s = await globalThis.asCloud.open()
+  const before = await s.all()
+  s.db.raw.exec('ALTER TABLE places DROP COLUMN more')
+  s.db.raw.exec(ADD_MORE)
+  assert.deepEqual(await s.all(), before)
+  assert.ok(before[0].more.king)
+  assert.throws(() => s.db.raw.exec(ADD_MORE))
 })

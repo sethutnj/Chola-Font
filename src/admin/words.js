@@ -59,6 +59,7 @@ const BOTH = {
   stone: ['கல்வெட்டு', 'Inscription'],
   state: ['நிலை', 'Status'],
   by: ['தகவல் அளித்தவர்', 'Sent by'],
+  such: ['எ.கா.', 'e.g.'],
   came: ['வந்த நாள்', 'Received'],
   name: ['பெயர்', 'Name'],
   where: ['ஆயத்தொலைவுகள் (அட்சரேகை, தீர்க்கரேகை)', 'Coordinates (latitude, longitude)'],

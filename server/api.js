@@ -77,7 +77,8 @@ export function makeApi({ store, salt }) {
       const wrong = problem(place)
       if (wrong) throw new Refused(400, wrong)
       if ((await store.waiting()) >= 500 || !(await store.may('send', address, 20, 3600e3))) throw new Refused(429, 'many')
-      await store.send(place)
+      // The details are for the admins to fill in
+      await store.send({ ...place, more: undefined })
       return [201, {}]
     }
 

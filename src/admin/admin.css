@@ -1164,3 +1164,28 @@
 .ad.is-typing :is(.ad-dock, .ad-pages) {
   display: none;
 }
+
+/* The details of an inscription, group by group */
+.ad-more {
+  border-radius: 14px;
+  background: #f8f8fb;
+}
+
+.ad-more summary {
+  padding: 11px 14px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ad-more small {
+  color: var(--dim);
+  font-weight: 400;
+}
+
+.ad-more > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(210px, 100%), 1fr));
+  gap: 11px;
+  padding: 2px 14px 14px;
+}

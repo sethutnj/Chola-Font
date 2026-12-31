@@ -1,4 +1,4 @@
-// Moving to Cloudflare, and keeping it: npm run cloud -- data | admin <name> | backup
+// Moving to Cloudflare, and keeping it: npm run cloud -- data | admin <name> | backup | update
 // Each step runs wrangler, Cloudflare's own tool, with the login of whoever sits at the Mac. `--local` tries it on the Mac only.
 import { spawnSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url'
 import { keyOf } from '../src/key.js'
 import { openStore } from './mac.js'
 import { newPassword } from './password.js'
-import { CLOUD } from './schema.js'
+import { ADD_MORE, CLOUD } from './schema.js'
 import { short } from './store.js'
 
 const NAME = 'mathil'
@@ -74,7 +74,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     if (!wrangler('d1', 'export', NAME, where, '--output', file)) stop('Not saved')
     chmodSync(file, 0o600)
     console.log(`Saved in ${file}`)
+  } else if (what === 'update') {
+    // It stops by itself where this was done already
+    if (!run(ADD_MORE)) stop('Not changed. “duplicate column” above means it was done before')
+    console.log('The database now has a place for the details of an inscription')
   } else {
-    stop('npm run cloud -- data | admin <name> | backup')
+    stop('npm run cloud -- data | admin <name> | backup | update')
   }
 }

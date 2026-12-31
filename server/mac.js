@@ -5,7 +5,7 @@ import { dirname } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { promisify } from 'node:util'
 import { KNOWN } from '../src/temple/known.js'
-import { MAC } from './schema.js'
+import { ADD_MORE, MAC } from './schema.js'
 import { makeStore } from './store.js'
 
 const COST = { N: 32768, r: 8, p: 1, maxmem: 64 * 1024 * 1024 }
@@ -43,6 +43,7 @@ export function likeD1(file, tables) {
 export function openStore(file) {
   const db = likeD1(file, MAC)
   const { raw } = db
+  if (!raw.prepare('PRAGMA table_info(places)').all().some(({ name }) => name === 'more')) raw.exec(ADD_MORE)
   // Hashed for names that are not there too, so the time taken does not tell which names are
   const nobody = { salt: randomBytes(16), hash: randomBytes(32) }
   const store = makeStore(db, {
@@ -55,8 +56,8 @@ export function openStore(file) {
   // A new database begins with the inscriptions that come with the site
   if (!raw.prepare('SELECT 1 FROM log LIMIT 1').get()) {
     const time = new Date().toISOString()
-    const add = raw.prepare('INSERT INTO places (id, name, lat, lon, text, about, by, approved, made, changed) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?)')
-    for (const { id, name, at, text, about, by = '' } of KNOWN) add.run(id, name, at?.[0] ?? null, at?.[1] ?? null, text.trim(), about.trim(), by, time, time)
+    const add = raw.prepare('INSERT INTO places (id, name, lat, lon, text, about, by, approved, made, changed, more) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?)')
+    for (const { id, name, at, text, about, by = '', more = {} } of KNOWN) add.run(id, name, at?.[0] ?? null, at?.[1] ?? null, text.trim(), about.trim(), by, time, time, JSON.stringify(more))
     raw.prepare("INSERT INTO log VALUES (?, NULL, 'begun', NULL, NULL)").run(time)
   }
   return {

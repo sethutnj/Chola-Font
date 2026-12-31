@@ -16,6 +16,7 @@ Later:
 
 - After a change to the site: `npx vite build` and `npx wrangler deploy`
 - A copy of the data on the Mac: `npm run cloud -- backup`, saved in `server/data/` (not in git: it holds names)
+- `npm run cloud -- update`: once, before the first deploy after 2027-01-01: gives the database a place for the details of an inscription
 - To try it all on the Mac first: add `--local` to the `cloud` commands, then `npx wrangler dev`
 
 After step 4 the two databases are apart: what is changed on one does not reach the other.

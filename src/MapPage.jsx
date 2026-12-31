@@ -7,6 +7,7 @@ import { Badge, Peek, Scene, Thumb } from './temple/Picture.jsx'
 import Reader from './temple/Reader.jsx'
 import Model from './temple/Model.jsx'
 import { stops, useSheet } from './temple/sheet.js'
+import { useSlide } from './temple/slide.js'
 import SearchPlace from './temple/SearchPlace.jsx'
 import { TINTS } from './temple/badges.js'
 import { KOVIL, PEEK, WHOLE } from './temple/campus.js'
@@ -249,6 +250,8 @@ export default function MapPage({ onBack }) {
     touched.current = true
     bring(CITIES.map(({ at }) => at), 12)
   }
+  // Sideways a finger on the list turns to the next kind
+  useSlide(panel, { what: '.map-list', at: TABS.findIndex(([name]) => name === tab), count: TABS.length, onTurn: (i) => turn(TABS[i][0]) })
   const page = useRef(null)
   useTypingFit(page)
   useEffect(() => {
@@ -472,6 +475,8 @@ export default function MapPage({ onBack }) {
                   place={stones.find(({ id }) => id === full.id) ?? full}
                   sub={rows.find(({ id }) => id === full.id && full.at)?.sub.replace(SEE, KINDS.stone) ?? KINDS.stone}
                   temple={homes.find((home) => home.stones.some(({ id }) => id === full.id))?.temple.name ?? ''}
+                  mates={homes.find((home) => home.stones.some(({ id }) => id === full.id))?.stones.filter(({ id }) => id !== full.id) ?? NONE}
+                  onOpen={(mate) => choose(mate)}
                   onClose={() => {
                     setChosen(null)
                     close()

@@ -1,5 +1,6 @@
 // What the site keeps: the inscriptions, the words of the pages, who is logged in, how much is looked at, and a record
 // of every change. It speaks to its database the way Cloudflare's D1 is spoken to; on the Mac, mac.js answers the same way.
+import { onlyDetails, wrongDetails } from '../src/details.js'
 import { FIELDS } from '../src/texts.js'
 
 const HOURS = 8
@@ -19,6 +20,7 @@ export function problem(p, { needsPlace = true, needsName = true } = {}) {
   if (!words(p.text, 20000, true)) return 'text'
   if (!words(p.about, 5000, false)) return 'about'
   if (!words(p.by, 80, needsName)) return 'by'
+  if (p.more !== undefined && wrongDetails(p.more)) return 'more'
   if (p.at === null && !needsPlace) return null
   const [lat, lon] = Array.isArray(p.at) && p.at.length === 2 ? p.at : []
   if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return 'at'
@@ -31,8 +33,9 @@ export function makeStore(db, auth) {
   const all = async (sql, ...values) => (await ask(sql, ...values).all()).results
   const one = async (sql, ...values) => (await all(sql, ...values))[0]
 
-  const out = ({ lat, lon, approved, hidden, ...p }) => ({
+  const out = ({ lat, lon, approved, hidden, more, ...p }) => ({
     ...p,
+    more: JSON.parse(more),
     at: lat === null ? null : [lat, lon],
     approved: approved === 1,
     ...(hidden !== undefined && { hidden: hidden === 1 }),
@@ -45,8 +48,8 @@ export function makeStore(db, auth) {
   const insert = (id, p, approved) => {
     const time = now()
     return ask(
-      'INSERT INTO places (id, name, lat, lon, text, about, by, approved, made, changed) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-      id, p.name.trim(), p.at?.[0] ?? null, p.at?.[1] ?? null, p.text.trim(), p.about.trim(), p.by.trim(), approved, time, time,
+      'INSERT INTO places (id, name, lat, lon, text, about, by, approved, made, changed, more) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      id, p.name.trim(), p.at?.[0] ?? null, p.at?.[1] ?? null, p.text.trim(), p.about.trim(), p.by.trim(), approved, time, time, JSON.stringify(onlyDetails(p.more)),
     )
   }
   const texts = async () =>
@@ -89,7 +92,7 @@ export function makeStore(db, auth) {
 
     // ---- Inscriptions ----
     published: async () =>
-      (await all('SELECT id, name, lat, lon, text, about, by, approved FROM places WHERE approved = 1 ORDER BY made, rowid')).map(out),
+      (await all('SELECT id, name, lat, lon, text, about, by, approved, more FROM places WHERE approved = 1 ORDER BY made, rowid')).map(out),
     all: async () => (await all(`${FULL} ORDER BY p.made DESC, p.rowid DESC`)).map(out),
     waiting: async () => (await one('SELECT count(*) AS n FROM places WHERE approved = 0')).n,
     async send(p) {
@@ -116,10 +119,12 @@ export function makeStore(db, auth) {
       const deeds = [place && 'edited', isNew && (approved ? 'approved' : 'hidden')].filter(Boolean)
       const [{ results }] = await db.batch([
         ask(
-          `UPDATE places SET name = ?, lat = ?, lon = ?, text = ?, about = ?, by = ?, approved = ?, changed = ?
+          `UPDATE places SET name = ?, lat = ?, lon = ?, text = ?, about = ?, by = ?, approved = ?, changed = ?, more = ?
             WHERE id = ? AND changed = ? RETURNING id`,
           p.name.trim(), p.at?.[0] ?? null, p.at?.[1] ?? null, p.text.trim(), p.about.trim(), p.by.trim(),
-          approved === undefined ? before.approved : Number(approved), time, id, seen,
+          approved === undefined ? before.approved : Number(approved), time,
+          // A page opened before there were details sends none: they stay as they are
+          p.more ? JSON.stringify(onlyDetails(p.more)) : before.more, id, seen,
         ),
         // Only if the change above was made
         ...deeds.map((deed) =>

@@ -288,3 +288,22 @@ test('a change made at the same moment as another is refused, and not recorded',
   assert.deepEqual(got, [200, 409, 409])
   assert.equal((await store.log()).filter((l) => l.place === id && l.action === 'edited').length, 1)
 })
+
+test('the details of an inscription are kept by an admin only, and stay when an older page saves', async () => {
+  const cookie = await login()
+  await call('/api/places', { method: 'POST', body: { ...good, name: 'more', more: { king: 'x' } } })
+  let place = (await store.all()).find((p) => p.name === 'more')
+  assert.deepEqual(place.more, {})
+  const put = async (words) => {
+    const got = await call(`/api/admin/places/${place.id}`, { method: 'PUT', cookie, body: { seen: place.changed, place: { ...good, name: 'more', ...words } } })
+    if (got.ok) place = await got.json()
+    return got.status
+  }
+  assert.equal(await put({ more: { king: ' இராசராசன் ', reign: '', made: 'up' } }), 200)
+  assert.deepEqual(place.more, { king: 'இராசராசன்' })
+  assert.equal(await put({}), 200)
+  assert.deepEqual(place.more, { king: 'இராசராசன்' })
+  for (const more of ['x', [], null, { king: 5 }, { king: 'x'.repeat(201) }]) assert.equal(await put({ more }), 400)
+  assert.equal(await put({ more: {} }), 200)
+  assert.deepEqual(place.more, {})
+})
