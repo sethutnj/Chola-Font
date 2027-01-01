@@ -3,7 +3,7 @@ import { letters } from './badges.js'
 import { Badge } from './Picture.jsx'
 import { INSIDE, KOVIL, atKovil, drawKovil } from './campus.js'
 import { drawPlans, insideOf, isBare, namePlans } from './plans.js'
-import { drawGround, flat, loadGround, temples, within } from './ground.js'
+import { drawGround, flat, loadGround, temples, unflat, within } from './ground.js'
 import { PIN, drawTemples } from './pins.js'
 
 // A small map of our own: a plain ground with few details, drawn by the site itself (ground.js). Only up close,
@@ -18,7 +18,6 @@ const STREETS = 15.5 // from here on the squares are shown
 const KEEP = 160
 
 const clamp = (v, low, high) => Math.min(high, Math.max(low, v))
-const unflat = (x, y) => [(Math.atan(Math.sinh(Math.PI * (1 - 2 * y))) * 180) / Math.PI, (x - 0.5) * 360]
 const still = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** The view that shows all these places */
@@ -59,7 +58,7 @@ function makeMap(box, canvas, tell, pads) {
     // The Periya Kovil is drawn by the site itself, on its own ground
     const kovil = ground && atKovil(view, w, h)
     const inside = view.z >= INSIDE
-    const streets = !kovil && (view.z >= STREETS || view.z < 6 || !within(unflat(view.x, view.y)))
+    const streets = !kovil && (view.z >= STREETS || view.z < 6 || !within(unflat([view.x, view.y])))
     if (ground) drawGround(brush, ground, view, w, h, lamp, !streets, marks.find((m) => m.el.className === 'map-found'))
     else brush.clearRect(0, 0, w, h)
     if (streets) street(lamp)
@@ -199,6 +198,11 @@ function makeMap(box, canvas, tell, pads) {
       ;[holy, picked, counts] = [on, name, many]
       soon()
     },
+    /** The place at this spot */
+    place(px, py) {
+      const world = SQUARE * 2 ** view.z
+      return unflat([view.x + px / world, view.y + py / world])
+    },
     /** The temple drawn at this spot */
     pick(px, py) {
       if (!holy || !ground || !view) return null
@@ -266,9 +270,10 @@ function makeMap(box, canvas, tell, pads) {
  * one that shows only inside the Periya Kovil or only from farther off; here: { at, off } of the phone, if known; found: { name, at } searched for.
  * show: { places, close, key }: the places to bring into view whenever its key changes; close 'same' keeps the nearness.
  * card: { at, content, above } stands over a place, or above the mark that stands there. holy: shows the temples. pads() tells how much of each side is covered.
+ * onSpot, in place of onTemple, is told the place that was tapped.
  * children(zoom) gives what stands on the map
  */
-export default function LiveMap({ marks, pictures, counts, here, found, chosen, show, card, holy, pads, onChoose, onTemple, children }) {
+export default function LiveMap({ marks, pictures, counts, here, found, chosen, show, card, holy, pads, onChoose, onTemple, onSpot, children }) {
   const box = useRef(null)
   const canvas = useRef(null)
   const map = useRef(null)
@@ -284,6 +289,7 @@ export default function LiveMap({ marks, pictures, counts, here, found, chosen, 
     watch.observe(box.current)
     return () => {
       watch.disconnect()
+      clearTimeout(single.current)
       made.end()
     }
   }, [])
@@ -295,6 +301,7 @@ export default function LiveMap({ marks, pictures, counts, here, found, chosen, 
   const moved = useRef(false)
   const trail = useRef([])
   const tapped = useRef(null)
+  const single = useRef(0)
   const spot = (event) => {
     const all = box.current.getBoundingClientRect()
     return [event.clientX - all.left - all.width / 2, event.clientY - all.top - all.height / 2]
@@ -400,9 +407,14 @@ export default function LiveMap({ marks, pictures, counts, here, found, chosen, 
           tapped.current = [event.timeStamp, ...now]
           if (last && event.timeStamp - last[0] < 350 && Math.hypot(now[0] - last[1], now[1] - last[2]) < 30) {
             tapped.current = null
+            clearTimeout(single.current)
             return map.current.zoom(1, ...now)
           }
-          onTemple(map.current.pick(...now))
+          if (!onSpot) return onTemple(map.current.pick(...now))
+          // A second tap may follow, which means closer and marks nothing
+          const place = map.current.place(...now)
+          clearTimeout(single.current)
+          single.current = setTimeout(() => onSpot(place), 360)
         }}
       >
         <canvas className="map-ground" ref={canvas} aria-hidden="true" />

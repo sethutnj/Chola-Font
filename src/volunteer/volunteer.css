@@ -160,10 +160,19 @@
   background: #f0ede4;
 }
 
-.vo-map > div:first-child {
+/* A tap beside the mark must reach the map, also where the mark stands over it */
+.vo-map .map-point {
+  pointer-events: none;
+}
+
+.vo-map > a {
   position: absolute;
-  inset: 0;
-  cursor: crosshair;
+  top: 6px;
+  right: 8px;
+  padding: 2px 7px;
+  border-radius: 8px;
+  background: rgb(255 255 255 / 82%);
+  font-size: 11px;
 }
 
 .vo-map > p {

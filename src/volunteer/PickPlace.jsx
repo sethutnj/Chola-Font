@@ -1,21 +1,20 @@
 import { useEffect, useRef, useState } from 'react'
-import { Peek, nearness } from '../temple/Picture.jsx'
-import { flat, unflat } from '../temple/ground.js'
-import { apart } from '../temple/near.js'
+import LiveMap from '../temple/LiveMap.jsx'
+import { firstLetter } from '../temple/letters.js'
+import { apart, readCoordinates } from '../temple/near.js'
 import { findTowns } from '../temple/towns.js'
 
 const NONE = []
 const THANJAVUR = [10.78279, 79.13184]
-const CLOSEST = 19
+const pads = () => ({ left: 0, right: 0, top: 0, bottom: 0 })
 
 /** Where the inscription is: by the name of a temple or town, by standing there, by a tap on the map, or as numbers */
 export default function PickPlace({ form, at, put }) {
   const [looking, setLooking] = useState('')
   const [found, setFound] = useState(null)
   const [says, setSays] = useState('')
-  const [close, setClose] = useState(at ? 16 : 9)
-  const [middle, setMiddle] = useState(at ?? THANJAVUR)
-  const map = useRef(null)
+  // What the map goes to. Moved or tapped by hand, it stays where it is
+  const [show, setShow] = useState({ places: [at ?? THANJAVUR], close: at ? 16 : 9, key: 0 })
   const open = useRef(true)
   useEffect(() => {
     open.current = true
@@ -23,11 +22,7 @@ export default function PickPlace({ form, at, put }) {
       open.current = false
     }
   }, [])
-  // The numbers may also be written by hand
-  const [lat, lon] = at ?? []
-  useEffect(() => {
-    if (lat !== undefined) setMiddle([lat, lon])
-  }, [lat, lon])
+  const look = (place, close) => setShow(({ key }) => ({ places: [place], close, key: key + 1 }))
 
   useEffect(() => {
     if (!looking.trim()) return setFound(null)
@@ -48,7 +43,7 @@ export default function PickPlace({ form, at, put }) {
   }
   const choose = (place) => {
     setLooking('')
-    setClose(place.town ? 13 : 17)
+    look(place.at, place.town ? 13 : 17)
     go(place.at, place.town ? { town: place.name } : { temple: place.name })
   }
   const here = () => {
@@ -57,22 +52,15 @@ export default function PickPlace({ form, at, put }) {
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => {
         if (!open.current) return
-        setClose(18)
-        go([coords.latitude, coords.longitude])
+        const place = [coords.latitude, coords.longitude]
+        look(place, 18)
+        go(place)
         setSays(`உங்கள் இருப்பிடம் குறிக்கப்பட்டது (±${Math.round(coords.accuracy)} மீ)`)
       },
       (error) => open.current && setSays(error.code === 1 ? 'இருப்பிட அனுமதி இல்லை. உலாவி அமைப்பில் அனுமதி தருக' : 'இருப்பிடம் கிடைக்கவில்லை. மீண்டும் முயலுக'),
       { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 },
     )
   }
-  const tap = (event) => {
-    const box = map.current.getBoundingClientRect()
-    const world = 256 * 2 ** nearness(close, [box.width, box.height])
-    const [x, y] = flat(middle)
-    setClose(Math.min(CLOSEST, Math.max(close + 1, 12)))
-    go(unflat([x + (event.clientX - box.x - box.width / 2) / world, y + (event.clientY - box.y - box.height / 2) / world]))
-  }
-
   return (
     <div className="vo-place">
       <div className="vo-ways">
@@ -115,25 +103,39 @@ export default function PickPlace({ form, at, put }) {
         )}
       </div>
       <div className="vo-map">
-        {/* The same can be done with the search or the numbers, so the map itself needs no keys */}
-        <div ref={map} onClick={tap}>
-          <Peek at={middle} close={close} marks={at ? [{ id: 'here', at }] : NONE} names />
-        </div>
+        <LiveMap
+          marks={at ? [{ id: 'here', name: form.name.trim() || 'கல்வெட்டு', at }] : NONE}
+          pictures={() => ({ tint: 0, letter: firstLetter(form.name.trim() || 'கல்வெட்டு') })}
+          chosen="here"
+          show={show}
+          pads={pads}
+          onSpot={(place) => go(place)}
+        >
+          {(zoom) => (
+            <div className="vo-zoom">
+              <button type="button" aria-label="பெரிதாக்க" onClick={() => zoom(1)}>
+                +
+              </button>
+              <button type="button" aria-label="சிறிதாக்க" onClick={() => zoom(-1)}>
+                −
+              </button>
+            </div>
+          )}
+        </LiveMap>
         <p>{says || (at ? 'சரியான இடத்தைத் தொட்டு மாற்றலாம்' : 'கல்வெட்டு உள்ள இடத்தை வரைபடத்தில் தொடுக')}</p>
-        <div className="vo-zoom">
-          <button type="button" aria-label="பெரிதாக்க" disabled={close >= CLOSEST} onClick={() => setClose(Math.min(CLOSEST, close + 1))}>
-            +
-          </button>
-          <button type="button" aria-label="சிறிதாக்க" disabled={close <= 7} onClick={() => setClose(Math.max(7, close - 1))}>
-            −
-          </button>
-        </div>
+        <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">
+          © OpenStreetMap
+        </a>
       </div>
       <label className="ad-field">
         <span>ஆயத்தொலைவுகள் *</span>
         <input
           value={form.where}
-          onChange={(event) => put({ where: event.target.value })}
+          onChange={(event) => {
+            put({ where: event.target.value })
+            const place = readCoordinates(event.target.value)
+            if (place) look(place, 16)
+          }}
           placeholder="10.78322, 79.13189"
           aria-invalid={Boolean(form.where.trim() && !at) || undefined}
           autoComplete="off"
