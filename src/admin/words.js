@@ -114,6 +114,7 @@ const PAGE_NAMES = {
   home: ['முகப்பு', 'Home'], menu: ['பட்டி', 'Menu'], enter: ['எழுத்துரு', 'Font'], learn: ['கற்க', 'Learn'], practice: ['பயிற்சி', 'Practice'],
   about: ['அறிமுகம்', 'About'], download: ['பதிவிறக்கம்', 'Download'], contact: ['தொடர்புக்கு', 'Contact'], scan: ['கல்வெட்டு வாசிப்பு', 'Scan'],
   map: ['கல்வெட்டு வரைபடம்', 'Map'], mark: ['எழுத்துத் திருத்தம்', 'Letter marking'], temple: ['கல்வெட்டு இடங்கள்', 'Send an inscription'],
+  volunteer: ['கல்வெட்டு சேர்க்க', 'Volunteers'],
 }
 const FILE_NAMES = {
   image: ['எழுத்துப் படம்', 'Letter picture'], manual: ['எழுத்துரு கையேடு', 'Font manual'], cards: ['எழுத்து அட்டைகள்', 'Letter cards'],

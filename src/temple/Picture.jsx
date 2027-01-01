@@ -8,6 +8,9 @@ import { drawGround, flat, loadGround } from './ground.js'
 
 const NONE = []
 
+/** How near the piece of the map is for its size: wide pictures come a little nearer, low ones stand further off */
+export const nearness = (close, [w, h]) => close + Math.max(0, Math.log2(w / 262)) * 0.6 + Math.min(0, Math.log2(h / 116))
+
 /** A still piece of the map round a place, with the inscriptions marked on it. close: how near; names: whether the shrines are named; bare: the temple's own mark stands in the middle */
 export function Peek({ at, close, marks, names = false, bare = false, spot = null, sign = null }) {
   const canvas = useRef(null)
@@ -30,8 +33,7 @@ export function Peek({ at, close, marks, names = false, bare = false, spot = nul
   }, [])
   const [x, y] = flat(at)
   const [w, h] = size
-  // Wide pictures come a little nearer, low ones stand further off
-  const z = close + Math.max(0, Math.log2(w / 262)) * 0.6 + Math.min(0, Math.log2(h / 116))
+  const z = nearness(close, size)
   useEffect(() => {
     if (!ground || !w) return
     const paint = () => {

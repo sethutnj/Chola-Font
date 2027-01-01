@@ -15,6 +15,8 @@ export const flat = ([lat, lon]) => {
   return [lon / 360 + 0.5, 0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)]
 }
 
+export const unflat = ([x, y]) => [(Math.atan(Math.sinh(Math.PI * (1 - 2 * y))) * 180) / Math.PI, (x - 0.5) * 360]
+
 // Beyond the known part each shore goes on roughly, so that the land closes far out of sight
 const BEYOND = [
   [[15.5, 80.1], [15.9, 81.1], [16.7, 82.3], [17.7, 83.3], [19.8, 85.8], [24, 88], [24, 68], [19, 72.8], [14.8, 74.1], [12.5, 74.97], [11.25, 75.77]],

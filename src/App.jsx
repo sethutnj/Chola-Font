@@ -25,8 +25,9 @@ import { COUNTED, PAGES } from './pages.js'
 import { text } from './texts.js'
 import { ask, hasStore } from './temple/store.js'
 
-// Visitors do not load it
+// Most visitors do not load these
 const AdminPage = lazy(() => import('./admin/AdminPage.jsx'))
+const VolunteerPage = lazy(() => import('./volunteer/VolunteerPage.jsx'))
 
 function readPage() {
   // The admin's panel keeps its own parts after the name
@@ -164,8 +165,8 @@ function Home() {
 
 export default function App() {
   const page = usePage()
-  // The map and the admin's panel stand alone, without the menu
-  const bare = page === 'map' || page === 'admin'
+  // The map, the admin's panel and the volunteers' page stand alone, without the menu
+  const bare = ['map', 'admin', 'volunteer'].includes(page)
   // Where the map's back button leads: the page before, or home when the map was opened directly
   const walked = useRef([])
   useEffect(() => {
@@ -203,6 +204,11 @@ export default function App() {
       {page === 'admin' && (
         <Suspense>
           <AdminPage />
+        </Suspense>
+      )}
+      {page === 'volunteer' && (
+        <Suspense>
+          <VolunteerPage />
         </Suspense>
       )}
     </main>

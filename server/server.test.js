@@ -289,11 +289,13 @@ test('a change made at the same moment as another is refused, and not recorded',
   assert.equal((await store.log()).filter((l) => l.place === id && l.action === 'edited').length, 1)
 })
 
-test('the details of an inscription are kept by an admin only, and stay when an older page saves', async () => {
+test('the details of an inscription may be sent in, are kept by an admin, and stay when an older page saves', async () => {
   const cookie = await login()
-  await call('/api/places', { method: 'POST', body: { ...good, name: 'more', more: { king: 'x' } } })
+  await call('/api/places', { method: 'POST', body: { ...good, name: 'more', more: { king: ' குந்தவை ', town: '', made: 'up' } } })
   let place = (await store.all()).find((p) => p.name === 'more')
-  assert.deepEqual(place.more, {})
+  assert.deepEqual(place.more, { king: 'குந்தவை' })
+  assert.equal(place.approved, false)
+  for (const more of ['x', [], { king: 5 }, { king: 'x'.repeat(201) }]) assert.equal((await call('/api/places', { method: 'POST', body: { ...good, more } })).status, 400)
   const put = async (words) => {
     const got = await call(`/api/admin/places/${place.id}`, { method: 'PUT', cookie, body: { seen: place.changed, place: { ...good, name: 'more', ...words } } })
     if (got.ok) place = await got.json()

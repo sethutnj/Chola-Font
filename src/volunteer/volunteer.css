@@ -1,0 +1,428 @@
+/* The volunteers' page: the admin panel's colours and cards, in three columns */
+.ad.vo {
+  grid-template: minmax(0, 1fr) / 236px minmax(0, 1fr) minmax(240px, 300px);
+}
+
+.vo-side {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 0;
+  padding: 16px 14px;
+  overflow-y: auto;
+  border-radius: 22px;
+  background: rgb(248 248 252 / 84%);
+  box-shadow: 0 18px 50px rgb(70 70 100 / 16%);
+  scrollbar-width: none;
+}
+
+.vo-logo img {
+  display: block;
+  height: 72px;
+  margin: -6px 0 -8px -4px;
+}
+
+.vo-side h1 {
+  font-size: 21px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.vo-side nav {
+  display: grid;
+  gap: 4px;
+}
+
+.vo-side nav button {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 46px;
+  padding: 6px 10px;
+  border-radius: 14px;
+  color: #50525d;
+  text-align: left;
+}
+
+.vo-side nav b {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: rgb(60 62 80 / 9%);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.vo-side nav .is-done b {
+  color: #2c6a3a;
+  background: rgb(111 178 125 / 25%);
+}
+
+.vo-side nav [aria-current] {
+  color: var(--ink);
+  font-weight: 600;
+  background: #fff;
+  box-shadow: 0 4px 14px rgb(70 70 100 / 10%);
+}
+
+.vo-side nav [aria-current] b {
+  color: var(--ink);
+  background: var(--gold);
+}
+
+.vo-note {
+  margin-top: auto !important;
+}
+
+.vo .ad-form footer {
+  justify-content: flex-end;
+}
+
+.vo .ad-form footer > p {
+  order: -1;
+  margin-right: auto;
+  color: #b23c25;
+}
+
+.vo .ad-form .ad-main {
+  min-width: 120px;
+}
+
+/* ---- The place ---- */
+.vo-place {
+  display: grid;
+  gap: 11px;
+}
+
+.vo-ways {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.vo-ways label {
+  flex: 1 1 220px;
+}
+
+.vo-ways > .ad-gold {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  line-height: 1.3;
+  white-space: normal;
+}
+
+.vo-ways ul {
+  position: absolute;
+  z-index: 2;
+  inset: 72px 0 auto;
+  max-height: 264px;
+  padding: 6px;
+  overflow-y: auto;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 14px 40px rgb(50 50 80 / 24%);
+}
+
+.vo-ways li > button {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+  width: 100%;
+  min-height: 42px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  text-align: left;
+}
+
+.vo-ways li > button:hover {
+  background: #f1f1f7;
+}
+
+.vo-ways li.ad-soft {
+  padding: 9px 12px;
+}
+
+.vo-map {
+  position: relative;
+  height: clamp(190px, 32vh, 300px);
+  overflow: hidden;
+  border-radius: 14px;
+  background: #f0ede4;
+}
+
+.vo-map > div:first-child {
+  position: absolute;
+  inset: 0;
+  cursor: crosshair;
+}
+
+.vo-map > p {
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+  max-width: calc(100% - 70px);
+  padding: 4px 11px;
+  border-radius: 11px;
+  background: rgb(255 255 255 / 92%);
+  font-size: 13px;
+  pointer-events: none;
+}
+
+.vo-zoom {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  display: grid;
+  overflow: hidden;
+  border-radius: 13px;
+  background: rgb(255 255 255 / 94%);
+  box-shadow: var(--shade);
+}
+
+.vo-zoom button {
+  width: 42px;
+  height: 42px;
+  font-size: 21px;
+}
+
+/* ---- Looking it over ---- */
+.vo-missing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 14px;
+  border-radius: 14px;
+  background: rgb(240 212 60 / 20%);
+}
+
+.vo-missing button {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 38px;
+  padding: 4px 8px 4px 13px;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.ad .vo-missing svg {
+  width: 15px;
+}
+
+.vo dl {
+  margin: 0;
+}
+
+.vo dl > div {
+  display: grid;
+  grid-template-columns: minmax(90px, 0.3fr) 1fr;
+  gap: 12px;
+  padding: 9px 0;
+  border-top: 1px solid var(--line);
+}
+
+.vo dl > div:first-child {
+  border: 0;
+}
+
+.vo dt {
+  color: var(--dim);
+  font-size: 13.5px;
+}
+
+.vo dd {
+  max-height: 7.5em;
+  margin: 0;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.vo-look {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-self: start;
+  max-height: 100%;
+  overflow: hidden auto;
+  overflow-wrap: anywhere;
+}
+
+.vo-look h2 {
+  justify-content: flex-start;
+  font-size: 19px;
+}
+
+.vo-look ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.vo-look .ad-pill {
+  white-space: normal;
+}
+
+.vo-words {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 9;
+  line-height: 1.75;
+  white-space: pre-line;
+}
+
+.vo .is-blank {
+  color: var(--dim);
+  font-weight: 400;
+}
+
+/* ---- After sending, and where nothing can be sent ---- */
+.vo-thanks {
+  display: grid;
+  grid-column: 1 / -1;
+  gap: 14px;
+  place-self: center;
+  justify-items: center;
+  width: min(430px, 100% - 28px);
+  padding: 30px 26px;
+  text-align: center;
+}
+
+.vo-thanks h1 {
+  font-size: 21px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.ad .vo-thanks svg {
+  width: 62px;
+  height: 62px;
+  padding: 14px;
+  border-radius: 50%;
+  color: #2c6a3a;
+  background: rgb(111 178 125 / 25%);
+  stroke-width: 2.2;
+}
+
+.vo-thanks > a:not(.ad-main) {
+  padding: 8px;
+  text-decoration: underline;
+}
+
+/* ---- Without room for three: the steps stand in a row over the form ---- */
+@media (width < 1100px) {
+  .ad.vo {
+    grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .vo-look,
+  .vo-note {
+    display: none;
+  }
+
+  .vo-side {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px 14px;
+    padding: 8px 14px;
+    overflow: visible;
+    border-radius: 18px;
+  }
+
+  .vo-logo img {
+    height: 48px;
+    margin: 0;
+  }
+
+  .vo-side h1 {
+    font-size: 18px;
+  }
+
+  .vo-side h1 + p {
+    display: none;
+  }
+
+  .vo-side nav {
+    grid-template-columns: repeat(4, auto);
+  }
+
+  .vo-side nav button {
+    justify-content: center;
+    gap: 7px;
+    padding: 4px 9px;
+  }
+
+  .vo:has(.vo-thanks) {
+    grid-template: 1fr / 1fr;
+  }
+}
+
+@media (width < 760px) {
+  .ad.vo {
+    gap: 0;
+    padding: 0;
+  }
+
+  .vo-side {
+    grid-template-columns: auto minmax(0, 1fr);
+    padding: calc(8px + env(safe-area-inset-top)) 14px 8px;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  .vo-side nav {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-column: 1 / -1;
+  }
+
+  .vo-side nav button {
+    flex-direction: column;
+    gap: 2px;
+    min-height: 54px;
+    padding: 4px;
+    font-size: 12px;
+    line-height: 1.3;
+    text-align: center;
+  }
+
+  .vo .ad-form {
+    border-radius: 20px 20px 0 0;
+    background: #fff;
+  }
+
+  .vo .ad-form footer {
+    padding-bottom: calc(10px + env(safe-area-inset-bottom));
+  }
+
+  .vo .ad-form footer > button {
+    flex: 1;
+  }
+
+  .vo-ways > .ad-gold {
+    flex: 1 1 100%;
+  }
+}
+
+/* While the keyboard is up, or on a phone held sideways, the form has the room */
+.vo.is-typing {
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.vo.is-typing .vo-side {
+  display: none;
+}
