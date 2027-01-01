@@ -449,7 +449,7 @@ export default function MapPage({ onBack }) {
                   </p>
                 )}
                 {!says && <h2>{(tab !== 'city' && near) || text(`map.${tab}`)}</h2>}
-                <ul key={tab} className="map-list" tabIndex={0} aria-label={text(`map.${tab}`)}>
+                <ul key={tab} className={`map-list${tab === 'temple' ? ' is-temples' : ''}`} tabIndex={0} aria-label={text(`map.${tab}`)}>
                   {rows.map((row) => (
                     <li
                       key={row.id ?? `${row.name}${row.at}`}
@@ -461,9 +461,11 @@ export default function MapPage({ onBack }) {
                           {row.name}
                           <small>{row.sub}</small>
                         </span>
-                        <svg viewBox="0 0 24 24" aria-hidden="true">
-                          <path d="M9 5l7 7-7 7" />
-                        </svg>
+                        {tab !== 'temple' && (
+                          <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M9 5l7 7-7 7" />
+                          </svg>
+                        )}
                       </button>
                     </li>
                   ))}

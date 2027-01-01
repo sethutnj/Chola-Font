@@ -17,9 +17,20 @@ const Line = ({ name }) => (
   </svg>
 )
 
-/** All that is known of an inscription: its king and time, its story, and the rest to be opened. mates: others of its temple */
-export default function Details({ place, mates, onOpen }) {
+/** Whether there is something for the card, and something besides it */
+export function known({ about, by, more }, mates) {
+  const all = onlyDetails(more)
+  const inCard = [...GROUPS.find(({ name }) => name === 'time').fields.map(([key]) => key), 'tags']
+  return [inCard.some((key) => all[key]), Boolean(about || by || mates.length || Object.keys(all).some((key) => !inCard.includes(key)))]
+}
+
+/**
+ * All that is known of an inscription: its king and time, its story, and the rest to be opened. mates: others of its temple.
+ * only: 'card' for the king and the tags, 'rest' for what is left; else all of it
+ */
+export default function Details({ place, mates, onOpen, only }) {
   const more = onlyDetails(place.more)
+  const [card, rest] = [only !== 'rest', only !== 'card']
   const year = bigYear(more)
   const rule = [more.reign && `ஆட்சி ஆண்டு ${more.reign}`, !year && more.year].filter(Boolean).join(' · ')
   const tags = tagsOf(more)
@@ -28,7 +39,7 @@ export default function Details({ place, mates, onOpen }) {
     .filter(({ fields }) => fields.length)
   return (
     <div className="map-details">
-      {(more.king || more.dynasty || rule || year) && (
+      {card && (more.king || more.dynasty || rule || year) && (
         <div className="map-time">
           <div className="map-king">
             {year && (
@@ -46,8 +57,8 @@ export default function Details({ place, mates, onOpen }) {
           {year && isChola(more, year) && <Years year={year} />}
         </div>
       )}
-      {place.about && <p>{place.about}</p>}
-      {groups.map(({ name, label, fields }, i) => (
+      {rest && place.about && <p>{place.about}</p>}
+      {rest && groups.map(({ name, label, fields }, i) => (
         <details key={name} open={!i}>
           <summary>
             <Line name={name} />
@@ -63,7 +74,7 @@ export default function Details({ place, mates, onOpen }) {
           </dl>
         </details>
       ))}
-      {mates.length > 0 && (
+      {rest && mates.length > 0 && (
         <details>
           <summary>
             <Line name="others" />
@@ -76,14 +87,17 @@ export default function Details({ place, mates, onOpen }) {
           ))}
         </details>
       )}
-      {tags.length > 0 && (
-        <ul aria-label="சிறப்புச் சொற்கள்">
-          {tags.map((tag, i) => (
-            <li key={i}>{tag}</li>
-          ))}
-        </ul>
+      {card && tags.length > 0 && (
+        <div className="map-tags">
+          <small>சிறப்புச் சொற்கள்</small>
+          <ul aria-label="சிறப்புச் சொற்கள்">
+            {tags.map((tag, i) => (
+              <li key={i}>{tag}</li>
+            ))}
+          </ul>
+        </div>
       )}
-      {place.by && <p className="map-by">தகவல் அளித்தவர்: {place.by}</p>}
+      {rest && place.by && <p className="map-by">தகவல் அளித்தவர்: {place.by}</p>}
     </div>
   )
 }

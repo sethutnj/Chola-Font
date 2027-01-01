@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { carved } from '../ReadLetters.jsx'
-import { onlyDetails } from '../details.js'
 import Art from './Art.jsx'
-import Details from './Details.jsx'
+import Details, { known } from './Details.jsx'
 import { Peek, Scene } from './Picture.jsx'
 import { useSlide } from './slide.js'
 
@@ -21,12 +20,12 @@ export default function Reader({ place, sub, temple, mates, onOpen, onClose }) {
     query.addEventListener('change', turn)
     return () => query.removeEventListener('change', turn)
   }, [])
-  const news = Boolean(place.about || place.by || mates.length || Object.keys(onlyDetails(place.more)).length)
-  // With room, what is known stands beside the words, not in a part of its own
+  // With room, the king and the tags stand beside the words, and the part has only the rest
+  const [card, rest] = known(place, mates)
   const parts = [
     ['carved', 'சோழர் எழுத்து'],
     ['today', 'இன்றைய தமிழ்'],
-    ...(news && !wide ? [['about', 'தகவல்']] : []),
+    ...(rest || (card && !wide) ? [['about', 'தகவல்']] : []),
   ]
   const [asked, setPart] = useState('')
   const part = parts.some(([name]) => name === asked) ? asked : parts[0][0]
@@ -38,7 +37,6 @@ export default function Reader({ place, sub, temple, mates, onOpen, onClose }) {
   const read = useRef(null)
   useSlide(read, { what: '.map-words', at: parts.findIndex(([name]) => name === part), count: parts.length, onTurn: (i) => setPart(parts[i][0]) })
 
-  const about = <Details place={place} mates={mates} onOpen={onOpen} />
   const lines = place.text.split('\n')
   return (
     <article className="map-reader" aria-label={place.name} onKeyDown={(event) => event.key === 'Escape' && onClose()}>
@@ -63,9 +61,9 @@ export default function Reader({ place, sub, temple, mates, onOpen, onClose }) {
           </h2>
           <p className="map-where">{sub}</p>
         </header>
-        {wide && news && (
+        {wide && card && (
           <div className="map-story" tabIndex={0}>
-            {about}
+            <Details place={place} mates={mates} only="card" />
           </div>
         )}
       </div>
@@ -95,7 +93,7 @@ export default function Reader({ place, sub, temple, mates, onOpen, onClose }) {
           style={{ '--size': SIZES[size] }}
           tabIndex={0}
         >
-          {part === 'about' && about}
+          {part === 'about' && <Details place={place} mates={mates} onOpen={onOpen} only={wide ? 'rest' : undefined} />}
           {part !== 'about' &&
             lines.map((line, i) => (
               <p key={i} className={part === 'carved' ? 'is-chola' : undefined}>

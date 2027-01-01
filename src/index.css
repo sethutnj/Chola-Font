@@ -22,7 +22,7 @@
 
 @font-face {
   font-family: 'Ravi Balur';
-  src: url('/RaviBalur-Regular.ttf?v=1.27') format('truetype');
+  src: url('/RaviBalur-Regular.ttf?v=1.28') format('truetype');
   font-display: swap;
 }
 
@@ -2379,6 +2379,51 @@ svg {
   background: rgb(var(--brown-rgb) / 11%);
 }
 
+/* Temples stand two in a row: the picture, and the name under it */
+.map-list.is-temples {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  gap: 14px 4px;
+  padding: 3px 12px 6px;
+}
+
+.is-temples li + li {
+  border: 0;
+}
+
+.is-temples button {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 7px;
+  height: 100%;
+  padding: 0 4px;
+}
+
+.is-temples .map-thumb {
+  width: 100%;
+  height: 84px;
+  border-radius: 14px;
+}
+
+.is-temples .map-badge {
+  width: 84px;
+  height: 84px;
+}
+
+.is-temples button > span:nth-child(2) {
+  flex: none;
+  padding: 0 3px;
+  font-size: 0.94em;
+  overflow-wrap: anywhere;
+}
+
+.is-temples .is-chosen button,
+.is-temples button:hover {
+  background: none;
+  color: var(--brown);
+}
+
 .map-art {
   stroke: none;
 }
@@ -2802,23 +2847,50 @@ svg {
   text-align: left;
 }
 
-.map-details ul {
+.map-tags {
+  margin-bottom: 12px;
+}
+
+.map-page .map-tags small {
+  color: var(--dim);
+  font-size: 0.86em;
+}
+
+.map-tags ul {
   display: flex;
   flex-wrap: wrap;
-  gap: 7px;
-  margin: 0 0 12px;
-  padding: 12px 0 0;
-  border-top: 1px solid var(--edge);
+  gap: 8px 9px;
+  margin: 5px 0 0;
+  padding: 0;
   list-style: none;
 }
 
-.map-details li {
-  padding: 2px 12px;
-  border-radius: 14px;
-  color: var(--brown);
-  background: rgb(var(--brown-rgb) / 12%);
-  font-size: 0.9em;
+/* A label to tie on, with its hole: the line is the label itself, and a smaller one lies inside it */
+.map-tags li {
+  --line: #f3d9a0;
+  position: relative;
+  z-index: 0;
+  padding: 3px 11px 3px 24px;
+  background: var(--line);
+  clip-path: polygon(9px 0, calc(100% - 7px) 0, 100% 7px, 100% calc(100% - 7px), calc(100% - 7px) 100%, 9px 100%, 0 50%);
+  font-size: 0.95em;
   font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+:root[data-lamp] .map-tags li {
+  --line: #6b5a36;
+}
+
+.map-tags li::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 1.2px;
+  background:
+    radial-gradient(circle at 12px 50%, transparent 2.4px, var(--line) 2.6px 3.4px, transparent 3.8px),
+    var(--solid);
+  clip-path: polygon(8.5px 0, calc(100% - 6.5px) 0, 100% 6.5px, 100% calc(100% - 6.5px), calc(100% - 6.5px) 100%, 8.5px 100%, 0 50%);
 }
 
 /* A still piece of the map, and a drawn scene */
@@ -3132,7 +3204,18 @@ svg {
     content: '';
     position: fixed;
     inset: 0;
-    background: rgb(20 35 60 / 22%);
+    background: rgb(24 32 46 / 52%);
+    -webkit-backdrop-filter: saturate(0.35) blur(2px);
+    backdrop-filter: saturate(0.35) blur(2px);
+  }
+
+  :root[data-lamp] .map-side.is-reading::before {
+    background: rgb(4 6 10 / 66%);
+  }
+
+  /* Long lines of details would be hard to follow */
+  .map-words .map-details {
+    max-width: 620px;
   }
 
   .map-page .map-reader {
@@ -3373,6 +3456,10 @@ svg {
   .map-list {
     flex: 1;
     padding-inline: calc(var(--edge-x) - 8px);
+  }
+
+  .map-list.is-temples {
+    padding-inline: calc(var(--edge-x) - 4px);
   }
 
   .map-panel :is(h2, .map-says) {
