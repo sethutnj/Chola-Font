@@ -450,13 +450,15 @@ function Panel({ me, w, lang, language, onOut }) {
 export default function AdminPage() {
   const page = useRef(null)
   // undefined until known, null when nobody is logged in
-  const [name, setName] = useState(hasStore() ? undefined : null)
+  // On the Mac with the data of the site online: the admins log in there, over https
+  const { online } = document.documentElement.dataset
+  const [name, setName] = useState(hasStore() && !online ? undefined : null)
   const [note, setNote] = useState('')
   const [lang, setLang] = useState(readLang)
   const w = WORDS[lang]
   useTypingFit(page)
   useEffect(() => {
-    if (hasStore()) ask('me').then(({ data }) => setName(data?.name ?? null))
+    if (hasStore() && !online) ask('me').then(({ data }) => setName(data?.name ?? null))
   }, [])
   const language = (
     <Language
@@ -478,7 +480,17 @@ export default function AdminPage() {
           {language}
         </div>
       )}
-      {hasStore() && name === null && (
+      {online && (
+        <div className="ad-card ad-login">
+          <h1>{w.admin}</h1>
+          <p>{w.goOnline}</p>
+          <a className="ad-main" href={`${online}/#/admin`}>
+            {w.toOnline}
+          </a>
+          {language}
+        </div>
+      )}
+      {hasStore() && !online && name === null && (
         <Login w={w} note={note} onIn={setName}>
           {language}
         </Login>

@@ -21,6 +21,8 @@ const BOTH = {
   user: ['பயனர் பெயர்', 'User name'],
   password: ['கடவுச்சொல்', 'Password'],
   enter: ['உள்நுழைக', 'Log in'],
+  goOnline: ['இந்தத் தளம் இணையத் தளத்தின் தரவையே காட்டுகிறது. நிர்வாகம் அங்கே மட்டும்', 'This site shows the data of the online site. It is managed only there'],
+  toOnline: ['இணையத் தளத்தில் திறக்க', 'Open on the online site'],
   out: ['வெளியேறு', 'Log out'],
   badLogin: ['பெயர் அல்லது கடவுச்சொல் தவறு', 'Wrong user name or password'],
   again: ['மீண்டும் உள்நுழைக', 'Please log in again'],

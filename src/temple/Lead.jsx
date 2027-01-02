@@ -29,7 +29,7 @@ export default function Lead({ place, shared }) {
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M12 2.500l9.500 9.500-9.500 9.500L2.500 12zM9 15v-3.500h6M12.800 9l2.500 2.500-2.500 2.500" />
           </svg>
-          வழி காண்க
+          வழி <i>காண்க</i>
         </a>
       )}
       {shared && (

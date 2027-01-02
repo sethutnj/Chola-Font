@@ -2873,6 +2873,10 @@ svg {
   stroke-linejoin: round;
 }
 
+.map-lead i {
+  font-style: normal;
+}
+
 .map-lead span {
   font-size: 0.82em;
 }
@@ -4470,11 +4474,11 @@ svg {
   }
 
   .map-reader:has(.map-lead :is(a, button)) {
-    --lead: 46px;
+    --lead: 50px;
   }
 
   .map-reader:has(.map-lead a):has(.map-lead button) {
-    --lead: 90px;
+    --lead: 104px;
   }
 
   /* The whole strip leads back to the map */
@@ -4527,29 +4531,45 @@ svg {
     right: calc(var(--edge-x) + 44px);
   }
 
-  /* As icons, in one row with the parts */
+  /* In one row with the parts: each an icon with its word under it */
   .map-lead {
     position: absolute;
-    top: 100%;
-    right: var(--edge-x);
+    top: calc(100% - 6px);
+    right: calc(var(--edge-x) - 5px);
     flex-wrap: nowrap;
     gap: 4px;
     margin: 0;
   }
 
   .map-page .map-lead :is(a, button) {
+    flex-direction: column;
     justify-content: center;
-    gap: 0;
-    width: 40px;
-    min-height: 40px;
-    padding: 0;
-    border-radius: 50%;
-    font-size: 0;
+    gap: 1px;
+    min-width: 46px;
+    min-height: 46px;
+    padding: 0 4px;
+    border: 0;
+    border-radius: 10px;
+    color: var(--brown);
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.25;
+    white-space: nowrap;
   }
 
   .map-lead svg {
-    width: 19px;
-    height: 19px;
+    width: 23px;
+    height: 23px;
+    stroke: currentColor;
+    stroke-width: 2;
+  }
+
+  .map-lead i {
+    display: none;
+  }
+
+  .map-lead span {
+    position: absolute;
   }
 
   .map-lead span:not(:empty) {
@@ -4598,10 +4618,6 @@ svg {
 
   .map-page :is(.map-size, .map-close) {
     background: none;
-  }
-
-  .map-page .map-lead :is(a, button) {
-    border: 0;
   }
 
   /* The size button has a menu, with this in it too */

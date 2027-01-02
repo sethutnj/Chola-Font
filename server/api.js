@@ -291,8 +291,8 @@ export const ALWAYS = {
 export const PAGE = { 'content-security-policy': `${POLICY}; frame-ancestors 'none'` }
 export const HTTPS = { 'strict-transport-security': 'max-age=31536000' }
 
-/** The page, told that there is a database behind it, and the words an admin changed. kind: 'key' where the browser makes a key of the password */
-export function withStore(html, texts, kind = '') {
+/** The page, told that there is a database behind it, and the words an admin changed. kind: 'key' where the browser makes a key of the password. online: the site whose data it shows, where the admins log in */
+export function withStore(html, texts, kind = '', online = '') {
   const held = JSON.stringify(texts).replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;')
-  return html.replace('<html', () => `<html data-store${kind && `="${kind}"`} data-texts="${held}"`)
+  return html.replace('<html', () => `<html data-store${kind && `="${kind}"`}${online && ` data-online="${online}"`} data-texts="${held}"`)
 }

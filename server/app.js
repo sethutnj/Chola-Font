@@ -16,9 +16,10 @@ const TYPES = {
 /**
  * behindProxy: only where a proxy of ours stands before the server and sets x-forwarded-*;
  * otherwise anyone could pretend to be another address.
+ * online: in place of a store, the data of the site online (online.js).
  */
-export function makeApp({ store, dist, behindProxy = false, tell }) {
-  const api = makeApi({ store, tell })
+export function makeApp({ store, online, dist, behindProxy = false, tell }) {
+  const api = online ? online.api : makeApi({ store, tell })
   const address = (req) =>
     (behindProxy && req.headers['x-forwarded-for']?.split(',').at(-1).trim()) || req.socket.remoteAddress
   const overHttps = (req) => behindProxy && req.headers['x-forwarded-proto'] === 'https'
@@ -33,7 +34,7 @@ export function makeApp({ store, dist, behindProxy = false, tell }) {
     } catch {
       throw new Refused(404, 'file')
     }
-    if (name.endsWith('index.html')) content = Buffer.from(withStore(content.toString('utf8'), await store.texts()))
+    if (name.endsWith('index.html')) content = Buffer.from(withStore(content.toString('utf8'), await (online ?? store).texts(), '', online?.site))
     return [content, {
       ...(name.endsWith('.html') && PAGE),
       'content-type': TYPES[extname(name)] ?? 'application/octet-stream',

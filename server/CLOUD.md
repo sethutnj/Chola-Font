@@ -20,7 +20,8 @@ Later:
 - `npm run cloud -- update`: after the tables in `schema.js` grew, before the next deploy. It only makes what is not there yet
 - To try it all on the Mac first: add `--local` to the `cloud` commands, then `npx wrangler dev`
 
-After step 4 the two databases are apart: what is changed on one does not reach the other.
+`npm run site` on the Mac shows the data of the site online (`online.js`): visitors’ entries go there, views are not counted, and
+admins log in only there. With `--own` it uses the old database in `server/data` instead; that one is apart, and changes do not cross.
 
 How an admin logs in: the browser makes a key from the password (PBKDF2, 600 000 rounds) and sends that; the
 database keeps only its hash. This is because the free plan allows 10 ms of computing for each request.
