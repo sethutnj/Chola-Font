@@ -1,13 +1,16 @@
-// Moving to Cloudflare, and keeping it: npm run cloud -- data | admin <name> | backup | update
+// Moving to Cloudflare, and keeping it: npm run cloud -- data | admin <name> | backup | daily on|off | update
 // Each step runs wrangler, Cloudflare's own tool, with the login of whoever sits at the Mac. `--local` tries it on the Mac only.
 import { spawnSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
-import { chmodSync, existsSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { homedir } from 'node:os'
+import { dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { keyOf } from '../src/key.js'
+import { oldOnes, schedule } from './daily.js'
 import { openStore } from './mac.js'
 import { newPassword } from './password.js'
-import { ADD_MORE, CLOUD } from './schema.js'
+import { CLOUD } from './schema.js'
 import { short } from './store.js'
 
 const NAME = 'mathil'
@@ -16,7 +19,7 @@ const quoted = (value) => (value === null ? 'NULL' : typeof value === 'number' ?
 
 /** Everything a new database on Cloudflare begins with. The admins are not in it: they choose a new password there */
 export function dataSql(raw) {
-  const rows = ['places', 'log', 'views', 'downloads', 'texts'].flatMap((table) =>
+  const rows = ['places', 'log', 'views', 'downloads', 'texts', 'photos'].flatMap((table) =>
     raw
       .prepare(`SELECT * FROM ${table}${['places', 'log'].includes(table) ? ' ORDER BY rowid' : ''}`)
       .all()
@@ -74,11 +77,39 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     if (!wrangler('d1', 'export', NAME, where, '--output', file)) stop('Not saved')
     chmodSync(file, 0o600)
     console.log(`Saved in ${file}`)
+  } else if (what === 'daily' && !name) {
+    // Run by the Mac each day; only what it saved itself is ever cleared away
+    const folder = here('./data/daily/')
+    mkdirSync(folder, { recursive: true, mode: 0o700 })
+    const file = `${folder}cloud-${new Date().toISOString().slice(0, 10)}.sql`
+    const coming = `${file}.part`
+    if (!wrangler('d1', 'export', NAME, where, '--output', coming) || !existsSync(coming) || statSync(coming).size < 1000) {
+      rmSync(coming, { force: true })
+      stop(`${new Date().toISOString()} Not saved`)
+    }
+    chmodSync(coming, 0o600)
+    renameSync(coming, file)
+    for (const old of oldOnes(readdirSync(folder))) rmSync(folder + old)
+    console.log(`${new Date().toISOString()} Saved in ${file}`)
+  } else if (what === 'daily' && (name === 'on' || name === 'off')) {
+    const list = `${homedir()}/Library/LaunchAgents/madhil.backup.plist`
+    const mac = `gui/${process.getuid()}`
+    spawnSync('launchctl', ['bootout', mac, list], { stdio: 'ignore' })
+    if (name === 'off') {
+      rmSync(list, { force: true })
+      console.log('No more daily copies. Those already made stay in server/data/daily')
+    } else {
+      mkdirSync(here('./data/daily/'), { recursive: true, mode: 0o700 })
+      mkdirSync(dirname(list), { recursive: true })
+      writeFileSync(list, schedule({ node: process.execPath, script: here('./cloud.js'), log: here('./data/daily/log.txt') }))
+      if (spawnSync('launchctl', ['bootstrap', mac, list], { stdio: 'inherit' }).status !== 0) stop('The Mac did not take it')
+      console.log('Each day at 11 in the morning, or when the Mac next wakes, a copy comes to server/data/daily. The newest 30 are kept')
+    }
   } else if (what === 'update') {
-    // It stops by itself where this was done already
-    if (!run(ADD_MORE)) stop('Not changed. “duplicate column” above means it was done before')
-    console.log('The database now has a place for the details of an inscription')
+    // Only what is not there yet is made; nothing that is there is touched
+    if (!run(CLOUD.map((line) => `${line};\n`).join(''))) stop('Not changed')
+    console.log('The database has every table the site needs')
   } else {
-    stop('npm run cloud -- data | admin <name> | backup | update')
+    stop('npm run cloud -- data | admin <name> | backup | daily on|off | update')
   }
 }

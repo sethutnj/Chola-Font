@@ -10,6 +10,8 @@ const policy = [
   "font-src 'self'",
   "img-src 'self' data: blob: https://tile.openstreetmap.org",
   "connect-src 'self'",
+  // The admin's panel on a phone's home screen
+  "manifest-src 'self'",
   "base-uri 'none'",
   "form-action 'none'",
 ].join('; ')

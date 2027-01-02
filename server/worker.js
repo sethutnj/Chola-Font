@@ -33,7 +33,7 @@ function open(db) {
 }
 
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const url = new URL(req.url)
     const https = url.protocol === 'https:'
     // Never in the open, except while it is tried on the Mac
@@ -53,7 +53,7 @@ export default {
         } catch {
           throw new Refused(400, 'address')
         }
-        return json(...(await api(req, { path, address: req.headers.get('cf-connecting-ip') ?? 'here', https, here: url.origin })))
+        return json(...(await api(req, { path, address: req.headers.get('cf-connecting-ip') ?? 'here', https, here: url.origin, later: (work) => ctx?.waitUntil(work) })))
       }
       if (req.method !== 'GET' && req.method !== 'HEAD') throw new Refused(405, 'method')
       const page = await env.ASSETS.fetch(new Request(url))

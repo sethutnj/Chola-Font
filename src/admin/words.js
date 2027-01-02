@@ -77,6 +77,21 @@ const BOTH = {
   nothing: ['இங்கே எதுவும் இல்லை', 'Nothing here'],
   badPlace: ['இரண்டு எண்களும் வேண்டும். எடுத்துக்காட்டு: 10.78322, 79.13189', 'Both numbers are needed, such as 10.78322, 79.13189'],
   needName: ['பெயரும் வாசகமும் வேண்டும்', 'The name and the words are needed'],
+  photo: ['கல்வெட்டின் படம்', 'Photo of the inscription'],
+  larger: ['பெரிதாகப் பார்க்க', 'See it larger'],
+  keepPhoto: ['பதிவிறக்குக', 'Download'],
+  dropPhoto: ['படத்தை நீக்கு', 'Delete photo'],
+  sureDropPhoto: ['படத்தை நீக்கவா? இதைத் திரும்பப் பெற முடியாது', 'Delete the photo? It cannot be brought back'],
+  mayTrain: ['வாசிப்பைப் பயிற்றுவிக்கவும் பயன்படுத்தலாம்', 'May also be used to train the scan reader'],
+  notTrain: ['சரிபார்க்க மட்டும்', 'For checking only'],
+  // Notices on this device
+  alerts: ['அறிவிப்புகள்', 'Notifications'],
+  alertAsk: ['புதிய கல்வெட்டு வந்தால் இந்தக் கருவியில் தெரிவிக்கவா?', 'Tell this device when a new inscription comes in?'],
+  alertOn: ['புதிய கல்வெட்டு வந்தால் இந்தக் கருவியில் அறிவிப்பு வரும்', 'This device is told when a new inscription comes in'],
+  alertRefused: ['உலாவியின் அமைப்பில் அறிவிப்புக்கு அனுமதி தருக', 'Allow notifications in the browser settings'],
+  alertNot: ['இந்த உலாவியில் அறிவிப்பு வராது. ஐபோனில்: பகிர் பொத்தான் → “முகப்புத் திரையில் சேர்”, பிறகு அங்கிருந்து திறக்க', 'No notifications in this browser. On an iPhone: Share button → “Add to Home Screen”, then open it from there'],
+  turnOn: ['இயக்கு', 'Turn on'],
+  turnOff: ['நிறுத்து', 'Turn off'],
   // Texts
   findText: ['உரை தேடுக', 'Find a text'],
   textsOne: ['உரை', 'text'],
@@ -123,7 +138,7 @@ const FILE_NAMES = {
 const DEEDS = {
   begun: ['தரவுத்தளம் தொடங்கியது', 'Database begun'], login: ['உள்நுழைந்தார்', 'Logged in'], sent: ['கல்வெட்டு அனுப்பினார்', 'Sent an inscription'],
   added: ['கல்வெட்டு சேர்த்தார்', 'Added an inscription'], edited: ['திருத்தினார்', 'Edited'], approved: ['ஏற்றார்', 'Approved'],
-  hidden: ['மறைத்தார்', 'Hid'], deleted: ['நீக்கினார்', 'Deleted'], texts: ['பக்க உரையை மாற்றினார்', 'Changed the texts of'],
+  hidden: ['மறைத்தார்', 'Hid'], deleted: ['நீக்கினார்', 'Deleted'], photo: ['படத்தை நீக்கினார்', 'Deleted the photo of'], texts: ['பக்க உரையை மாற்றினார்', 'Changed the texts of'],
 }
 
 const pick = (all, i) => Object.fromEntries(Object.entries(all).map(([key, both]) => [key, both[i]]))

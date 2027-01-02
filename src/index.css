@@ -2587,6 +2587,47 @@ svg {
   font-weight: 600;
 }
 
+/* The way there, and the link to send on */
+.map-lead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.map-page .map-lead :is(a, button) {
+  display: flex;
+  box-sizing: border-box;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 4px 13px 4px 10px;
+  border: 1px solid var(--edge);
+  border-radius: 19px;
+  color: var(--ink);
+  background: none;
+  font: inherit;
+  font-size: 0.88em;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.map-lead svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: var(--brown);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.map-lead span {
+  font-size: 0.82em;
+}
+
 .map-reader h3 {
   margin: 0 0 6px;
   color: var(--dim);
@@ -3443,6 +3484,11 @@ svg {
     background: var(--solid);
   }
 
+  /* Under the two round buttons the row has the whole width */
+  .map-lead {
+    margin-right: -98px;
+  }
+
   .map-bar {
     padding-inline: var(--edge-x);
   }
@@ -3516,6 +3562,17 @@ svg {
 @media (--phone-side) {
   .map-about header {
     padding: 10px 14px;
+  }
+
+  .map-lead {
+    gap: 6px;
+    margin-top: 7px;
+  }
+
+  .map-page .map-lead :is(a, button) {
+    gap: 4px;
+    min-height: 36px;
+    padding: 2px 9px 2px 7px;
   }
 
   .map-see {

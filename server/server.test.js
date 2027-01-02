@@ -309,3 +309,84 @@ test('the details of an inscription may be sent in, are kept by an admin, and st
   assert.equal(await put({ more: {} }), 200)
   assert.deepEqual(place.more, {})
 })
+
+// The smallest thing that looks like a JPEG in base64
+const photo = '/9j/' + 'A'.repeat(130000)
+
+test('a photograph comes with an inscription, and only an admin sees it', async () => {
+  const [s, at] = await site()
+  const cookie = await login(at)
+  const send = (more) => call('/api/places', { method: 'POST', body: { ...good, name: 'pictured', ...more }, at })
+  for (const wrong of ['', 'x', 5, null, 'iVBORw0KGgo=', '/9j/<svg>', '/9j/' + 'A'.repeat(500000)]) assert.equal((await send({ photo: wrong })).status, 400, String(wrong).slice(0, 20))
+  assert.equal((await send({ text: 'x'.repeat(200000) })).status, 413)
+  const { id } = await (await send({ photo, train: true })).json()
+  const mine = async () => (await (await call('/api/admin/places', { cookie, at })).json()).find((p) => p.id === id)
+  assert.deepEqual((await mine()).photo, { train: true })
+  const path = `/api/admin/places/${id}/photo`
+  assert.equal((await call(path, { at })).status, 401)
+  assert.equal((await call(path, { method: 'DELETE', at })).status, 401)
+  assert.equal((await (await call(path, { cookie, at })).json()).photo, photo)
+
+  const { changed } = await mine()
+  const after = await (await call(`/api/admin/places/${id}`, { method: 'PUT', cookie, body: { seen: changed, approved: true }, at })).json()
+  assert.deepEqual(after.photo, { train: true })
+  const shown = (await (await call('/api/places', { at })).json()).find((p) => p.id === id)
+  assert.equal(shown.photo, undefined)
+  assert.ok(!JSON.stringify(await s.log()).includes('/9j/'))
+
+  assert.equal((await call(path, { method: 'DELETE', cookie, at })).status, 200)
+  assert.equal((await call(path, { cookie, at })).status, 404)
+  assert.equal((await mine()).photo, null)
+  // With the inscription goes its photograph
+  const other = await (await send({ photo })).json()
+  assert.deepEqual((await (await call('/api/admin/places', { cookie, at })).json()).find((p) => p.id === other.id).photo, { train: false })
+  await call(`/api/admin/places/${other.id}`, { method: 'DELETE', cookie, at })
+  assert.equal(await s.photo(other.id), null)
+})
+
+test('whoever sent an inscription can ask what became of it, and learns nothing else', async () => {
+  const [, at] = await site()
+  const cookie = await login(at)
+  const send = async () => (await (await call('/api/places', { method: 'POST', body: good, at })).json()).id
+  const ids = [await send(), await send(), await send(), '00000000-0000-4000-8000-000000000000']
+  const all = await (await call('/api/admin/places', { cookie, at })).json()
+  const turn = (id, approved) => call(`/api/admin/places/${id}`, { method: 'PUT', cookie, body: { seen: all.find((p) => p.id === id).changed, approved }, at })
+  await turn(ids[1], true)
+  await turn(ids[2], false)
+  const got = await call(`/api/sent/${ids.join()}`, { at })
+  assert.equal(got.status, 200)
+  assert.deepEqual(await got.json(), { [ids[0]]: 'waiting', [ids[1]]: 'approved', [ids[2]]: 'no', [ids[3]]: 'no' })
+  assert.notEqual((await call(`/api/sent/${Array(31).fill(ids[0]).join()}`, { at })).status, 200)
+  assert.notEqual((await call("/api/sent/'", { at })).status, 200)
+})
+
+test('the devices of the admins are told, and only real services are ever asked', async () => {
+  const [s, at] = await site()
+  const cookie = await login(at)
+  const put = (endpoint, method = 'POST', who = cookie) => call('/api/admin/alert', { method, cookie: who ?? undefined, body: { endpoint }, at })
+  const mine = ['https://fcm.googleapis.com/fcm/send/a', 'https://web.push.apple.com/b', 'https://updates.push.services.mozilla.com/c']
+  assert.equal((await put(mine[0], 'POST', null)).status, 401)
+  assert.equal((await call('/api/admin/alert', { at })).status, 401)
+  for (const wrong of ['https://evil.test/', 'http://fcm.googleapis.com/a', 'https://fcm.googleapis.com.evil.test/', 'https://fcm.googleapis.com@evil.test/', 'http://127.0.0.1/', 5])
+    assert.equal((await put(wrong)).status, 400, String(wrong))
+  const { key } = await (await call('/api/admin/alert', { cookie, at })).json()
+  assert.equal(Buffer.from(key, 'base64url').length, 65)
+  for (const one of mine) assert.equal((await put(one)).status, 200)
+
+  const rung = []
+  const service = async (to, { headers }) => {
+    rung.push(to)
+    assert.ok(headers.authorization.endsWith(`k=${key}`))
+    return { status: to === mine[1] ? 410 : to === mine[2] ? 500 : 201 }
+  }
+  await s.tell('https://x.test', service)
+  assert.deepEqual(rung.sort(), [...mine].sort())
+  // One that is gone is not asked again; one that only failed is
+  rung.length = 0
+  await s.tell('https://x.test', service)
+  assert.deepEqual(rung.sort(), [mine[0], mine[2]].sort())
+  for (const one of mine) await put(one, 'DELETE')
+  rung.length = 0
+  await s.tell('https://x.test', service)
+  assert.deepEqual(rung, [])
+})

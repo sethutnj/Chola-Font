@@ -30,8 +30,8 @@ const AdminPage = lazy(() => import('./admin/AdminPage.jsx'))
 const VolunteerPage = lazy(() => import('./volunteer/VolunteerPage.jsx'))
 
 function readPage() {
-  // The admin's panel keeps its own parts after the name
-  const name = window.location.hash.replace(/^#\/?/, '').replace(/^admin\/.*/, 'admin')
+  // The admin's panel keeps its own parts after the name, and the map the inscription a shared link leads to
+  const name = window.location.hash.replace(/^#\/?/, '').replace(/^(admin|map)\/.*/, '$1')
   return PAGES.includes(name) ? name : 'home'
 }
 

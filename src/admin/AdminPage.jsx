@@ -5,6 +5,7 @@ import { COUNTED, FILES } from '../pages.js'
 import { ask, hasStore } from '../temple/store.js'
 import { SETS, setKept, text } from '../texts.js'
 import { useTypingFit } from '../useTypingFit.js'
+import Alert from './Alert.jsx'
 import Icon from './Icon.jsx'
 import Stones, { State, day, stateOf } from './Stones.jsx'
 import Texts from './Texts.jsx'
@@ -104,7 +105,7 @@ function Card({ to, title, children, className = '' }) {
   )
 }
 
-function Overview({ w, lang, places, counts, search }) {
+function Overview({ w, lang, places, counts, search, call }) {
   const waiting = places.filter((p) => stateOf(p) === 'waiting').length
   const approved = places.filter((p) => p.approved).length
   const wanted = search.trim().toLowerCase()
@@ -134,6 +135,7 @@ function Overview({ w, lang, places, counts, search }) {
   }
   return (
     <div className="ad-home">
+      <Alert w={w} call={call} quiet />
       <div className="ad-three">
         <Card to="stones" title={w.toApprove}>
           <strong>{waiting}</strong>
@@ -277,6 +279,8 @@ function Admins({ w, lang, call, me, onNote }) {
         ))}
       </ul>
       <p className="ad-soft">{w.adminNote}</p>
+      <h2 className="ad-over">{w.alerts}</h2>
+      <Alert w={w} call={call} />
     </>
   )
 }

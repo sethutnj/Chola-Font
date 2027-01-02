@@ -8,7 +8,8 @@ import { test } from 'node:test'
 import { keyOf } from '../src/key.js'
 import { adminSql, dataSql } from './cloud.js'
 import { likeD1, openStore } from './mac.js'
-import { ADD_MORE } from './schema.js'
+import { oldOnes, schedule } from './daily.js'
+import { ADD_MORE, CLOUD } from './schema.js'
 import { makeStore } from './store.js'
 import worker from './worker.js'
 
@@ -138,4 +139,21 @@ test('a database made before there were details gets them, and keeps all else', 
   assert.deepEqual(await s.all(), before)
   assert.ok(before[0].more.king)
   assert.throws(() => s.db.raw.exec(ADD_MORE))
+})
+
+test('the new tables come to a database already in use, and nothing in it changes', async () => {
+  const s = await globalThis.asCloud.open()
+  const before = await s.all()
+  for (const table of ['photos', 'devices', 'alert']) s.db.raw.exec(`DROP TABLE ${table}`)
+  const update = CLOUD.map((line) => `${line};`).join('\n')
+  s.db.raw.exec(update)
+  s.db.raw.exec(update)
+  assert.deepEqual(await s.all(), before)
+})
+
+test('of the daily copies the newest 30 stay, and nothing else is touched', () => {
+  const days = Array.from({ length: 32 }, (_, i) => `cloud-${new Date(Date.UTC(2027, 0, 1 + i)).toISOString().slice(0, 10)}.sql`)
+  assert.deepEqual(oldOnes(['log.txt', 'cloud-2026-12-31-20-30.sql', 'mine.sql', ...days.toReversed()]), days.slice(0, 2))
+  assert.deepEqual(oldOnes(days.slice(0, 30)), [])
+  assert.match(schedule({ node: '/a & b/node', script: '/s', log: '/l' }), /<string>\/a &amp; b\/node<\/string>/)
 })

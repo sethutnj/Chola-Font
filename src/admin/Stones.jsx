@@ -3,6 +3,7 @@ import { GROUPS, KEYS, LONGEST, TAGS } from '../details.js'
 import { readCoordinates } from '../temple/near.js'
 import { Peek } from '../temple/Picture.jsx'
 import Icon from './Icon.jsx'
+import Photo from './Photo.jsx'
 import { wentWrong } from './words.js'
 
 export const stateOf = (place) => (place.approved ? 'approved' : place.hidden ? 'hidden' : 'waiting')
@@ -115,6 +116,9 @@ function Editor({ w, lang, place, draft, setDraft, call, onPlaces }) {
           <p className="ad-wrong" role="alert">
             {w.badPlace}
           </p>
+        )}
+        {place?.photo && (
+          <Photo w={w} place={place} call={call} onGone={() => onPlaces((all) => all.map((p) => (p.id === place.id ? { ...p, photo: null } : p)))} />
         )}
         {field('text', w.words, { rows: 5, maxLength: 20000 })}
         {field('about', w.about, { rows: 3, maxLength: 5000 })}

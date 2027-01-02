@@ -91,6 +91,11 @@
   min-width: 120px;
 }
 
+/* Kept as it is while one looks at what was sent */
+.vo .ad-form[hidden] {
+  display: none;
+}
+
 /* ---- The place ---- */
 .vo-place {
   display: grid;
@@ -202,6 +207,117 @@
   width: 42px;
   height: 42px;
   font-size: 21px;
+}
+
+/* ---- The photograph ---- */
+.vo-photo {
+  display: grid;
+  gap: 8px;
+}
+
+.vo-photo img,
+.vo-chosen {
+  display: block;
+  justify-self: start;
+  max-width: 100%;
+  max-height: 200px;
+  border-radius: 14px;
+}
+
+.vo-photo > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.vo-photo > div > * {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 14px;
+  background: rgb(60 62 80 / 8%);
+  cursor: pointer;
+}
+
+/* Out of sight, yet reached with the keys */
+.vo-take {
+  position: relative;
+}
+
+.vo-take input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.vo-take:focus-within {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.vo-train {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-height: 40px;
+  line-height: 1.45;
+}
+
+.vo-train input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 1px 0 0;
+  accent-color: var(--ink);
+}
+
+/* ---- What was sent from here ---- */
+.vo-mine {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 42px;
+  padding: 6px 12px;
+  border-radius: 14px;
+  text-align: left;
+}
+
+.vo-mine b {
+  font-weight: 500;
+}
+
+.vo .vo-mine {
+  background: rgb(60 62 80 / 7%);
+}
+
+.vo .vo-mine[aria-pressed='true'] {
+  background: #fff;
+}
+
+.vo-back {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  margin-left: -8px;
+}
+
+.vo-sent {
+  display: grid;
+  gap: 8px;
+}
+
+.vo-sent .ad-row {
+  flex-wrap: wrap;
+  background: #f1f1f7;
+}
+
+.vo-sent .ad-row > span:first-child {
+  flex: 1 1 160px;
 }
 
 /* ---- Looking it over ---- */
@@ -344,7 +460,7 @@
 
   .vo-side {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
     align-items: center;
     gap: 8px 14px;
     padding: 8px 14px;
@@ -387,7 +503,7 @@
   }
 
   .vo-side {
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: auto minmax(0, 1fr) auto;
     padding: calc(8px + env(safe-area-inset-top)) 14px 8px;
     border-radius: 0;
     background: none;
@@ -396,6 +512,7 @@
 
   .vo-side nav {
     grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-row: 2;
     grid-column: 1 / -1;
   }
 
@@ -424,6 +541,10 @@
 
   .vo-ways > .ad-gold {
     flex: 1 1 100%;
+  }
+
+  .vo-side .vo-mine b > span {
+    display: none;
   }
 }
 

@@ -7,6 +7,7 @@ const PATHS = {
   admins: <path d="M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0zM4 21c1-5 4-7 8-7s7 2 8 7" />,
   more: <path d="M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0zM4 21c1-5 4-7 8-7s7 2 8 7" />,
   out: <path d="M10 4H5v16h5M9 12h12M17 8l4 4-4 4" />,
+  alert: <path d="M6 17V11a6 6 0 0 1 12 0v6l1.500 2h-15zM10 21h4M12 3v2" />,
   go: <path d="M9 5l7 7-7 7" />,
   back: <path d="M15 5l-7 7 7 7" />,
   find: <path d="M18 11a7 7 0 1 1-14 0 7 7 0 0 1 14 0zM16.500 16.500L21 21" />,

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { carved } from '../ReadLetters.jsx'
 import Art from './Art.jsx'
 import Details, { known } from './Details.jsx'
+import Lead from './Lead.jsx'
 import { Peek, Scene } from './Picture.jsx'
 import { useSlide } from './slide.js'
 
@@ -12,7 +13,7 @@ const SIZES = [1, 1.2, 1.45]
  * One inscription read on the map page itself: a wide panel over the map, or on upright screens the whole page.
  * Above or beside the words stands its place on the map, which leads back there
  */
-export default function Reader({ place, sub, temple, mates, onOpen, onClose }) {
+export default function Reader({ place, sub, temple, mates, shared, onOpen, onClose }) {
   const [wide, setWide] = useState(() => window.matchMedia(WIDE).matches)
   useEffect(() => {
     const query = window.matchMedia(WIDE)
@@ -60,6 +61,7 @@ export default function Reader({ place, sub, temple, mates, onOpen, onClose }) {
             {temple && <small>{temple}</small>}
           </h2>
           <p className="map-where">{sub}</p>
+          <Lead place={place} shared={shared} />
         </header>
         {wide && card && (
           <div className="map-story" tabIndex={0}>

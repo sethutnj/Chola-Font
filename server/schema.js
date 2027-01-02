@@ -15,6 +15,14 @@ const SHARED = [
   `CREATE TABLE IF NOT EXISTS downloads (
     file TEXT NOT NULL, visitor TEXT NOT NULL, times INTEGER NOT NULL, PRIMARY KEY (file, visitor)) STRICT, WITHOUT ROWID`,
   'CREATE TABLE IF NOT EXISTS texts (key TEXT PRIMARY KEY, value TEXT NOT NULL) STRICT',
+  // One photograph of an inscription, for the admins to compare. In parts, since a line of a copy of the database may not be long
+  `CREATE TABLE IF NOT EXISTS photos (
+    place TEXT NOT NULL REFERENCES places(id) ON DELETE CASCADE, n INTEGER NOT NULL, part TEXT NOT NULL, train INTEGER NOT NULL,
+    PRIMARY KEY (place, n)) STRICT, WITHOUT ROWID`,
+  // The admins' devices that want to be told of a new inscription, and the key the site signs with
+  `CREATE TABLE IF NOT EXISTS devices (
+    endpoint TEXT PRIMARY KEY, admin TEXT NOT NULL REFERENCES admins(name) ON DELETE CASCADE, made TEXT NOT NULL) STRICT`,
+  'CREATE TABLE IF NOT EXISTS alert (id INTEGER PRIMARY KEY CHECK (id = 1), key TEXT NOT NULL) STRICT',
   // How often someone tried lately. The key is a hash, and the row goes when its time is over
   'CREATE TABLE IF NOT EXISTS tries (key TEXT PRIMARY KEY, n INTEGER NOT NULL, ends INTEGER NOT NULL) STRICT',
 ]

@@ -2,8 +2,14 @@
 // of every change. It speaks to its database the way Cloudflare's D1 is spoken to; on the Mac, mac.js answers the same way.
 import { onlyDetails, wrongDetails } from '../src/details.js'
 import { FIELDS } from '../src/texts.js'
+import { newKey, openHalf, ring } from './alert.js'
 
 const HOURS = 8
+// A photograph is at most this many letters of base64, about 340 kB, kept in parts of this size
+const PHOTO = 460_000
+const PART = 60_000
+// All photographs together stay well below what the free database holds
+const PARTS = 6000
 const now = () => new Date().toISOString()
 export const url64 = (bytes) => btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '')
 export const random = (bytes) => url64(crypto.getRandomValues(new Uint8Array(bytes)))
@@ -27,21 +33,28 @@ export function problem(p, { needsPlace = true, needsName = true } = {}) {
   return null
 }
 
+/** What is wrong with a photograph that was sent, or null: a JPEG in base64, as the page makes it */
+export const wrongPhoto = (photo) =>
+  typeof photo === 'string' && photo.length <= PHOTO && photo.length % 4 === 0 && /^\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(photo) ? null : 'photo'
+
 /** auth: how this place checks a password: { check(name, given): whether it is right } */
 export function makeStore(db, auth) {
   const ask = (sql, ...values) => db.prepare(sql).bind(...values)
   const all = async (sql, ...values) => (await ask(sql, ...values).all()).results
   const one = async (sql, ...values) => (await all(sql, ...values))[0]
 
-  const out = ({ lat, lon, approved, hidden, more, ...p }) => ({
+  const out = ({ lat, lon, approved, hidden, photo, more, ...p }) => ({
     ...p,
     more: JSON.parse(more),
     at: lat === null ? null : [lat, lon],
     approved: approved === 1,
     ...(hidden !== undefined && { hidden: hidden === 1 }),
+    // For the admins: whether there is a photograph, and whether the reader may learn from it
+    ...(photo !== undefined && { photo: photo === null ? null : { train: photo === 1 } }),
   })
   // Hidden: put away by an admin, not just come in
-  const FULL = "SELECT p.*, p.approved = 0 AND EXISTS (SELECT 1 FROM log l WHERE l.place = p.id AND l.action = 'hidden') AS hidden FROM places p"
+  const HIDDEN = "p.approved = 0 AND EXISTS (SELECT 1 FROM log l WHERE l.place = p.id AND l.action = 'hidden') AS hidden"
+  const FULL = `SELECT p.*, ${HIDDEN}, (SELECT train FROM photos WHERE place = p.id AND n = 0) AS photo FROM places p`
   const get = (id) => one(`${FULL} WHERE p.id = ?`, id)
   const note = (admin, action, id, before = null) =>
     ask('INSERT INTO log VALUES (?, ?, ?, ?, ?)', now(), admin, action, id, before && JSON.stringify(before))
@@ -95,9 +108,60 @@ export function makeStore(db, auth) {
       (await all('SELECT id, name, lat, lon, text, about, by, approved, more FROM places WHERE approved = 1 ORDER BY made, rowid')).map(out),
     all: async () => (await all(`${FULL} ORDER BY p.made DESC, p.rowid DESC`)).map(out),
     waiting: async () => (await one('SELECT count(*) AS n FROM places WHERE approved = 0')).n,
-    async send(p) {
+    /** Its id, by which whoever sent it can ask what became of it */
+    async send(p, photo, train = false) {
       const id = crypto.randomUUID()
-      await db.batch([insert(id, p, 0), note(null, 'sent', id)])
+      const parts = photo?.match(new RegExp(`.{1,${PART}}`, 'g')) ?? []
+      await db.batch([
+        insert(id, p, 0),
+        note(null, 'sent', id),
+        ...parts.map((part, n) => ask('INSERT INTO photos VALUES (?, ?, ?, ?)', id, n, part, Number(train))),
+      ])
+      return id
+    },
+    /** What became of the ones sent: 'waiting', 'approved' or 'no'. Nothing else of them is told */
+    async became(ids) {
+      const found = await all(`SELECT p.id, p.approved, ${HIDDEN} FROM places p WHERE p.id IN (${ids.map(() => '?').join()})`, ...ids)
+      const one = (id) => found.find((p) => p.id === id)
+      return Object.fromEntries(ids.map((id) => [id, !one(id) || one(id).hidden ? 'no' : one(id).approved ? 'approved' : 'waiting']))
+    },
+
+    // ---- Photographs ----
+    roomForPhoto: async () => (await one('SELECT count(*) AS n FROM photos')).n < PARTS,
+    photo: async (id) => (await all('SELECT part FROM photos WHERE place = ? ORDER BY n', id)).map(({ part }) => part).join('') || null,
+    async dropPhoto(admin, id) {
+      if (!(await one('SELECT 1 FROM photos WHERE place = ? LIMIT 1', id))) return false
+      await db.batch([ask('DELETE FROM photos WHERE place = ?', id), note(admin, 'photo', id)])
+      return true
+    },
+
+    // ---- Telling the admins' devices ----
+    async alertKey() {
+      const kept = await one('SELECT key FROM alert')
+      if (kept) return openHalf(kept.key)
+      // Two at once: the first one stays
+      await ask('INSERT INTO alert VALUES (1, ?) ON CONFLICT DO NOTHING', await newKey()).run()
+      return openHalf((await one('SELECT key FROM alert')).key)
+    },
+    async addDevice(admin, endpoint) {
+      await ask('INSERT INTO devices VALUES (?, ?, ?) ON CONFLICT (endpoint) DO UPDATE SET admin = excluded.admin', endpoint, admin, now()).run()
+      // The oldest go: nobody has so many
+      await ask('DELETE FROM devices WHERE admin = ? AND endpoint NOT IN (SELECT endpoint FROM devices WHERE admin = ? ORDER BY made DESC LIMIT 10)', admin, admin).run()
+    },
+    dropDevice: async (endpoint) => {
+      await ask('DELETE FROM devices WHERE endpoint = ?', endpoint).run()
+    },
+    /** site: the address that answers for the message */
+    async tell(site, send) {
+      const devices = await all('SELECT endpoint FROM devices')
+      if (!devices.length) return
+      const { key } = await one('SELECT key FROM alert')
+      await Promise.all(
+        devices.map(async ({ endpoint }) => {
+          const came = await ring(endpoint, key, site, send).catch(() => 'no')
+          if (came === 'gone') await ask('DELETE FROM devices WHERE endpoint = ?', endpoint).run()
+        }),
+      )
     },
     /** One written by an admin */
     async add(admin, p, approved) {
@@ -109,7 +173,7 @@ export function makeStore(db, auth) {
     async change(admin, id, seen, { place, approved }) {
       const found = await get(id)
       if (!found) return null
-      const { hidden, ...before } = found
+      const { hidden, photo, ...before } = found
       if (before.changed !== seen) return false
       const p = place ?? out(before)
       // Never the same time twice, or two changes at once could not be told apart
@@ -136,7 +200,7 @@ export function makeStore(db, auth) {
     async drop(admin, id) {
       const found = await get(id)
       if (!found) return false
-      const { hidden, ...before } = found
+      const { hidden, photo, ...before } = found
       // The words stay in the record, should it have been a mistake
       await db.batch([ask('DELETE FROM places WHERE id = ?', id), note(admin, 'deleted', id, before)])
       return true

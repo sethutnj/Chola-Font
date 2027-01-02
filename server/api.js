@@ -2,9 +2,12 @@
 // everything else needs an admin's login.
 import { COUNTED, FILES } from '../src/pages.js'
 import { SETS, wrongText } from '../src/texts.js'
-import { problem, random } from './store.js'
+import { isService } from './alert.js'
+import { problem, random, wrongPhoto } from './store.js'
 
 const MOST = 128 * 1024
+// An inscription may come with a photograph
+const WITH_PHOTO = 620 * 1024
 const COOKIE = 'madhil'
 // A random number that tells one browser from another, to count visitors
 const VISITOR = 'visitor'
@@ -34,9 +37,10 @@ export class Refused extends Error {
 /**
  * api(request, { path, address, https, here }): the answer to a request to /api/…, or a Refused thrown.
  * here: the site's own origin. keyed: the browser sends a key made from the password, since the password itself is
- * too much work to check on Cloudflare's free plan. salt(name) then tells it how
+ * too much work to check on Cloudflare's free plan. salt(name) then tells it how.
+ * later(work): goes on with something after the answer; tell(site): tells the admins' devices
  */
-export function makeApi({ store, salt }) {
+export function makeApi({ store, salt, tell = store.tell }) {
   const keyed = Boolean(salt)
   // Many phones can share one address, so these are generous. Kept in memory: writing each one down would cost more than it saves
   const viewed = limiter(300, 10 * 60e3)
@@ -49,13 +53,13 @@ export function makeApi({ store, salt }) {
   const cookie = (https, value, seconds, name = COOKIE) =>
     `${name}=${value}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${seconds}${https ? '; Secure' : ''}`
 
-  async function body(req) {
+  async function body(req, most = MOST) {
     if (!/^application\/json\b/.test(req.headers.get('content-type') ?? '')) throw new Refused(415, 'type')
     const parts = []
     let size = 0
     for await (const part of req.body ?? []) {
       size += part.length
-      if (size > MOST) throw new Refused(413, 'size')
+      if (size > most) throw new Refused(413, 'size')
       parts.push(part)
     }
     try {
@@ -65,7 +69,7 @@ export function makeApi({ store, salt }) {
     }
   }
 
-  return async function api(req, { path, address, https, here }) {
+  return async function api(req, { path, address, https, here, later = (work) => work }) {
     const { method } = req
     // A page of another site must not act with the admin's login
     if (method !== 'GET' && req.headers.get('origin') !== here) throw new Refused(403, 'origin')
@@ -73,13 +77,20 @@ export function makeApi({ store, salt }) {
 
     if (route === 'GET /api/places') return [200, await store.published()]
     if (route === 'POST /api/places') {
-      const place = await body(req)
-      const wrong = problem(place)
+      const { photo, train, ...place } = (await body(req, WITH_PHOTO)) ?? {}
+      // Without the photograph it may be no longer than anything else
+      if (JSON.stringify(place).length > MOST) throw new Refused(413, 'size')
+      const wrong = problem(place) ?? (photo === undefined ? null : wrongPhoto(photo))
       if (wrong) throw new Refused(400, wrong)
       if ((await store.waiting()) >= 500 || !(await store.may('send', address, 20, 3600e3))) throw new Refused(429, 'many')
-      await store.send(place)
-      return [201, {}]
+      if (photo !== undefined && !(await store.roomForPhoto())) throw new Refused(507, 'photo')
+      const id = await store.send(place, photo, train === true)
+      // Not for each of very many
+      later(store.may('tell', '', 12, 3600e3).then((may) => may && tell(here)).catch((error) => console.error(error)))
+      return [201, { id }]
     }
+    const sent = path.match(/^\/api\/sent\/([\da-f-]{36}(?:,[\da-f-]{36}){0,29})$/)?.[1]
+    if (sent && method === 'GET') return [200, await store.became([...new Set(sent.split(','))])]
 
     if (route === 'POST /api/views' || route === 'POST /api/downloads') {
       if (viewed.full(address)) throw new Refused(429, 'many')
@@ -133,6 +144,18 @@ export function makeApi({ store, salt }) {
     if (route === 'GET /api/admin/places') return [200, await store.all()]
     if (route === 'GET /api/admin/views') return [200, { ...(await store.views()), downloads: await store.downloads() }]
 
+    if (route === 'GET /api/admin/alert') return [200, { key: await store.alertKey() }]
+    if (route === 'POST /api/admin/alert' || route === 'DELETE /api/admin/alert') {
+      const { endpoint } = (await body(req)) ?? {}
+      if (typeof endpoint !== 'string' || !isService(endpoint)) throw new Refused(400, 'endpoint')
+      if (method === 'DELETE') await store.dropDevice(endpoint)
+      else {
+        await store.alertKey()
+        await store.addDevice(admin, endpoint)
+      }
+      return [200, {}]
+    }
+
     if (route === 'GET /api/admin/texts') return [200, await store.texts()]
     if (route === 'GET /api/admin/log') return [200, await store.recent(200)]
     if (route === 'GET /api/admin/admins') return [200, await store.admins()]
@@ -159,6 +182,17 @@ export function makeApi({ store, salt }) {
       const after = await store.saveTexts(admin, page, values, seen)
       if (!after) throw new Refused(409, 'changed')
       return [200, after]
+    }
+
+    const pictured = path.match(/^\/api\/admin\/places\/([\w-]{1,64})\/photo$/)?.[1]
+    if (pictured && method === 'GET') {
+      const photo = await store.photo(pictured)
+      if (!photo) throw new Refused(404, 'gone')
+      return [200, { photo }]
+    }
+    if (pictured && method === 'DELETE') {
+      if (!(await store.dropPhoto(admin, pictured))) throw new Refused(404, 'gone')
+      return [200, {}]
     }
 
     const id = path.match(/^\/api\/admin\/places\/([\w-]{1,64})$/)?.[1]

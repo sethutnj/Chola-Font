@@ -15,7 +15,8 @@ import { loadGround } from './temple/ground.js'
 import { firstLetter } from './temple/letters.js'
 import { VAGUE, distances, follow, metres } from './temple/near.js'
 import { byTemple, insideOf, peekOf, thumbOf, wholeOf } from './temple/plans.js'
-import { readPlaces } from './temple/store.js'
+import { KNOWN } from './temple/known.js'
+import { hasStore, readPlaces } from './temple/store.js'
 import { useTypingFit } from './useTypingFit.js'
 import { text } from './texts.js'
 
@@ -53,6 +54,9 @@ const beside = (at) => {
   return far < 3000 ? place.name : `${place.name} · ${metres(far)}`
 }
 
+/** The inscription a shared link leads to: #/map/<its id> */
+const linked = () => window.location.hash.match(/^#\/map\/([\w-]{1,64})$/)?.[1]
+
 /** Every kept inscription as a point on a map over the whole page, with the temples and towns around it */
 export default function MapPage({ onBack }) {
   const [places, setPlaces] = useState([])
@@ -65,6 +69,7 @@ export default function MapPage({ onBack }) {
     readPlaces().then((all) => {
       if (!open) return
       setPlaces(all)
+      if (follows(all)) return
       const marked = all.filter((p) => p.at)
       if (marked.length && !touched.current) bring(marked.map((p) => p.at), 11)
     })
@@ -211,6 +216,22 @@ export default function MapPage({ onBack }) {
     fold()
     if (history.state?.full) history.back()
   }
+
+  // Opens the one of the link, once the inscriptions are there, or when another link is followed on the open map
+  const follows = (all) => {
+    const place = all.find(({ id }) => id === linked())
+    if (!place) return false
+    touched.current = true
+    setChosen({ ...place, icon: 'stone', sub: KINDS.stone })
+    setOpened(place.id)
+    if (place.at) bring([place.at])
+    return true
+  }
+  useEffect(() => {
+    const go = () => follows(places)
+    window.addEventListener('hashchange', go)
+    return () => window.removeEventListener('hashchange', go)
+  }, [places])
 
   const marked = useMemo(() => places.filter((p) => p.at), [places])
   const marks = useMemo(() => {
@@ -478,6 +499,7 @@ export default function MapPage({ onBack }) {
                   sub={rows.find(({ id }) => id === full.id && full.at)?.sub.replace(SEE, KINDS.stone) ?? KINDS.stone}
                   temple={homes.find((home) => home.stones.some(({ id }) => id === full.id))?.temple.name ?? ''}
                   mates={homes.find((home) => home.stones.some(({ id }) => id === full.id))?.stones.filter(({ id }) => id !== full.id) ?? NONE}
+                  shared={hasStore() || KNOWN.some(({ id }) => id === full.id)}
                   onOpen={(mate) => choose(mate)}
                   onClose={() => {
                     setChosen(null)

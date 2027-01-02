@@ -5,7 +5,10 @@ import { GROUPS, KEYS, LONGEST, TAGS, tagsOf } from '../details.js'
 import { readCoordinates } from '../temple/near.js'
 import { ask, failure, hasStore } from '../temple/store.js'
 import { useTypingFit } from '../useTypingFit.js'
+import PhotoField from './PhotoField.jsx'
 import PickPlace from './PickPlace.jsx'
+import Sent from './Sent.jsx'
+import { addSent, readSent } from './sent.js'
 import '../admin/admin.css'
 import './volunteer.css'
 
@@ -64,7 +67,11 @@ function Form() {
   const [step, setStep] = useState(0)
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
-  const [sent, setSent] = useState(false)
+  const [thanks, setThanks] = useState(false)
+  // Too large to keep in the browser with the words
+  const [photo, setPhoto] = useState(null)
+  const [sent, setSent] = useState(readSent)
+  const [looks, setLooks] = useState(false)
   const fields = useRef(null)
   useEffect(() => keepDraft(form), [form])
   // In braces: scrollTo gives back a promise in new browsers, which an effect must not
@@ -88,13 +95,17 @@ function Form() {
     setBusy(true)
     setNote('')
     const { name, text, about, by } = Object.fromEntries(Object.entries(form).map(([key, words]) => [key, words.trim()]))
-    const got = await ask('places', 'POST', { name, text, about, by, at, more: Object.fromEntries(KEYS.map((key) => [key, form[key].trim()])) })
+    const picture = photo && { photo: photo.words, train: photo.train }
+    const got = await ask('places', 'POST', { name, text, about, by, at, ...picture, more: Object.fromEntries(KEYS.map((key) => [key, form[key].trim()])) })
     setBusy(false)
+    if (got.status === 507) return setNote('படம் வைக்க இப்போது இடமில்லை. படத்தை நீக்கிவிட்டு அனுப்புக')
     if (!got.ok) return setNote(got.status === 400 || got.status >= 500 ? 'அனுப்ப முடியவில்லை. மீண்டும் முயலுக' : failure(got))
     // The same person may have more to tell
     setForm({ ...EMPTY, by })
+    setPhoto(null)
     setStep(0)
-    setSent(true)
+    setSent(addSent(got.data.id, name))
+    setThanks(true)
   }
 
   const field = (key, label, more = {}) => (
@@ -109,7 +120,7 @@ function Form() {
   )
   const detail = ([key, label, , such]) => field(key, label, { maxLength: LONGEST, placeholder: such && `எ.கா. ${such}` })
 
-  if (sent) {
+  if (thanks) {
     return (
       <div className="ad-card vo-thanks">
         <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -117,8 +128,18 @@ function Form() {
         </svg>
         <h1 role="status">நன்றி! உங்கள் கல்வெட்டு வந்து சேர்ந்தது</h1>
         <p>நிர்வாகி சரிபார்த்த பின் அது வரைபடத்தில் தோன்றும்.</p>
-        <button type="button" className="ad-main" onClick={() => setSent(false)}>
+        <button type="button" className="ad-main" onClick={() => setThanks(false)}>
           இன்னொரு கல்வெட்டு சேர்க்க
+        </button>
+        <button
+          type="button"
+          className="vo-mine"
+          onClick={() => {
+            setThanks(false)
+            setLooks(true)
+          }}
+        >
+          நான் அனுப்பியவை
         </button>
         <a href="#/map">வரைபடம் பார்க்க</a>
       </div>
@@ -136,16 +157,26 @@ function Form() {
         </div>
         <nav aria-label="படிகள்">
           {STEPS.map((label, i) => (
-            <button key={label} type="button" aria-current={step === i ? 'step' : undefined} className={done[i] ? 'is-done' : ''} onClick={() => setStep(i)}>
+            <button key={label} type="button" aria-current={step === i && !looks ? 'step' : undefined} className={done[i] ? 'is-done' : ''} onClick={() => (setLooks(false), setStep(i))}>
               <b>{done[i] && step !== i ? '✓' : i + 1}</b>
               <span>{label}</span>
             </button>
           ))}
         </nav>
+        {sent.length > 0 && (
+          <button type="button" className="vo-mine" aria-label={`நான் அனுப்பியவை: ${sent.length}`} aria-pressed={looks} onClick={() => setLooks(!looks)}>
+            <b>
+              <span>நான் </span>அனுப்பியவை
+            </b>
+            <small>{sent.length}</small>
+          </button>
+        )}
         <p className="ad-soft vo-note">நீங்கள் அனுப்புவதை நிர்வாகி சரிபார்த்த பின்னரே அது தளத்தில் தோன்றும்.</p>
       </header>
+      {looks && <Sent sent={sent} onBack={() => setLooks(false)} />}
       <form
         className="ad-card ad-form"
+        hidden={looks}
         onSubmit={(event) => {
           event.preventDefault()
           if (step < 3) setStep(step + 1)
@@ -168,6 +199,7 @@ function Form() {
             <>
               {field('text', 'கல்வெட்டு வாசகம் (இன்றைய தமிழ் எழுத்தில்) *', { rows: 6, maxLength: 20000, placeholder: 'கல்லில் உள்ளபடி எழுதுக' })}
               {field('about', 'விளக்கம்', { rows: 3, maxLength: 5000, placeholder: 'இந்தக் கல்வெட்டு எதைப் பற்றியது?' })}
+              <PhotoField photo={photo} onPhoto={setPhoto} />
               <p className="ad-soft">நூலிலிருந்தோ வேறு தளத்திலிருந்தோ எடுத்திருந்தால், அதன் பெயரை அடுத்த படியில் “நூல் மேற்கோள்” பகுதியில் குறிப்பிடுக.</p>
             </>
           )}
@@ -201,6 +233,7 @@ function Form() {
                   ))}
                 </div>
               )}
+              {photo && <img className="vo-chosen" src={`data:image/jpeg;base64,${photo.words}`} alt="கல்வெட்டின் படம்" />}
               <dl>
                 {[
                   ['பெயர்', form.name],
