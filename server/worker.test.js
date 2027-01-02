@@ -144,7 +144,7 @@ test('a database made before there were details gets them, and keeps all else', 
 test('the new tables come to a database already in use, and nothing in it changes', async () => {
   const s = await globalThis.asCloud.open()
   const before = await s.all()
-  for (const table of ['photos', 'devices', 'alert']) s.db.raw.exec(`DROP TABLE ${table}`)
+  for (const table of ['photos', 'pictures', 'devices', 'alert']) s.db.raw.exec(`DROP TABLE ${table}`)
   const update = CLOUD.map((line) => `${line};`).join('\n')
   s.db.raw.exec(update)
   s.db.raw.exec(update)

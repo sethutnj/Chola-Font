@@ -89,6 +89,12 @@ export function makeApi({ store, salt, tell = store.tell }) {
       later(store.may('tell', '', 12, 3600e3).then((may) => may && tell(here)).catch((error) => console.error(error)))
       return [201, { id }]
     }
+    const seen = path.match(/^\/api\/places\/([\w-]{1,64})\/photo$/)?.[1]
+    if (seen && method === 'GET') {
+      const photo = await store.shownPhoto(seen)
+      if (!photo) throw new Refused(404, 'gone')
+      return [200, { photo }]
+    }
     const sent = path.match(/^\/api\/sent\/([\da-f-]{36}(?:,[\da-f-]{36}){0,29})$/)?.[1]
     if (sent && method === 'GET') return [200, await store.became([...new Set(sent.split(','))])]
 
@@ -190,9 +196,25 @@ export function makeApi({ store, salt, tell = store.tell }) {
       if (!photo) throw new Refused(404, 'gone')
       return [200, { photo }]
     }
+    if (pictured && method === 'POST') {
+      const { photo } = (await body(req, WITH_PHOTO)) ?? {}
+      if (wrongPhoto(photo)) throw new Refused(400, 'photo')
+      if (!(await store.roomForPhoto())) throw new Refused(507, 'photo')
+      const after = await store.addPhoto(admin, pictured, photo)
+      if (!after) throw new Refused(404, 'gone')
+      return [201, { photo: after }]
+    }
+    if (pictured && method === 'PUT') {
+      const { credit, shown } = (await body(req)) ?? {}
+      // No photograph is shown without saying whose it is
+      if (typeof credit !== 'string' || typeof shown !== 'boolean' || credit.length > 120 || (shown && !credit.trim())) throw new Refused(400, 'credit')
+      const after = await store.showPhoto(admin, pictured, credit, shown)
+      if (!after) throw new Refused(404, 'gone')
+      return [200, { photo: after }]
+    }
     if (pictured && method === 'DELETE') {
       if (!(await store.dropPhoto(admin, pictured))) throw new Refused(404, 'gone')
-      return [200, {}]
+      return [200, { photo: null }]
     }
 
     const id = path.match(/^\/api\/admin\/places\/([\w-]{1,64})$/)?.[1]

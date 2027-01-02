@@ -19,6 +19,9 @@ const SHARED = [
   `CREATE TABLE IF NOT EXISTS photos (
     place TEXT NOT NULL REFERENCES places(id) ON DELETE CASCADE, n INTEGER NOT NULL, part TEXT NOT NULL, train INTEGER NOT NULL,
     PRIMARY KEY (place, n)) STRICT, WITHOUT ROWID`,
+  // What an admin decided about a photograph: whose it is, and whether visitors see it. Without a line here they do not
+  `CREATE TABLE IF NOT EXISTS pictures (
+    place TEXT PRIMARY KEY REFERENCES places(id) ON DELETE CASCADE, credit TEXT NOT NULL, shown INTEGER NOT NULL, changed TEXT NOT NULL) STRICT`,
   // The admins' devices that want to be told of a new inscription, and the key the site signs with
   `CREATE TABLE IF NOT EXISTS devices (
     endpoint TEXT PRIMARY KEY, admin TEXT NOT NULL REFERENCES admins(name) ON DELETE CASCADE, made TEXT NOT NULL) STRICT`,

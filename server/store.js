@@ -43,18 +43,20 @@ export function makeStore(db, auth) {
   const all = async (sql, ...values) => (await ask(sql, ...values).all()).results
   const one = async (sql, ...values) => (await all(sql, ...values))[0]
 
-  const out = ({ lat, lon, approved, hidden, photo, more, ...p }) => ({
+  const out = ({ lat, lon, approved, hidden, photo, credit, shown, more, ...p }) => ({
     ...p,
     more: JSON.parse(more),
     at: lat === null ? null : [lat, lon],
     approved: approved === 1,
     ...(hidden !== undefined && { hidden: hidden === 1 }),
-    // For the admins: whether there is a photograph, and whether the reader may learn from it
-    ...(photo !== undefined && { photo: photo === null ? null : { train: photo === 1 } }),
+    // For the admins: whether there is a photograph, whether the reader may learn from it, whose it is and whether visitors see it.
+    // Until an admin writes another name, it is of whoever sent the inscription
+    ...(photo !== undefined && { photo: photo === null ? null : { train: photo === 1, credit: credit ?? p.by, shown: shown === 1 } }),
   })
   // Hidden: put away by an admin, not just come in
   const HIDDEN = "p.approved = 0 AND EXISTS (SELECT 1 FROM log l WHERE l.place = p.id AND l.action = 'hidden') AS hidden"
-  const FULL = `SELECT p.*, ${HIDDEN}, (SELECT train FROM photos WHERE place = p.id AND n = 0) AS photo FROM places p`
+  const FULL = `SELECT p.*, ${HIDDEN}, (SELECT train FROM photos WHERE place = p.id AND n = 0) AS photo, c.credit, c.shown
+    FROM places p LEFT JOIN pictures c ON c.place = p.id`
   const get = (id) => one(`${FULL} WHERE p.id = ?`, id)
   const note = (admin, action, id, before = null) =>
     ask('INSERT INTO log VALUES (?, ?, ?, ?, ?)', now(), admin, action, id, before && JSON.stringify(before))
@@ -65,6 +67,10 @@ export function makeStore(db, auth) {
       id, p.name.trim(), p.at?.[0] ?? null, p.at?.[1] ?? null, p.text.trim(), p.about.trim(), p.by.trim(), approved, time, time, JSON.stringify(onlyDetails(p.more)),
     )
   }
+  const photoParts = (id, photo, train) =>
+    (photo.match(new RegExp(`.{1,${PART}}`, 'g')) ?? []).map((part, n) => ask('INSERT INTO photos VALUES (?, ?, ?, ?)', id, n, part, Number(train)))
+  const DECIDE =
+    'INSERT INTO pictures VALUES (?, ?, ?, ?) ON CONFLICT (place) DO UPDATE SET credit = excluded.credit, shown = excluded.shown, changed = excluded.changed'
   const texts = async () =>
     Object.fromEntries((await all('SELECT key, value FROM texts')).filter(({ key }) => FIELDS.has(key)).map(({ key, value }) => [key, value]))
 
@@ -105,17 +111,21 @@ export function makeStore(db, auth) {
 
     // ---- Inscriptions ----
     published: async () =>
-      (await all('SELECT id, name, lat, lon, text, about, by, approved, more FROM places WHERE approved = 1 ORDER BY made, rowid')).map(out),
+      (
+        await all(
+          `SELECT p.id, p.name, p.lat, p.lon, p.text, p.about, p.by, p.approved, p.more, c.credit AS whose, c.changed AS seen
+            FROM places p LEFT JOIN pictures c ON c.place = p.id AND c.shown = 1 WHERE p.approved = 1 ORDER BY p.made, p.rowid`,
+        )
+      ).map(({ whose, seen, ...p }) => ({ ...out(p), ...(whose !== null && { picture: { credit: whose, seen } }) })),
     all: async () => (await all(`${FULL} ORDER BY p.made DESC, p.rowid DESC`)).map(out),
     waiting: async () => (await one('SELECT count(*) AS n FROM places WHERE approved = 0')).n,
     /** Its id, by which whoever sent it can ask what became of it */
     async send(p, photo, train = false) {
       const id = crypto.randomUUID()
-      const parts = photo?.match(new RegExp(`.{1,${PART}}`, 'g')) ?? []
       await db.batch([
         insert(id, p, 0),
         note(null, 'sent', id),
-        ...parts.map((part, n) => ask('INSERT INTO photos VALUES (?, ?, ?, ?)', id, n, part, Number(train))),
+        ...photoParts(id, photo ?? '', train),
       ])
       return id
     },
@@ -129,9 +139,31 @@ export function makeStore(db, auth) {
     // ---- Photographs ----
     roomForPhoto: async () => (await one('SELECT count(*) AS n FROM photos')).n < PARTS,
     photo: async (id) => (await all('SELECT part FROM photos WHERE place = ? ORDER BY n', id)).map(({ part }) => part).join('') || null,
+    /** The one visitors may see, or null */
+    async shownPhoto(id) {
+      const may = await one('SELECT 1 FROM pictures c JOIN places p ON p.id = c.place WHERE c.place = ? AND c.shown = 1 AND p.approved = 1', id)
+      return may ? this.photo(id) : null
+    },
+    /** One an admin adds, in place of any before. Visitors see it once it has a name and the admin shows it. Null if the inscription is gone */
+    async addPhoto(admin, id, photo) {
+      if (!(await one('SELECT 1 FROM places WHERE id = ?', id))) return null
+      await db.batch([
+        ask('DELETE FROM photos WHERE place = ?', id),
+        ...photoParts(id, photo, false),
+        ask(DECIDE, id, '', 0, now()),
+        note(admin, 'photoNew', id),
+      ])
+      return out(await get(id)).photo
+    },
+    /** Whose it is, and whether visitors see it. Null if there is none */
+    async showPhoto(admin, id, credit, shown) {
+      if (!(await one('SELECT 1 FROM photos WHERE place = ? LIMIT 1', id))) return null
+      await db.batch([ask(DECIDE, id, credit.trim(), Number(shown), now()), note(admin, shown ? 'photoShow' : 'photoHide', id)])
+      return out(await get(id)).photo
+    },
     async dropPhoto(admin, id) {
       if (!(await one('SELECT 1 FROM photos WHERE place = ? LIMIT 1', id))) return false
-      await db.batch([ask('DELETE FROM photos WHERE place = ?', id), note(admin, 'photo', id)])
+      await db.batch([ask('DELETE FROM photos WHERE place = ?', id), ask('DELETE FROM pictures WHERE place = ?', id), note(admin, 'photo', id)])
       return true
     },
 
@@ -173,7 +205,7 @@ export function makeStore(db, auth) {
     async change(admin, id, seen, { place, approved }) {
       const found = await get(id)
       if (!found) return null
-      const { hidden, photo, ...before } = found
+      const { hidden, photo, credit, shown, ...before } = found
       if (before.changed !== seen) return false
       const p = place ?? out(before)
       // Never the same time twice, or two changes at once could not be told apart
@@ -200,7 +232,7 @@ export function makeStore(db, auth) {
     async drop(admin, id) {
       const found = await get(id)
       if (!found) return false
-      const { hidden, photo, ...before } = found
+      const { hidden, photo, credit, shown, ...before } = found
       // The words stay in the record, should it have been a mistake
       await db.batch([ask('DELETE FROM places WHERE id = ?', id), note(admin, 'deleted', id, before)])
       return true

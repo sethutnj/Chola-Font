@@ -117,8 +117,8 @@ function Editor({ w, lang, place, draft, setDraft, call, onPlaces }) {
             {w.badPlace}
           </p>
         )}
-        {place?.photo && (
-          <Photo w={w} place={place} call={call} onGone={() => onPlaces((all) => all.map((p) => (p.id === place.id ? { ...p, photo: null } : p)))} />
+        {place && (
+          <Photo w={w} place={place} call={call} onPhoto={(photo) => onPlaces((all) => all.map((p) => (p.id === place.id ? { ...p, photo } : p)))} />
         )}
         {field('text', w.words, { rows: 5, maxLength: 20000 })}
         {field('about', w.about, { rows: 3, maxLength: 5000 })}

@@ -321,7 +321,7 @@ test('a photograph comes with an inscription, and only an admin sees it', async 
   assert.equal((await send({ text: 'x'.repeat(200000) })).status, 413)
   const { id } = await (await send({ photo, train: true })).json()
   const mine = async () => (await (await call('/api/admin/places', { cookie, at })).json()).find((p) => p.id === id)
-  assert.deepEqual((await mine()).photo, { train: true })
+  assert.deepEqual((await mine()).photo, { train: true, credit: good.by, shown: false })
   const path = `/api/admin/places/${id}/photo`
   assert.equal((await call(path, { at })).status, 401)
   assert.equal((await call(path, { method: 'DELETE', at })).status, 401)
@@ -329,9 +329,11 @@ test('a photograph comes with an inscription, and only an admin sees it', async 
 
   const { changed } = await mine()
   const after = await (await call(`/api/admin/places/${id}`, { method: 'PUT', cookie, body: { seen: changed, approved: true }, at })).json()
-  assert.deepEqual(after.photo, { train: true })
+  assert.deepEqual(after.photo, { train: true, credit: good.by, shown: false })
   const shown = (await (await call('/api/places', { at })).json()).find((p) => p.id === id)
   assert.equal(shown.photo, undefined)
+  assert.equal(shown.picture, undefined)
+  assert.equal((await call(`/api/places/${id}/photo`, { at })).status, 404)
   assert.ok(!JSON.stringify(await s.log()).includes('/9j/'))
 
   assert.equal((await call(path, { method: 'DELETE', cookie, at })).status, 200)
@@ -339,9 +341,49 @@ test('a photograph comes with an inscription, and only an admin sees it', async 
   assert.equal((await mine()).photo, null)
   // With the inscription goes its photograph
   const other = await (await send({ photo })).json()
-  assert.deepEqual((await (await call('/api/admin/places', { cookie, at })).json()).find((p) => p.id === other.id).photo, { train: false })
+  assert.deepEqual((await (await call('/api/admin/places', { cookie, at })).json()).find((p) => p.id === other.id).photo, { train: false, credit: good.by, shown: false })
   await call(`/api/admin/places/${other.id}`, { method: 'DELETE', cookie, at })
   assert.equal(await s.photo(other.id), null)
+})
+
+test('visitors see a photograph once an admin shows it, with the name of whoever took it', async () => {
+  const [s, at] = await site()
+  const cookie = await login(at)
+  const json = async (path, more) => (await call(path, { at, ...more })).json()
+  const { id } = await json('/api/places', { method: 'POST', body: { ...good, name: 'seen', photo } })
+  const open = `/api/places/${id}/photo`
+  const path = `/api/admin${open.slice(4)}`
+  const put = (body, more) => call(path, { method: 'PUT', body, cookie, at, ...more })
+  const listed = async () => (await json('/api/places')).find((p) => p.id === id)
+
+  assert.equal((await put({ credit: 'Ravi', shown: true }, { cookie: null })).status, 401)
+  assert.equal((await call(path, { method: 'POST', body: { photo }, cookie: null, at })).status, 401)
+  for (const wrong of [{}, { credit: ' ', shown: true }, { credit: 5, shown: true }, { credit: 'x', shown: 1 }, { credit: 'x'.repeat(121), shown: false }]) assert.equal((await put(wrong)).status, 400)
+  assert.deepEqual(await (await put({ credit: ' Ravi ', shown: true })).json(), { photo: { train: false, credit: 'Ravi', shown: true } })
+  // Not before the inscription itself is approved
+  assert.equal((await call(open, { at })).status, 404)
+  const found = (await json('/api/admin/places', { cookie })).find((p) => p.id === id)
+  const after = await json(`/api/admin/places/${id}`, { method: 'PUT', cookie, body: { seen: found.changed, approved: true } })
+  assert.equal(after.photo.credit, 'Ravi')
+  assert.equal((await listed()).picture.credit, 'Ravi')
+  assert.deepEqual(await json(open), { photo })
+
+  // Another one in its place waits again, without a name
+  const other = '/9j/' + 'B'.repeat(70000)
+  for (const wrong of [{}, { photo: 'x' }]) assert.equal((await call(path, { method: 'POST', body: wrong, cookie, at })).status, 400)
+  assert.deepEqual(await json(path, { method: 'POST', body: { photo: other }, cookie }), { photo: { train: false, credit: '', shown: false } })
+  assert.equal((await listed()).picture, undefined)
+  assert.equal((await call(open, { at })).status, 404)
+  await put({ credit: 'TASC', shown: true })
+  assert.deepEqual(await json(open), { photo: other })
+  await put({ credit: 'TASC', shown: false })
+  assert.equal((await call(open, { at })).status, 404)
+  await put({ credit: 'TASC', shown: true })
+  assert.equal((await call(path, { method: 'DELETE', cookie, at })).status, 200)
+  assert.equal((await listed()).picture, undefined)
+  assert.equal((await put({ credit: 'x', shown: true })).status, 404)
+  assert.equal((await call('/api/admin/places/none/photo', { method: 'POST', body: { photo }, cookie, at })).status, 404)
+  assert.ok((await s.log()).some(({ action }) => action === 'photoShow'))
 })
 
 test('whoever sent an inscription can ask what became of it, and learns nothing else', async () => {

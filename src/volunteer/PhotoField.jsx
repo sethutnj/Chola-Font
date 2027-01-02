@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { readPhoto } from './photo.js'
 
-/** One photograph of the inscription, which only the admins see. photo: { words, train } or null */
+/** One photograph of the inscription, which visitors see only if an admin shows it. photo: { words, train } or null */
 export default function PhotoField({ photo, onPhoto }) {
   const [says, setSays] = useState('')
   const take = async (event) => {
@@ -16,7 +16,7 @@ export default function PhotoField({ photo, onPhoto }) {
   }
   return (
     <div className="vo-photo">
-      <p className="ad-soft">கல்வெட்டின் படம் (விருப்பம்). நிர்வாகி சரிபார்க்க மட்டும்; தளத்தில் தோன்றாது.</p>
+      <p className="ad-soft">கல்வெட்டின் படம் (விருப்பம்). நிர்வாகி சரிபார்த்த பின் உங்கள் பெயருடன் தளத்தில் தோன்றலாம். நீங்கள் எடுத்த படத்தை மட்டும் சேர்க்கவும்.</p>
       {photo && <img src={`data:image/jpeg;base64,${photo.words}`} alt="நீங்கள் சேர்த்த படம்" />}
       <div>
         <label className="vo-take">

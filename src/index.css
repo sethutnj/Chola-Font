@@ -2682,6 +2682,24 @@ svg {
   background: rgb(255 255 255 / 14%);
 }
 
+.map-page .map-size[hidden] {
+  display: none;
+}
+
+/* The cross stays where it was */
+.map-size[hidden] + .map-close {
+  margin-left: auto;
+}
+
+/* Four parts on a narrow phone: each still on one line */
+@media (width < 420px) {
+  .map-parts:has(> :nth-child(4)) button {
+    padding: 0 4px;
+    font-size: clamp(11px, 3.45vw, 14px);
+    white-space: nowrap;
+  }
+}
+
 .map-page :is(.map-size, .map-close) {
   flex: none;
   display: grid;
@@ -2721,6 +2739,138 @@ svg {
   font-size: calc(1.12em * var(--size));
   line-height: 1.75;
   animation: map-come 0.2s ease;
+}
+
+/* Its photograph takes the room the words have, and whose it is stands last */
+.map-words.is-photo {
+  display: flex;
+  overflow: hidden;
+}
+
+.map-photo {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+}
+
+.map-page .map-photo button {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 18px;
+  background: var(--soft);
+  overflow: hidden;
+  cursor: zoom-in;
+}
+
+.map-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.map-photo button svg {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  box-sizing: border-box;
+  width: 44px;
+  height: 44px;
+  padding: 12px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 94%);
+  box-shadow: 0 2px 10px rgb(0 0 0 / 30%);
+  fill: none;
+  stroke: #1d1d22;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.map-reader .map-photo > p {
+  flex: 1;
+  margin: 0;
+}
+
+.map-photo figcaption {
+  flex: none;
+  font-size: 13px;
+  line-height: 1.5;
+  opacity: 0.75;
+}
+
+.map-zoomed {
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  background: #0f0e0d;
+  color: #fff;
+  overflow: hidden;
+}
+
+.map-zoomed > div {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  touch-action: none;
+  cursor: grab;
+}
+
+.map-zoomed img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  user-select: none;
+  -webkit-user-select: none;
+  will-change: transform;
+}
+
+.map-zoomed button {
+  position: absolute;
+  top: calc(14px + env(safe-area-inset-top));
+  right: calc(14px + env(safe-area-inset-right));
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  color: #1d1d22;
+  cursor: pointer;
+}
+
+.map-zoomed button svg {
+  width: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.map-zoomed p {
+  position: absolute;
+  inset: auto 0 calc(14px + env(safe-area-inset-bottom));
+  margin: 0 auto;
+  width: fit-content;
+  max-width: 84%;
+  padding: 4px 14px;
+  border-radius: 16px;
+  background: rgb(0 0 0 / 60%);
+  font-size: 13px;
+  line-height: 1.6;
+  text-align: center;
+  pointer-events: none;
 }
 
 .map-words:focus-visible,

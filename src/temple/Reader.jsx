@@ -5,6 +5,7 @@ import Details, { known } from './Details.jsx'
 import Lead from './Lead.jsx'
 import { Peek, Scene } from './Picture.jsx'
 import { useSlide } from './slide.js'
+import StonePhoto from './StonePhoto.jsx'
 
 const WIDE = '(width >= 1024px) and (height > 560px) and (orientation: landscape)'
 const SIZES = [1, 1.2, 1.45]
@@ -27,6 +28,7 @@ export default function Reader({ place, sub, temple, mates, shared, onOpen, onCl
     ['carved', 'சோழர் எழுத்து'],
     ['today', 'இன்றைய தமிழ்'],
     ...(rest || (card && !wide) ? [['about', 'தகவல்']] : []),
+    ...(place.picture ? [['photo', 'படம்']] : []),
   ]
   const [asked, setPart] = useState('')
   const part = parts.some(([name]) => name === asked) ? asked : parts[0][0]
@@ -78,7 +80,7 @@ export default function Reader({ place, sub, temple, mates, shared, onOpen, onCl
               </button>
             ))}
           </div>
-          <button type="button" className="map-size" aria-label="எழுத்தின் அளவை மாற்றுக" onClick={() => setSize((size + 1) % SIZES.length)}>
+          <button type="button" className="map-size" hidden={part === 'photo'} aria-label="எழுத்தின் அளவை மாற்றுக" onClick={() => setSize((size + 1) % SIZES.length)}>
             <span aria-hidden="true">
               அ<b>அ</b>
             </span>
@@ -96,7 +98,8 @@ export default function Reader({ place, sub, temple, mates, shared, onOpen, onCl
           tabIndex={0}
         >
           {part === 'about' && <Details place={place} mates={mates} onOpen={onOpen} only={wide ? 'rest' : undefined} />}
-          {part !== 'about' &&
+          {part === 'photo' && <StonePhoto place={place} />}
+          {['carved', 'today'].includes(part) &&
             lines.map((line, i) => (
               <p key={i} className={part === 'carved' ? 'is-chola' : undefined}>
                 {part === 'carved' ? carved(line) : line}

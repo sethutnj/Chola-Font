@@ -82,8 +82,21 @@ const BOTH = {
   keepPhoto: ['பதிவிறக்குக', 'Download'],
   dropPhoto: ['படத்தை நீக்கு', 'Delete photo'],
   sureDropPhoto: ['படத்தை நீக்கவா? இதைத் திரும்பப் பெற முடியாது', 'Delete the photo? It cannot be brought back'],
+  addPhoto: ['படம் சேர்க்க', 'Add a photo'],
+  newPhoto: ['வேறு படம்', 'Other photo'],
+  sureNewPhoto: ['இப்போதுள்ள படத்துக்குப் பதிலாக வேறு படம் வைக்கவா?', 'Put another photo in place of this one?'],
+  noPicture: ['இந்தக் கோப்பைப் படமாகத் திறக்க முடியவில்லை', 'This file could not be opened as a picture'],
+  photoFull: ['படங்களுக்கு இடம் இல்லை. பழைய படங்களை நீக்குக', 'No room for more photos. Delete some older ones'],
+  credit: ['படம் எடுத்தவர் (படத்தின் கீழே தோன்றும்)', 'Photo credit (shown under the photo)'],
+  saveCredit: ['பெயரைச் சேமிக்க', 'Save the credit'],
+  needCredit: ['தளத்தில் காட்ட, படம் எடுத்தவர் பெயர் வேண்டும்', 'To show it on the site, write whose photo it is'],
+  showPhoto: ['தளத்தில் காட்டுக', 'Show on the site'],
+  hidePhoto: ['படத்தை மறைக்க', 'Hide the photo'],
+  photoShown: ['இந்தப் படம் தளத்தில் தோன்றுகிறது', 'Visitors see this photo'],
+  photoLater: ['கல்வெட்டை ஏற்ற பின் படமும் தளத்தில் தோன்றும்', 'Visitors will see it once the inscription is approved'],
+  photoHidden: ['இந்தப் படம் தளத்தில் தோன்றவில்லை', 'Visitors do not see this photo'],
   mayTrain: ['வாசிப்பைப் பயிற்றுவிக்கவும் பயன்படுத்தலாம்', 'May also be used to train the scan reader'],
-  notTrain: ['சரிபார்க்க மட்டும்', 'For checking only'],
+  notTrain: ['வாசிப்பைப் பயிற்றுவிக்க அல்ல', 'Not for training the scan reader'],
   // Notices on this device
   alerts: ['அறிவிப்புகள்', 'Notifications'],
   alertAsk: ['புதிய கல்வெட்டு வந்தால் இந்தக் கருவியில் தெரிவிக்கவா?', 'Tell this device when a new inscription comes in?'],
@@ -138,7 +151,8 @@ const FILE_NAMES = {
 const DEEDS = {
   begun: ['தரவுத்தளம் தொடங்கியது', 'Database begun'], login: ['உள்நுழைந்தார்', 'Logged in'], sent: ['கல்வெட்டு அனுப்பினார்', 'Sent an inscription'],
   added: ['கல்வெட்டு சேர்த்தார்', 'Added an inscription'], edited: ['திருத்தினார்', 'Edited'], approved: ['ஏற்றார்', 'Approved'],
-  hidden: ['மறைத்தார்', 'Hid'], deleted: ['நீக்கினார்', 'Deleted'], photo: ['படத்தை நீக்கினார்', 'Deleted the photo of'], texts: ['பக்க உரையை மாற்றினார்', 'Changed the texts of'],
+  hidden: ['மறைத்தார்', 'Hid'], deleted: ['நீக்கினார்', 'Deleted'], photo: ['படத்தை நீக்கினார்', 'Deleted the photo of'],
+  photoNew: ['படம் சேர்த்தார்', 'Added a photo to'], photoShow: ['படத்தைத் தளத்தில் காட்டினார்', 'Showed the photo of'], photoHide: ['படத்தை மறைத்தார்', 'Hid the photo of'], texts: ['பக்க உரையை மாற்றினார்', 'Changed the texts of'],
 }
 
 const pick = (all, i) => Object.fromEntries(Object.entries(all).map(([key, both]) => [key, both[i]]))

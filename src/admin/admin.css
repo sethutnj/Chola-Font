@@ -1242,6 +1242,41 @@
   object-fit: contain;
 }
 
+.ad-photo p {
+  margin: 0;
+}
+
+.ad-photo p:empty {
+  display: none;
+}
+
+.ad-photo-acts button {
+  min-height: 42px;
+  padding: 0 16px;
+  border-radius: 14px;
+}
+
+.ad-photo-acts button:not(.ad-gold) {
+  background: rgb(60 62 80 / 8%);
+}
+
+.ad-take {
+  position: relative;
+  cursor: pointer;
+}
+
+.ad-take input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.ad-take:focus-within {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
 .ad-photo > div {
   display: flex;
   flex-wrap: wrap;
@@ -1249,7 +1284,7 @@
   gap: 4px 16px;
 }
 
-.ad-photo > div > :is(a, button) {
+.ad-photo > div:not(.ad-photo-acts) > :is(a, button, .ad-take) {
   min-height: 36px;
   padding: 0;
   line-height: 36px;
