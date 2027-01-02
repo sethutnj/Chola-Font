@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import logo from './assets/logo.png'
 import Lamp from './Lamp.jsx'
 import Art from './temple/Art.jsx'
@@ -11,10 +11,13 @@ import Model from './temple/Model.jsx'
 import { stops, useSheet } from './temple/sheet.js'
 import { useSlide } from './temple/slide.js'
 import SearchPlace from './temple/SearchPlace.jsx'
+import Timeline from './temple/Timeline.jsx'
+import { agesOf, ofAge } from './temple/age.js'
 import { TINTS } from './temple/badges.js'
 import { KOVIL, PEEK, WHOLE } from './temple/campus.js'
 import { loadGround } from './temple/ground.js'
 import { reignsOf } from './temple/kin.js'
+import Chips from './temple/Chips.jsx'
 import { LINES, withNew } from './temple/kings.js'
 import { ABOVE, FITS, lensSize } from './temple/lens.js'
 import { firstLetter } from './temple/letters.js'
@@ -124,11 +127,16 @@ export default function MapPage({ onBack }) {
     phone.current = mine
   }
   const from = found ?? here
+  const [tab, setTab] = useState('stone')
+  // Among the inscriptions only those of some years, in the list and on the map. The handles move ahead, the map follows
+  const ages = useMemo(() => agesOf(places), [places])
+  const [span, setSpan] = useState(null)
+  const late = useDeferredValue(span)
+  const aged = useMemo(() => (late && tab === 'stone' ? ofAge(places, late) : places), [places, late, tab])
   // From afar a temple is one mark for all its inscriptions; near by each stands on its own place
-  const homes = useMemo(() => byTemple(places, holy, BIG), [places, holy])
+  const homes = useMemo(() => byTemple(aged, holy, BIG), [aged, holy])
   const counts = useMemo(() => Object.fromEntries(homes.map(({ temple, stones }) => [temple.name, stones.length])), [homes])
   const stones = useMemo(() => homes.flatMap((home) => home.stones), [homes])
-  const [tab, setTab] = useState('stone')
   // The temples of one town only, or of the whole land
   const [town, setTown] = useState(null)
   const towns = useMemo(
@@ -146,10 +154,10 @@ export default function MapPage({ onBack }) {
   const [ruler, setRuler] = useState(null)
   // The nearest first, and last those whose place is not marked
   const all = useMemo(() => {
-    const every = places.map((p) => stones.find(({ id }) => id === p.id) ?? p)
+    const every = aged.map((p) => stones.find(({ id }) => id === p.id) ?? p)
     const near = from ? distances(every, from) : every.filter((p) => p.at).map((place) => ({ place }))
     return [...near, ...every.filter((p) => !p.at).map((place) => ({ place }))]
-  }, [places, stones, from])
+  }, [aged, stones, from])
   const rows = useMemo(() => {
     if (tab === 'king') return kings.map((king) => ({ ...king, close: 12 }))
     if (tab === 'temple') {
@@ -244,6 +252,7 @@ export default function MapPage({ onBack }) {
     const place = all.find(({ id, no }) => linked() && (id === linked() || no === readCode(linked())))
     if (!place) return false
     touched.current = true
+    setSpan(null)
     setChosen({ ...place, icon: 'stone', sub: KINDS.stone })
     setOpened(place.id)
     if (place.at) bring([place.at])
@@ -255,7 +264,7 @@ export default function MapPage({ onBack }) {
     return () => window.removeEventListener('hashchange', go)
   }, [places])
 
-  const marked = useMemo(() => places.filter((p) => p.at), [places])
+  const marked = useMemo(() => aged.filter((p) => p.at), [aged])
   const marks = useMemo(() => {
     // Among the kings only one that is being read
     const others = marked.filter((p) => !stones.some(({ id }) => id === p.id) && (tab !== 'king' || p.id === opened))
@@ -280,6 +289,8 @@ export default function MapPage({ onBack }) {
   // Which others the one being read leads on to: of its king, of its temple, or all
   const [by, setBy] = useState('all')
   const choose = (row, near, others) => {
+    // One of another time, from the search or from another inscription: all are shown again
+    if (row.id && !aged.some(({ id }) => id === row.id)) setSpan(null)
     // As it was come upon
     if (row.id) setBy(others ?? (ruler ? 'king' : within || tab === 'temple' || chosen?.group ? 'temple' : 'all'))
     carded.current = low.current = !row.id
@@ -296,10 +307,10 @@ export default function MapPage({ onBack }) {
     if (row.at) bring([row.at], near)
   }
   // A king with inscriptions shows them, below his name and on the map; pressed again, or without any, it is the capitals
-  const reign = (king) => {
+  const reign = (king, found) => {
     const own = reigns.get(king.name)
     if (!own.length) return choose(king, king.close)
-    const shut = ruler === king.name
+    const shut = ruler === king.name && !found
     touched.current = true
     if (opened) close()
     setChosen(null)
@@ -339,6 +350,21 @@ export default function MapPage({ onBack }) {
   }
   // Sideways a finger on the list turns to the next kind
   useSlide(panel, { what: '.map-list', at: TABS.findIndex(([name]) => name === tab), count: TABS.length, onTurn: (i) => turn(TABS[i][0]) })
+  // The years are chosen: those come into view together
+  const settled = useRef(null)
+  const gather = () => {
+    settled.current = true
+    setChosen(null)
+    setWithin(false)
+    carded.current = low.current = false
+  }
+  useEffect(() => {
+    if (!settled.current || late !== span) return
+    settled.current = false
+    touched.current = true
+    const at = marked.map((p) => p.at)
+    if (at.length) bring(at, 12)
+  })
   const page = useRef(null)
   useTypingFit(page)
   useEffect(() => {
@@ -482,9 +508,17 @@ export default function MapPage({ onBack }) {
               </button>
               <SearchPlace
                 key={fresh}
-                places={marked}
+                places={places}
+                kings={allKings}
+                reigns={reigns}
+                pictures={pictures}
                 onFind={(town) => {
                   touched.current = true
+                  if (town.icon === 'king') {
+                    setTab('king')
+                    setLine(null)
+                    return reign(town, true)
+                  }
                   setRuler(null)
                   fold()
                   if (town.id) return choose({ ...town, icon: 'stone', sub: 'கல்வெட்டு' }, CLOSE)
@@ -544,7 +578,7 @@ export default function MapPage({ onBack }) {
                   ))}
                 </div>
                 {tab === 'temple' && towns.length > 0 && (
-                  <div className="map-chips">
+                  <Chips>
                     {[{ name: null, holy }, ...towns].map(({ name, at, holy: { length } }) => (
                       <button
                         key={name ?? ''}
@@ -561,10 +595,10 @@ export default function MapPage({ onBack }) {
                         {name ?? 'அனைத்தும்'} <small>{length}</small>
                       </button>
                     ))}
-                  </div>
+                  </Chips>
                 )}
                 {tab === 'king' && (
-                  <div className="map-chips">
+                  <Chips>
                     {[{ line: null, name: 'அனைத்தும்' }, ...LINES, ...(allKings.some((king) => king.line === 'other') ? [OTHERS] : [])].map((l) => (
                       <button
                         key={l.name}
@@ -584,14 +618,16 @@ export default function MapPage({ onBack }) {
                         {l.name}
                       </button>
                     ))}
-                  </div>
+                  </Chips>
                 )}
                 {says && (
                   <p className="map-says" role="status">
                     {says}
                   </p>
                 )}
-                {!says && <h2>{tab === 'king' && line ? `${[...LINES, OTHERS].find((l) => l.line === line).name} மன்னர்கள்` : (tab !== 'king' && near) || text(`map.${tab}`)}</h2>}
+                {!says && <h2 className={near ? 'is-near' : undefined}>{tab === 'king' && line ? `${[...LINES, OTHERS].find((l) => l.line === line).name} மன்னர்கள்` : (tab !== 'king' && near) || text(`map.${tab}`)}</h2>}
+                {tab === 'stone' && ages && <Timeline ages={ages} span={span} many={span ? ofAge(places, span).length : places.length} onSpan={setSpan} onDone={gather} />}
+                {tab === 'stone' && span && !rows.length && <p className="map-says">இந்தக் காலத்தில் கல்வெட்டு இல்லை</p>}
                 <ul key={tab} className={`map-list${tab === 'temple' ? ' is-temples' : tab === 'king' ? ' is-kings' : ''}`} tabIndex={0} aria-label={text(`map.${tab}`)}>
                   {rows.map((row) => (
                     <li

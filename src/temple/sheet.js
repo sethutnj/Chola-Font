@@ -91,7 +91,8 @@ export function useSheet(panel) {
     const all = stops(high, parseFloat(getComputedStyle(el).paddingBottom) || 0)
     // On short screens the middle one is folded too while a card is open
     if (high < 640 && el.closest('.has-card')) all[1] = all[0]
-    drag.current = upright() ? { x, y, list, all, last: [] } : null
+    // A handle of the years goes sideways by itself
+    drag.current = upright() && !target.closest('.map-hill input') ? { x, y, list, all, last: [] } : null
     moved.current = false
   }, [])
 
