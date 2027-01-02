@@ -1,5 +1,6 @@
 // The same site on Cloudflare: its files, and its data in D1. See wrangler.jsonc
-import { ALWAYS, HTTPS, Refused, makeApi, withStore } from './api.js'
+import { shortLink } from '../src/temple/number.js'
+import { ALWAYS, HTTPS, PAGE, Refused, makeApi, withStore } from './api.js'
 import { makeStore, short } from './store.js'
 
 /** Whether two hashes are the same, taking as long either way */
@@ -53,9 +54,11 @@ export default {
         } catch {
           throw new Refused(400, 'address')
         }
-        return json(...(await api(req, { path, address: req.headers.get('cf-connecting-ip') ?? 'here', https, here: url.origin, later: (work) => ctx?.waitUntil(work) })))
+        return json(...(await api(req, { path, address: req.headers.get('cf-connecting-ip') ?? 'here', https, here: url.origin, place: req.cf, later: (work) => ctx?.waitUntil(work) })))
       }
       if (req.method !== 'GET' && req.method !== 'HEAD') throw new Refused(405, 'method')
+      const to = shortLink(url.pathname)
+      if (to) return new Response(null, { status: 302, headers: { ...always, location: to, 'cache-control': 'no-store' } })
       const page = await env.ASSETS.fetch(new Request(url))
       if (url.pathname !== '/' || !page.ok) return page
       let texts = {}
@@ -66,7 +69,7 @@ export default {
         console.error(error)
       }
       return new Response(req.method === 'HEAD' ? null : withStore(await page.text(), texts, 'key'), {
-        headers: { ...always, 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' },
+        headers: { ...always, ...PAGE, 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' },
       })
     } catch (error) {
       if (!(error instanceof Refused)) console.error(error)

@@ -1,3 +1,4 @@
+import { mayCount } from '../counting.js'
 import { KNOWN } from './known.js'
 import { allPlaces } from './places.js'
 
@@ -20,7 +21,7 @@ export async function ask(path, method = 'GET', body) {
 
 /** Counts a download in the site's own database, where there is one */
 export const countDownload = (file) => {
-  if (hasStore()) ask('downloads', 'POST', { file })
+  if (hasStore() && mayCount()) ask('downloads', 'POST', { file })
 }
 
 /** The inscriptions the scan page may show: the approved ones, or what this browser has */

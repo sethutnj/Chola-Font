@@ -5,7 +5,7 @@ import { dirname } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { promisify } from 'node:util'
 import { KNOWN } from '../src/temple/known.js'
-import { ADD_MORE, MAC } from './schema.js'
+import { ADD_MORE, MAC, NUMBER_ALL } from './schema.js'
 import { makeStore } from './store.js'
 
 const COST = { N: 32768, r: 8, p: 1, maxmem: 64 * 1024 * 1024 }
@@ -58,6 +58,7 @@ export function openStore(file) {
     const time = new Date().toISOString()
     const add = raw.prepare('INSERT INTO places (id, name, lat, lon, text, about, by, approved, made, changed, more) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?)')
     for (const { id, name, at, text, about, by = '', more = {} } of KNOWN) add.run(id, name, at?.[0] ?? null, at?.[1] ?? null, text.trim(), about.trim(), by, time, time, JSON.stringify(more))
+    raw.exec(NUMBER_ALL)
     raw.prepare("INSERT INTO log VALUES (?, NULL, 'begun', NULL, NULL)").run(time)
   }
   return {

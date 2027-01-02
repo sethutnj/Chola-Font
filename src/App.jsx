@@ -18,6 +18,8 @@ import MapPage from './MapPage.jsx'
 import MarkPage from './MarkPage.jsx'
 import DrawnImage from './DrawnImage.jsx'
 import PracticePage from './PracticePage.jsx'
+import PrivacyPage from './PrivacyPage.jsx'
+import { aboutVisit, mayCount } from './counting.js'
 import ScanPage from './ScanPage.jsx'
 import TemplePage from './TemplePage.jsx'
 import TypingPage from './TypingPage.jsx'
@@ -177,7 +179,7 @@ export default function App() {
   useLayoutEffect(() => lampFor(page), [page])
   // Counted in the site's own database, where there is one
   useEffect(() => {
-    if (hasStore() && COUNTED.includes(page)) ask('views', 'POST', { page })
+    if (hasStore() && COUNTED.includes(page) && mayCount()) ask('views', 'POST', { page, ...aboutVisit() })
   }, [page])
   return (
     <main className="screen">
@@ -197,6 +199,7 @@ export default function App() {
       {page === 'about' && <AboutPage />}
       {page === 'download' && <DownloadPage />}
       {page === 'contact' && <ContactPage />}
+      {page === 'privacy' && <PrivacyPage />}
       {page === 'scan' && <ScanPage />}
       {page === 'map' && <MapPage onBack={back} />}
       {page === 'mark' && <MarkPage />}

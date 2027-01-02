@@ -125,6 +125,20 @@ const BOTH = {
   times: ['முறை', 'Times'],
   total: ['மொத்தம்', 'Total'],
   countNote: ['பல பக்கங்களைப் பார்த்தவரும் மொத்தத்தில் ஒருவராகவே எண்ணப்படுவார்', 'Someone who saw several pages counts as one visitor in the total'],
+  tally: ['எண்ணிக்கை', 'Totals'],
+  insights: ['பார்வையாளர் விவரங்கள்', 'Visitor details'],
+  latest: ['அண்மை வருகைகள்', 'Latest visits'],
+  seenTimes: ['பார்வைகள், கடந்த 30 நாட்களில்', 'views in the last 30 days'],
+  byDay: ['நாள் வாரியாக', 'Day by day'],
+  byHour: ['எந்த நேரத்தில் (இந்திய நேரம்)', 'Time of day (Indian time)'],
+  from: ['வந்த தளம்', 'From'],
+  noWhere: ['ஊர் தெரியவில்லை', 'Place unknown'],
+  noWhereYet: ['இணையத் தளத்தில் மட்டுமே ஊர் தெரியும்; வைஃபையில் தெரியாது', 'Known only on the online site, not on the Wi‑Fi one'],
+  noneYet: ['இன்னும் இல்லை', 'None yet'],
+  noVisits: ['இன்னும் வருகை இல்லை', 'No visits yet'],
+  showMore: ['மேலும் காட்டுக', 'Show more'],
+  codeNote: ['வலப்பக்கக் குறியீடு ஓர் உலாவியை மற்றொன்றிலிருந்து பிரித்துக் காட்டும்; அது யார் என்று சொல்லாது', 'The code at the right tells one browser from another, not who it is'],
+  visitNote: ['பட்டைகள் பார்வையாளர்களின் எண்ணிக்கை. ஊர் என்பது இணைய இணைப்பை வைத்த கணிப்பு. நிர்வாகிகளின் வருகையும், பதிவு வேண்டாம் என்றவர்களும் இதில் இல்லை', 'Bars count visitors. The place is a guess from the internet connection. Admins, and people who chose not to be recorded, are not included'],
   // Admins
   adminNote: ['புதிய நிர்வாகியைச் சேர்ப்பதும் கடவுச்சொல்லை மாற்றுவதும் கணினியின் டெர்மினலில் மட்டுமே', 'Adding an admin or changing a password is done only in the terminal of the computer'],
   you: ['நீங்கள்', 'You'],
@@ -142,8 +156,13 @@ const PAGE_NAMES = {
   home: ['முகப்பு', 'Home'], menu: ['பட்டி', 'Menu'], enter: ['எழுத்துரு', 'Font'], learn: ['கற்க', 'Learn'], practice: ['பயிற்சி', 'Practice'],
   about: ['அறிமுகம்', 'About'], download: ['பதிவிறக்கம்', 'Download'], contact: ['தொடர்புக்கு', 'Contact'], scan: ['கல்வெட்டு வாசிப்பு', 'Scan'],
   map: ['கல்வெட்டு வரைபடம்', 'Map'], mark: ['எழுத்துத் திருத்தம்', 'Letter marking'], temple: ['கல்வெட்டு இடங்கள்', 'Send an inscription'],
-  volunteer: ['கல்வெட்டு சேர்க்க', 'Volunteers'],
+  volunteer: ['கல்வெட்டு சேர்க்க', 'Volunteers'], privacy: ['தனியுரிமைக் கொள்கை', 'Privacy policy'],
 }
+const PART_NAMES = {
+  city: ['ஊர்', 'Town'], country: ['நாடு', 'Country'], source: ['எங்கிருந்து வந்தார்கள்', 'Where they came from'], device: ['கருவி', 'Device'],
+  browser: ['உலாவி', 'Browser'], system: ['இயங்குதளம்', 'System'], language: ['உலாவியின் மொழி', 'Browser language'], screen: ['திரை அளவு', 'Screen size'],
+}
+const DEVICES = { phone: ['கைபேசி', 'Phone'], tablet: ['டேப்லெட்', 'Tablet'], computer: ['கணினி', 'Computer'] }
 const FILE_NAMES = {
   image: ['எழுத்துப் படம்', 'Letter picture'], manual: ['எழுத்துரு கையேடு', 'Font manual'], cards: ['எழுத்து அட்டைகள்', 'Letter cards'],
   asked: ['எழுத்துரு கேட்டவர்கள்', 'Asked for the font'],
@@ -156,7 +175,7 @@ const DEEDS = {
 }
 
 const pick = (all, i) => Object.fromEntries(Object.entries(all).map(([key, both]) => [key, both[i]]))
-const both = [0, 1].map((i) => ({ ...pick(BOTH, i), pages: pick(PAGE_NAMES, i), files: pick(FILE_NAMES, i), deeds: pick(DEEDS, i) }))
+const both = [0, 1].map((i) => ({ ...pick(BOTH, i), pages: pick(PAGE_NAMES, i), files: pick(FILE_NAMES, i), deeds: pick(DEEDS, i), parts: pick(PART_NAMES, i), devices: pick(DEVICES, i) }))
 export const WORDS = { ta: both[0], en: both[1] }
 
 export const wentWrong = (w, { status }) => ({ 0: w.offline, 429: w.many, 409: w.changed, 404: w.gone, 413: w.long })[status] ?? w.failed

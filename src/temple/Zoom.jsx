@@ -64,7 +64,7 @@ export default function Zoom({ src, alt, credit, onClose }) {
       onKeyDown={(event) => event.stopPropagation()}
     >
       <div onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onWheel={(event) => grow(Math.exp(-event.deltaY / 400), event.clientX, event.clientY)}>
-        <img ref={picture} src={src} alt={alt} draggable={false} />
+        <img ref={picture} src={src} alt={alt} draggable={false} onContextMenu={(event) => event.preventDefault()} />
       </div>
       <button type="button" aria-label="மூடுக" onClick={() => box.current.close()}>
         <svg viewBox="0 0 24 24" aria-hidden="true">

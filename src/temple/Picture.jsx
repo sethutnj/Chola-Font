@@ -44,7 +44,7 @@ export function Peek({ at, close, marks, names = false, bare = false, spot = nul
       const lamp = 'lamp' in document.documentElement.dataset
       const view = { x, y, z }
       drawGround(brush, ground, view, w, h, lamp, names)
-      if (atKovil(view, w, h)) drawKovil(brush, view, w, h, lamp, names)
+      if (atKovil(view, w, h, 200)) drawKovil(brush, view, w, h, lamp, names)
       drawPlans(brush, ground, view, w, h, lamp, true, spot, sign)
     }
     paint()
@@ -131,8 +131,8 @@ const palm = (x, y, tall, lean) => (
   </g>
 )
 
-/** A drawn scene for a temple or a town: fields, palms and the river, with its picture in the middle */
-export function Scene({ kind }) {
+/** A drawn scene for a temple or a king: fields, palms and the river, with its picture or his coin in the middle */
+export function Scene({ kind, coin }) {
   return (
     <span className="map-scene" aria-hidden="true">
       <svg viewBox="0 0 276 112" preserveAspectRatio="xMidYMax slice">
@@ -145,7 +145,7 @@ export function Scene({ kind }) {
         {palm(56, 98, 28, -3)}
         {palm(244, 100, 40, -5)}
       </svg>
-      <Art name={kind} />
+      {coin ? <img className="king-coin" src={coin} alt="" /> : <Art name={kind} />}
     </span>
   )
 }

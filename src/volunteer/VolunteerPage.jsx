@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import logo from '../assets/logo.png'
 import Icon from '../admin/Icon.jsx'
+import Suggest, { SUGGEST } from '../admin/Suggest.jsx'
 import { GROUPS, KEYS, LONGEST, TAGS, tagsOf } from '../details.js'
 import { readCoordinates } from '../temple/near.js'
 import { ask, failure, hasStore } from '../temple/store.js'
@@ -104,7 +105,7 @@ function Form() {
     setForm({ ...EMPTY, by })
     setPhoto(null)
     setStep(0)
-    setSent(addSent(got.data.id, name))
+    setSent(addSent(got.data, name))
     setThanks(true)
   }
 
@@ -118,7 +119,7 @@ function Form() {
       )}
     </label>
   )
-  const detail = ([key, label, , such]) => field(key, label, { maxLength: LONGEST, placeholder: such && `எ.கா. ${such}` })
+  const detail = ([key, label, , such]) => field(key, label, { list: SUGGEST[key] && `all-${key}`, maxLength: LONGEST, placeholder: such && `எ.கா. ${such}` })
 
   if (thanks) {
     return (
@@ -205,6 +206,7 @@ function Form() {
           )}
           {step === 2 && (
             <>
+              <Suggest />
               {GROUPS.map(({ name, label, fields: inside }, i) => {
                 const own = inside.filter(([key]) => key !== 'spot')
                 return (
@@ -250,6 +252,12 @@ function Form() {
                     </div>
                   ))}
               </dl>
+              <p className="ad-soft">
+                அனுப்பும் விவரங்களை எப்படிப் பயன்படுத்துகிறோம்:{' '}
+                <a href="#/privacy" target="_blank" rel="noopener">
+                  தனியுரிமைக் கொள்கை
+                </a>
+              </p>
             </>
           )}
         </div>

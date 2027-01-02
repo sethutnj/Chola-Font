@@ -78,6 +78,9 @@ export default function ContactPage() {
             )
           })}
         </ul>
+        <p className="policy-link">
+          <a href="#/privacy">தனியுரிமைக் கொள்கை</a>
+        </p>
       </section>
     </div>
   )

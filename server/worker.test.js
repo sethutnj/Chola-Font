@@ -9,7 +9,7 @@ import { keyOf } from '../src/key.js'
 import { adminSql, dataSql } from './cloud.js'
 import { likeD1, openStore } from './mac.js'
 import { oldOnes, schedule } from './daily.js'
-import { ADD_MORE, CLOUD } from './schema.js'
+import { ADD_MORE, CLOUD, NUMBER_ALL } from './schema.js'
 import { makeStore } from './store.js'
 import worker from './worker.js'
 
@@ -24,7 +24,7 @@ function serve(s, dist) {
   return createServer(async (req, res) => {
     const asked = new Request(`http://${req.headers.host}${req.url}`, {
       method: req.method,
-      headers: { ...Object.fromEntries(Object.entries(req.headers).filter(([name]) => ['cookie', 'content-type', 'origin'].includes(name))), 'cf-connecting-ip': '192.0.2.1' },
+      headers: { ...Object.fromEntries(Object.entries(req.headers).filter(([name]) => ['cookie', 'content-type', 'origin', 'user-agent'].includes(name))), 'cf-connecting-ip': '192.0.2.1' },
       ...(req.method !== 'GET' && { body: Readable.toWeb(req), duplex: 'half' }),
     })
     const got = await worker.fetch(asked, { DB: s.db, ASSETS })
@@ -144,7 +144,7 @@ test('a database made before there were details gets them, and keeps all else', 
 test('the new tables come to a database already in use, and nothing in it changes', async () => {
   const s = await globalThis.asCloud.open()
   const before = await s.all()
-  for (const table of ['photos', 'pictures', 'devices', 'alert']) s.db.raw.exec(`DROP TABLE ${table}`)
+  for (const table of ['photos', 'pictures', 'devices', 'alert', 'numbers', 'visits']) s.db.raw.exec(`DROP TABLE ${table}`)
   const update = CLOUD.map((line) => `${line};`).join('\n')
   s.db.raw.exec(update)
   s.db.raw.exec(update)
@@ -156,4 +156,26 @@ test('of the daily copies the newest 30 stay, and nothing else is touched', () =
   assert.deepEqual(oldOnes(['log.txt', 'cloud-2026-12-31-20-30.sql', 'mine.sql', ...days.toReversed()]), days.slice(0, 2))
   assert.deepEqual(oldOnes(days.slice(0, 30)), [])
   assert.match(schedule({ node: '/a & b/node', script: '/s', log: '/l' }), /<string>\/a &amp; b\/node<\/string>/)
+})
+
+test('those already there are counted month by month as it is in India, and later ones go on from there', async () => {
+  const s = await globalThis.asCloud.open()
+  s.db.raw.exec('DELETE FROM numbers; DELETE FROM places')
+  const add = (id, made) => s.db.raw.prepare("INSERT INTO places (id, name, text, about, by, made, changed) VALUES (?, '', '', '', '', ?, ?)").run(id, made, made)
+  add('b', '2026-12-31T10:00:00.000Z')
+  add('a', '2026-12-30T10:00:00.000Z')
+  add('c', '2026-12-31T19:00:00.000Z') // after midnight in India
+  s.db.raw.exec(NUMBER_ALL)
+  const ids = async () => Object.fromEntries((await s.all()).map(({ id, no }) => [id, no]))
+  assert.deepEqual(await ids(), { a: '261201', b: '261202', c: '270101' })
+  add('d', '2027-01-09T10:00:00.000Z')
+  add('e', '2026-12-01T10:00:00.000Z')
+  s.db.raw.exec(NUMBER_ALL)
+  assert.deepEqual(await ids(), { a: '261201', b: '261202', c: '270101', d: '270102', e: '261203' })
+  // Past ninety-nine in a month it only grows longer
+  for (let i = 0; i < 100; i++) add(`m${i}`, '2027-02-02T00:00:00.000Z')
+  s.db.raw.exec(NUMBER_ALL)
+  const all = Object.values(await ids())
+  assert.ok(all.includes('2702100'))
+  assert.equal(new Set(all).size, all.length)
 })

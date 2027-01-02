@@ -5,6 +5,7 @@ import { INSIDE, KOVIL, atKovil, drawKovil } from './campus.js'
 import { drawPlans, insideOf, isBare, namePlans } from './plans.js'
 import { drawGround, flat, loadGround, temples, unflat, within } from './ground.js'
 import { PIN, drawTemples } from './pins.js'
+import { joined } from './lens.js'
 
 // A small map of our own: a plain ground with few details, drawn by the site itself (ground.js). Only up close,
 // where streets and buildings help, or far from Tamil Nadu, are the squares of OpenStreetMap asked for, with the
@@ -34,15 +35,27 @@ function around(places, [w, h], close = 18, pad = { left: 0, right: 0, top: 0, b
 }
 
 // The map itself, outside React: it knows the view, paints it, and keeps the marks on their places
-function makeMap(box, canvas, tell, pads) {
+function makeMap(box, canvas, tell, pads, join) {
   const brush = canvas.getContext('2d')
   const squares = new Map()
   let [w, h, view, ground, asked, going, wanted] = [0, 0, null, null, 0, null, 0]
   let marks = []
+  let groups = [] // the inscriptions that would cover each other, and for which nearness and marks that was found
+  let sorted = null
   let over = false
   let holy = false // whether the temples are shown, and the name of the chosen one
   let picked = null
   let counts = {} // how many inscriptions each has
+
+  const isSeen = ({ seen, from }) => !seen || (seen === 'near') === view.z >= from
+  // Found anew only when the nearness or the marks change, not while the map is dragged
+  const sort = (world) => {
+    if (sorted?.[0] === view.z && sorted[1] === marks) return
+    sorted = [view.z, marks]
+    const was = groups.map(({ key }) => key).join()
+    groups = joined(marks.filter((m) => m.id && isSeen(m)), world)
+    if (groups.map(({ key }) => key).join() !== was) join(groups.map(({ key, ids, x, y }) => ({ key, ids, at: unflat([x, y]) })))
+  }
 
   const paint = () => {
     asked = 0
@@ -67,8 +80,12 @@ function makeMap(box, canvas, tell, pads) {
     if (holy && ground) drawTemples(brush, ground, view, w, h, lamp, picked, counts, ({ name, plan }) => (name === KOVIL ? inside : plan && !isBare(plan) && view.z >= insideOf(plan)))
     if (ground) namePlans(brush, ground, view, w, h, lamp)
     const world = SQUARE * 2 ** view.z
-    for (const { el, x, y, off, at, seen, from } of marks) {
-      if (seen && (seen === 'near') !== view.z >= from) {
+    sort(world)
+    // Those of a group are hidden only once its own round is there
+    const rounds = groups.filter(({ key }) => marks.some((m) => m.group === key))
+    for (const mark of marks) {
+      const { el, x, y, off, at, id, group } = mark
+      if (group ? !rounds.some(({ key }) => key === group) : !isSeen(mark) || (id && rounds.some(({ ids }) => ids.includes(id)))) {
         el.style.visibility = 'hidden'
         continue
       }
@@ -253,7 +270,7 @@ function makeMap(box, canvas, tell, pads) {
       marks = [...box.querySelectorAll('[data-at]')].map((el) => {
         const at = el.dataset.at.split(',').map(Number)
         const [x, y] = flat(at)
-        return { el, at, x, y, seen: el.dataset.seen, from: Number(el.dataset.from), off: el.dataset.off === undefined ? undefined : Number(el.dataset.off) }
+        return { el, at, x, y, id: el.dataset.stone, group: el.dataset.group, seen: el.dataset.seen, from: Number(el.dataset.from), off: el.dataset.off === undefined ? undefined : Number(el.dataset.off) }
       })
       paint()
     },
@@ -270,18 +287,21 @@ function makeMap(box, canvas, tell, pads) {
  * one that shows only inside the Periya Kovil or only from farther off; here: { at, off } of the phone, if known; found: { name, at } searched for.
  * show: { places, close, key }: the places to bring into view whenever its key changes; close 'same' keeps the nearness.
  * card: { at, content, above } stands over a place, or above the mark that stands there. holy: shows the temples. pads() tells how much of each side is covered.
+ * onGroup: inscriptions that would cover each other join into one round, and their ids are told when it is pressed.
  * onSpot, in place of onTemple, is told the place that was tapped.
  * children(zoom) gives what stands on the map
  */
-export default function LiveMap({ marks, pictures, counts, here, found, chosen, show, card, holy, pads, onChoose, onTemple, onSpot, children }) {
+export default function LiveMap({ marks, pictures, counts, here, found, chosen, show, card, holy, pads, onChoose, onTemple, onGroup, onSpot, children }) {
   const box = useRef(null)
   const canvas = useRef(null)
   const map = useRef(null)
   const padded = useRef(pads)
   padded.current = pads
   const [missing, setMissing] = useState(false)
+  const [groups, setGroups] = useState([])
+  const keys = groups.map(({ key }) => key).join()
   useLayoutEffect(() => {
-    const made = makeMap(box.current, canvas.current, setMissing, () => padded.current())
+    const made = makeMap(box.current, canvas.current, setMissing, () => padded.current(), onGroup ? setGroups : () => {})
     map.current = made
     const measure = () => made.resize(box.current.clientWidth, box.current.clientHeight)
     measure()
@@ -294,7 +314,7 @@ export default function LiveMap({ marks, pictures, counts, here, found, chosen, 
     }
   }, [])
   useLayoutEffect(() => map.current.show(show.places, show.close), [show.key])
-  useLayoutEffect(() => map.current.mark(), [marks.map((m) => `${m.id}${m.at}${m.many}`).join(), here, found, card])
+  useLayoutEffect(() => map.current.mark(), [marks.map((m) => `${m.id}${m.at}${m.many}${m.seen}`).join(), here, found, card, keys])
   useLayoutEffect(() => map.current.temples(holy, chosen, counts), [holy, chosen, counts])
 
   const fingers = useRef(new Map())
@@ -434,6 +454,7 @@ export default function LiveMap({ marks, pictures, counts, here, found, chosen, 
             type="button"
             className={mark.icon ? `map-point is-${mark.icon}` : 'map-point'}
             data-at={mark.at.join()}
+            data-stone={onGroup && !mark.icon && !mark.many ? mark.id : undefined}
             data-seen={mark.seen}
             data-from={mark.from ?? INSIDE}
             aria-label={mark.many ? `${mark.name}, ${mark.many} கல்வெட்டு` : mark.name}
@@ -441,10 +462,25 @@ export default function LiveMap({ marks, pictures, counts, here, found, chosen, 
             onClick={() => !moved.current && onChoose(mark.id)}
           >
             <Badge {...pictures(mark)} point many={mark.many} lit={mark.id === chosen} />
+            {mark.coin && <img className="map-coin" src={mark.coin} alt="" draggable="false" />}
+          </button>
+        ))}
+        {groups.map(({ key, ids, at }) => (
+          <button
+            key={key}
+            type="button"
+            className={key === chosen ? 'map-point is-open' : 'map-point'}
+            data-at={at.join()}
+            data-group={key}
+            aria-label={`${ids.length} கல்வெட்டுகள்`}
+            aria-pressed={key === chosen || ids.includes(chosen)}
+            onClick={() => !moved.current && onGroup({ key, ids, at })}
+          >
+            <Badge tint={0} letter="" point many={ids.length} lit={key === chosen || ids.includes(chosen)} />
           </button>
         ))}
         {card && (
-          <div className={card.above ? 'map-card is-above' : 'map-card'} data-at={card.at.join()} key={card.at.join()}>
+          <div className={`map-card${card.above ? ' is-above' : ''}${card.lens ? ' is-lens' : ''}`} data-at={card.at.join()} key={card.at.join()}>
             {card.content}
           </div>
         )}

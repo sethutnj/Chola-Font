@@ -3,6 +3,8 @@
 import { onlyDetails, wrongDetails } from '../src/details.js'
 import { FIELDS } from '../src/texts.js'
 import { newKey, openHalf, ring } from './alert.js'
+import { NO, NUMBER_ALL } from './schema.js'
+import { KEPT, PARTS as OF_VISIT } from './visit.js'
 
 const HOURS = 8
 // A photograph is at most this many letters of base64, about 340 kB, kept in parts of this size
@@ -38,6 +40,8 @@ export const wrongPhoto = (photo) =>
   typeof photo === 'string' && photo.length <= PHOTO && photo.length % 4 === 0 && /^\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(photo) ? null : 'photo'
 
 /** auth: how this place checks a password: { check(name, given): whether it is right } */
+const daysAgo = (days) => new Date(Date.now() - days * 86400e3).toISOString()
+
 export function makeStore(db, auth) {
   const ask = (sql, ...values) => db.prepare(sql).bind(...values)
   const all = async (sql, ...values) => (await ask(sql, ...values).all()).results
@@ -55,8 +59,8 @@ export function makeStore(db, auth) {
   })
   // Hidden: put away by an admin, not just come in
   const HIDDEN = "p.approved = 0 AND EXISTS (SELECT 1 FROM log l WHERE l.place = p.id AND l.action = 'hidden') AS hidden"
-  const FULL = `SELECT p.*, ${HIDDEN}, (SELECT train FROM photos WHERE place = p.id AND n = 0) AS photo, c.credit, c.shown
-    FROM places p LEFT JOIN pictures c ON c.place = p.id`
+  const FULL = `SELECT p.*, ${HIDDEN}, (SELECT train FROM photos WHERE place = p.id AND n = 0) AS photo, c.credit, c.shown, ${NO}
+    FROM places p LEFT JOIN pictures c ON c.place = p.id LEFT JOIN numbers n ON n.place = p.id`
   const get = (id) => one(`${FULL} WHERE p.id = ?`, id)
   const note = (admin, action, id, before = null) =>
     ask('INSERT INTO log VALUES (?, ?, ?, ?, ?)', now(), admin, action, id, before && JSON.stringify(before))
@@ -67,6 +71,7 @@ export function makeStore(db, auth) {
       id, p.name.trim(), p.at?.[0] ?? null, p.at?.[1] ?? null, p.text.trim(), p.about.trim(), p.by.trim(), approved, time, time, JSON.stringify(onlyDetails(p.more)),
     )
   }
+  const number = () => ask(NUMBER_ALL)
   const photoParts = (id, photo, train) =>
     (photo.match(new RegExp(`.{1,${PART}}`, 'g')) ?? []).map((part, n) => ask('INSERT INTO photos VALUES (?, ?, ?, ?)', id, n, part, Number(train)))
   const DECIDE =
@@ -113,21 +118,22 @@ export function makeStore(db, auth) {
     published: async () =>
       (
         await all(
-          `SELECT p.id, p.name, p.lat, p.lon, p.text, p.about, p.by, p.approved, p.more, c.credit AS whose, c.changed AS seen
-            FROM places p LEFT JOIN pictures c ON c.place = p.id AND c.shown = 1 WHERE p.approved = 1 ORDER BY p.made, p.rowid`,
+          `SELECT p.id, p.name, p.lat, p.lon, p.text, p.about, p.by, p.approved, p.more, ${NO}, c.credit AS whose, c.changed AS seen
+            FROM places p LEFT JOIN numbers n ON n.place = p.id LEFT JOIN pictures c ON c.place = p.id AND c.shown = 1 WHERE p.approved = 1 ORDER BY p.made, p.rowid`,
         )
       ).map(({ whose, seen, ...p }) => ({ ...out(p), ...(whose !== null && { picture: { credit: whose, seen } }) })),
     all: async () => (await all(`${FULL} ORDER BY p.made DESC, p.rowid DESC`)).map(out),
     waiting: async () => (await one('SELECT count(*) AS n FROM places WHERE approved = 0')).n,
-    /** Its id, by which whoever sent it can ask what became of it */
+    /** Its id, by which whoever sent it can ask what became of it, and its number */
     async send(p, photo, train = false) {
       const id = crypto.randomUUID()
       await db.batch([
         insert(id, p, 0),
+        number(),
         note(null, 'sent', id),
         ...photoParts(id, photo ?? '', train),
       ])
-      return id
+      return { id, no: (await get(id)).no }
     },
     /** What became of the ones sent: 'waiting', 'approved' or 'no'. Nothing else of them is told */
     async became(ids) {
@@ -198,14 +204,14 @@ export function makeStore(db, auth) {
     /** One written by an admin */
     async add(admin, p, approved) {
       const id = crypto.randomUUID()
-      await db.batch([insert(id, p, Number(approved)), note(admin, 'added', id)])
+      await db.batch([insert(id, p, Number(approved)), number(), note(admin, 'added', id)])
       return out(await get(id))
     },
     /** The place after the change; null if it is gone, false if someone else changed it meanwhile */
     async change(admin, id, seen, { place, approved }) {
       const found = await get(id)
       if (!found) return null
-      const { hidden, photo, credit, shown, ...before } = found
+      const { hidden, photo, credit, shown, no, ...before } = found
       if (before.changed !== seen) return false
       const p = place ?? out(before)
       // Never the same time twice, or two changes at once could not be told apart
@@ -232,16 +238,51 @@ export function makeStore(db, auth) {
     async drop(admin, id) {
       const found = await get(id)
       if (!found) return false
-      const { hidden, photo, credit, shown, ...before } = found
+      const { hidden, photo, credit, shown, no, ...before } = found
       // The words stay in the record, should it have been a mistake
       await db.batch([ask('DELETE FROM places WHERE id = ?', id), note(admin, 'deleted', id, before)])
       return true
     },
 
     // ---- Views ----
-    /** visitor: the random number a browser was given. Nothing else about anyone is kept. */
-    view: async (page, visitor) => {
-      await ask('INSERT INTO views VALUES (?, ?, 1) ON CONFLICT DO UPDATE SET times = times + 1', page, await short(visitor)).run()
+    /** visitor: the random number a browser was given. visit: what visitOf() made of it */
+    async view(page, visitor, visit = {}) {
+      const who = await short(visitor)
+      await db.batch([
+        ask('INSERT INTO views VALUES (?, ?, 1) ON CONFLICT DO UPDATE SET times = times + 1', page, who),
+        ask(`INSERT INTO visits (time, visitor, page, ${OF_VISIT.join(', ')}) VALUES (?, ?, ?, ${OF_VISIT.map(() => '?').join(', ')})`, now(), who, page, ...OF_VISIT.map((part) => visit[part] ?? '')),
+        ask('DELETE FROM visits WHERE time < ?', daysAgo(KEPT)),
+      ])
+    },
+    /** Takes away all that was kept of one browser */
+    async forgetVisitor(visitor) {
+      const who = await short(visitor)
+      await db.batch(['views', 'downloads', 'visits'].map((table) => ask(`DELETE FROM ${table} WHERE visitor = ?`, who)))
+    },
+    /** The last `days` days: each day and hour, as they are in India, what the visitors came with, and the latest visits */
+    async visits(days = 30, most = 100) {
+      const since = daysAgo(days)
+      const by = Object.fromEntries(
+        await Promise.all(
+          ['country', 'city', 'browser', 'system', 'device', 'language', 'source', 'screen'].map(async (part) => [
+            part,
+            // Without the number of its version, or each browser would stand there many times
+            await all(
+              `SELECT ${['browser', 'system'].includes(part) ? `rtrim(rtrim(${part}, '0123456789'))` : part} AS name, count(*) AS times, count(DISTINCT visitor) AS visitors
+                FROM visits WHERE time >= ? AND ${part} != '' GROUP BY 1 ORDER BY visitors DESC, times DESC LIMIT 12`,
+              since,
+            ),
+          ]),
+        ),
+      )
+      return {
+        days: await all("SELECT date(time, '+330 minutes') AS day, count(*) AS times, count(DISTINCT visitor) AS visitors FROM visits WHERE time >= ? GROUP BY 1 ORDER BY 1", since),
+        hours: await all("SELECT CAST(strftime('%H', time, '+330 minutes') AS INTEGER) AS hour, count(*) AS times FROM visits WHERE time >= ? GROUP BY 1", since),
+        total: await one('SELECT count(*) AS times, count(DISTINCT visitor) AS visitors FROM visits WHERE time >= ?', since),
+        by,
+        // Of the random number only enough to tell one from another
+        latest: await all(`SELECT time, substr(visitor, 1, 5) AS visitor, page, ${OF_VISIT.join(', ')} FROM visits ORDER BY time DESC, rowid DESC LIMIT ?`, most),
+      }
     },
     download: async (file, visitor) => {
       await ask('INSERT INTO downloads VALUES (?, ?, 1) ON CONFLICT DO UPDATE SET times = times + 1', file, await short(visitor)).run()

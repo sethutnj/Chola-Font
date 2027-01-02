@@ -10,7 +10,7 @@
     "wifi": "vite preview --host --port 5181 --strictPort",
     "site": "node --disable-warning=ExperimentalWarning server/start.js",
     "admin": "node --disable-warning=ExperimentalWarning server/admin.js",
-    "test": "node --disable-warning=ExperimentalWarning --test server/server.test.js server/worker.test.js",
+    "test": "node --disable-warning=ExperimentalWarning --test server/server.test.js server/worker.test.js server/visit.test.js server/photo.test.js src/temple/lens.test.js src/temple/number.test.js src/temple/kin.test.js",
     "cloud": "node --disable-warning=ExperimentalWarning server/cloud.js"
   },
   "dependencies": {

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import Icon from '../admin/Icon.jsx'
+import { codeOf } from '../temple/number.js'
 import { ask, failure } from '../temple/store.js'
 
 const STATES = { waiting: 'சரிபார்ப்பில் உள்ளது', approved: 'வரைபடத்தில் உள்ளது', no: 'ஏற்கப்படவில்லை' }
@@ -36,7 +37,7 @@ export default function Sent({ sent, onBack }) {
           </p>
         )}
         <ul className="vo-sent">
-          {sent.map(({ id, name, time }) => {
+          {sent.map(({ id, no, name, time }) => {
             const state = states?.[id]
             const row = (
               <>
@@ -55,7 +56,7 @@ export default function Sent({ sent, onBack }) {
             return (
               <li key={id}>
                 {state === 'approved' ? (
-                  <a className="ad-row" href={`#/map/${id}`}>
+                  <a className="ad-row" href={`#/map/${no ? codeOf(no) : id}`}>
                     {row}
                   </a>
                 ) : (

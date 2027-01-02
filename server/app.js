@@ -3,7 +3,8 @@ import { readFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { extname, join, normalize, sep } from 'node:path'
 import { Readable } from 'node:stream'
-import { ALWAYS, HTTPS, Refused, makeApi, withStore } from './api.js'
+import { shortLink } from '../src/temple/number.js'
+import { ALWAYS, HTTPS, PAGE, Refused, makeApi, withStore } from './api.js'
 
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
@@ -34,6 +35,7 @@ export function makeApp({ store, dist, behindProxy = false, tell }) {
     }
     if (name.endsWith('index.html')) content = Buffer.from(withStore(content.toString('utf8'), await store.texts()))
     return [content, {
+      ...(name.endsWith('.html') && PAGE),
       'content-type': TYPES[extname(name)] ?? 'application/octet-stream',
       // Files under assets carry a new name whenever they change
       'cache-control': /^[/\\]assets[/\\]/.test(name) ? 'public, max-age=31536000, immutable' : 'no-cache',
@@ -56,7 +58,7 @@ export function makeApp({ store, dist, behindProxy = false, tell }) {
       }
       if (path.startsWith('/api/')) {
         const { method } = req
-        const headers = Object.fromEntries(['cookie', 'content-type', 'origin'].filter((name) => req.headers[name] !== undefined).map((name) => [name, req.headers[name]]))
+        const headers = Object.fromEntries(['cookie', 'content-type', 'origin', 'user-agent'].filter((name) => req.headers[name] !== undefined).map((name) => [name, req.headers[name]]))
         const hasBody = method !== 'GET' && method !== 'HEAD'
         let asked
         try {
@@ -67,6 +69,11 @@ export function makeApp({ store, dist, behindProxy = false, tell }) {
         return json(...(await api(asked, { path, address: address(req), https, here: `${https ? 'https' : 'http'}://${req.headers.host}` })))
       }
       if (req.method !== 'GET' && req.method !== 'HEAD') throw new Refused(405, 'method')
+      const to = shortLink(path)
+      if (to) {
+        res.writeHead(302, { ...always, location: to, 'cache-control': 'no-store' })
+        return res.end()
+      }
       const [content, headers] = await file(path)
       res.writeHead(200, { ...always, ...headers, 'content-length': content.length })
       res.end(req.method === 'HEAD' ? undefined : content)

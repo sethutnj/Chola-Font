@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, before, test } from 'node:test'
 import { makeApp } from './app.js'
+import { jpeg } from './jpeg.test-help.js'
 import { openStore } from './mac.js'
 
 // The same tests for the server on the Mac and, from worker.test.js, for the one on Cloudflare
@@ -311,7 +312,7 @@ test('the details of an inscription may be sent in, are kept by an admin, and st
 })
 
 // The smallest thing that looks like a JPEG in base64
-const photo = '/9j/' + 'A'.repeat(130000)
+const photo = jpeg(97000)
 
 test('a photograph comes with an inscription, and only an admin sees it', async () => {
   const [s, at] = await site()
@@ -369,7 +370,7 @@ test('visitors see a photograph once an admin shows it, with the name of whoever
   assert.deepEqual(await json(open), { photo })
 
   // Another one in its place waits again, without a name
-  const other = '/9j/' + 'B'.repeat(70000)
+  const other = jpeg(52000, 'B')
   for (const wrong of [{}, { photo: 'x' }]) assert.equal((await call(path, { method: 'POST', body: wrong, cookie, at })).status, 400)
   assert.deepEqual(await json(path, { method: 'POST', body: { photo: other }, cookie }), { photo: { train: false, credit: '', shown: false } })
   assert.equal((await listed()).picture, undefined)
@@ -431,4 +432,86 @@ test('the devices of the admins are told, and only real services are ever asked'
   rung.length = 0
   await s.tell('https://x.test', service)
   assert.deepEqual(rung, [])
+})
+
+test('every inscription gets an id of its own, by year and month, which never comes twice', async () => {
+  const [s, at] = await site()
+  const cookie = await login(at)
+  const month = new Date(Date.now() + 330 * 60e3).toISOString().slice(2, 7).replace('-', '')
+  const send = async () => (await call('/api/places', { method: 'POST', body: good, at })).json()
+  // The one that comes with the site is the first of this month here
+  const sent = await Promise.all([send(), send(), send()])
+  assert.deepEqual(sent.map(({ no }) => no).sort(), ['02', '03', '04'].map((n) => month + n))
+  const added = await (await call('/api/admin/places', { method: 'POST', cookie, body: { place: good, approved: true }, at })).json()
+  assert.equal(added.no, `${month}05`)
+  // Gone for good, also its id
+  await call(`/api/admin/places/${added.id}`, { method: 'DELETE', cookie, at })
+  assert.equal((await send()).no, `${month}06`)
+  // It stays through changes, and visitors see it
+  const one = (await s.all()).find((p) => p.id === sent[0].id)
+  const after = await (await call(`/api/admin/places/${one.id}`, { method: 'PUT', cookie, body: { seen: one.changed, approved: true }, at })).json()
+  assert.equal(after.no, sent[0].no)
+  assert.ok((await (await call('/api/places', { at })).json()).some((p) => p.no === sent[0].no))
+})
+
+test('the short address leads to the inscription on the map', async () => {
+  const go = async (path) => {
+    const got = await fetch(base + path, { redirect: 'manual' })
+    return [got.status, got.headers.get('location')]
+  }
+  assert.deepEqual(await go('/mathil270101'), [302, '/#/map/mathil270101'])
+  assert.deepEqual(await go('/Mathil2701100/'), [302, '/#/map/mathil2701100'])
+  for (const path of ['/mathil', '/mathil1', '/mathil270101x', '/270101']) assert.equal((await go(path))[0], 404, path)
+})
+
+test('a visit is kept with its time, browser and place, never with an address, and goes when asked', async () => {
+  const [s, at] = await site()
+  const agent = 'Mozilla/5.0 (Linux; Android 14; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Mobile Safari/537.36'
+  const view = (body, cookie, method = 'POST') =>
+    fetch(`${at}/api/views`, { method, headers: { origin: at, 'content-type': 'application/json', 'user-agent': agent, 'x-forwarded-for': '203.0.113.9', ...(cookie && { cookie }) }, body: body && JSON.stringify(body) })
+  const a = (await view({ page: 'home', screen: '390x844', language: 'ta-IN', source: 'www.google.com', extra: 'x' })).headers.get('set-cookie').split(';')[0]
+  await view({ page: 'map', screen: '<b>', language: 5, source: 'https://a.test/secret?q=1' }, a)
+  await view({ page: 'home' })
+  assert.equal((await call('/api/admin/visits', { at })).status, 401)
+  const cookie = await login(at)
+  const read = async () => (await call('/api/admin/visits', { cookie, at })).json()
+  const got = await read()
+  assert.deepEqual(got.total, { times: 3, visitors: 2 })
+  const first = got.latest.find((v) => v.screen)
+  assert.deepEqual([first.page, first.browser, first.system, first.device, first.screen, first.language, first.source], ['home', 'Chrome 141', 'Android 14', 'phone', '390x844', 'ta-IN', 'www.google.com'])
+  const map = got.latest.find((v) => v.page === 'map')
+  assert.deepEqual([map.screen, map.language, map.source], ['', '', ''])
+  assert.deepEqual(got.by.browser, [{ name: 'Chrome', times: 3, visitors: 2 }])
+  assert.equal(got.days.length, 1)
+  assert.doesNotMatch(JSON.stringify(got), /203\.0\.113|127\.0\.0|192\.0\.2|visitor=/)
+  // Older than a year: gone with the next view
+  ;(s.raw ?? s.db.raw).prepare("UPDATE visits SET time = '2020-01-01T00:00:00.000Z' WHERE page = 'map'").run()
+  await view({ page: 'learn' })
+  assert.equal((await read()).latest.some((v) => v.page === 'map'), false)
+  const gone = await view(undefined, a, 'DELETE')
+  assert.equal(gone.status, 200)
+  assert.match(gone.headers.get('set-cookie'), /^visitor=;.*Max-Age=0/)
+  assert.equal((await read()).latest.some((v) => v.screen), false)
+  assert.equal((await s.views()).visitors, 2)
+})
+
+test('the login goes by a guarded name over https, and photographs cannot be copied in bulk', { skip: cloud && 'the proxy is only before the Mac' }, async () => {
+  const s = openStore(':memory:')
+  await s.setAdmin('tester', password)
+  const server = makeApp({ store: s, dist, behindProxy: true })
+  await new Promise((ready) => server.listen(0, '127.0.0.1', ready))
+  open.push(server)
+  const at = `http://127.0.0.1:${server.address().port}`
+  const ask = (path, more = {}) =>
+    fetch(at + path, { ...more, headers: { 'x-forwarded-proto': 'https', 'x-forwarded-for': '203.0.113.5', 'content-type': 'application/json', origin: at.replace('http:', 'https:'), ...more.headers } })
+  const cookie = (await ask('/api/login', { method: 'POST', body: JSON.stringify({ name: 'tester', password }) })).headers.get('set-cookie')
+  assert.match(cookie, /^__Host-madhil=.*Path=\/; HttpOnly; SameSite=Strict; .*Secure/)
+  const mine = cookie.split(';')[0]
+  assert.equal((await ask('/api/admin/visits', { headers: { cookie: mine } })).status, 200)
+  assert.equal((await ask('/api/admin/visits', { headers: { cookie: mine.replace('__Host-', '') } })).status, 401)
+  const page = await ask('/')
+  assert.match(page.headers.get('content-security-policy'), /script-src 'self'.*frame-ancestors 'none'/)
+  assert.equal(page.headers.get('cross-origin-resource-policy'), 'same-origin')
+  const got = await Promise.all(Array.from({ length: 160 }, () => ask('/api/places/x/photo')))
+  assert.equal(got.filter(({ status }) => status === 429).length, 10)
 })

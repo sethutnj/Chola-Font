@@ -19,7 +19,7 @@ const quoted = (value) => (value === null ? 'NULL' : typeof value === 'number' ?
 
 /** Everything a new database on Cloudflare begins with. The admins are not in it: they choose a new password there */
 export function dataSql(raw) {
-  const rows = ['places', 'log', 'views', 'downloads', 'texts', 'photos', 'pictures'].flatMap((table) =>
+  const rows = ['places', 'numbers', 'log', 'views', 'visits', 'downloads', 'texts', 'photos', 'pictures'].flatMap((table) =>
     raw
       .prepare(`SELECT * FROM ${table}${['places', 'log'].includes(table) ? ' ORDER BY rowid' : ''}`)
       .all()

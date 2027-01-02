@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { readCode } from './number.js'
 import { findTowns } from './towns.js'
 
 /** The field on the map: towns, temples and the marked inscriptions by name */
@@ -78,7 +79,7 @@ export default function SearchPlace({ places, onFind, onClear }) {
       {(got || failed) && (
         <ul aria-live="polite">
           {failed && <li className="map-search-none">தேட முடியவில்லை. இணைப்பைப் பார்க்க</li>}
-          {!failed && !got.length && <li className="map-search-none">இந்தப் பெயர் கிடைக்கவில்லை</li>}
+          {!failed && !got.length && <li className="map-search-none">{readCode(text) ? 'இந்த எண்ணில் கல்வெட்டு இல்லை' : 'இந்தப் பெயர் கிடைக்கவில்லை'}</li>}
           {!failed &&
             got.map((town) => (
               <li key={town.id ?? `${town.name}${town.at}`}>

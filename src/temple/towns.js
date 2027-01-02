@@ -1,4 +1,5 @@
 import { apart } from './near.js'
+import { readCode } from './number.js'
 
 // Towns, villages and temples of Tamil Nadu and near it, from Wikidata (CC0). They come with the site, only once
 // somebody searches, and what is typed goes nowhere.
@@ -64,6 +65,8 @@ function slips(typed, name, most) {
 
 /** The best matches for what is typed: the marked inscriptions first, then the better known places */
 export async function findTowns(text, places, many = 6) {
+  const no = readCode(text)
+  if (no) return places.filter((p) => p.no === no).map((p) => ({ id: p.id, name: p.name, at: p.at, close: 19 }))
   const typed = sound(text)
   // One sound from many letters is no name
   if (!typed || (typed.length < 2 && text.trim().length > 3)) return []

@@ -1,10 +1,15 @@
 import { useState } from 'react'
+import { codeOf } from './number.js'
+import { hasStore } from './store.js'
+
+// With a server behind the site the short address works too: /mathil270101
+const linkOf = ({ id, no }) => (no && hasStore() ? `${location.origin}/${codeOf(no)}` : `${location.href.split('#')[0]}#/map/${no ? codeOf(no) : id}`)
 
 /** The way to the inscription by the phone's own map, and its link to send to others */
 export default function Lead({ place, shared }) {
   const [says, setSays] = useState('')
   const share = async () => {
-    const link = `${location.href.split('#')[0]}#/map/${place.id}`
+    const link = linkOf(place)
     try {
       if (navigator.share) return await navigator.share({ title: `${place.name} – மதில்`, url: link })
       await navigator.clipboard.writeText(link)

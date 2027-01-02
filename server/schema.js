@@ -1,5 +1,16 @@
 import { KNOWN } from '../src/temple/known.js'
 
+/**
+ * Gives a number to every inscription that has none yet, the oldest first. They run anew each month, as it is in India when
+ * the inscription comes: month 2701 and n 1 make mathil270101
+ */
+export const NUMBER_ALL = `INSERT INTO numbers (month, n, place)
+  SELECT month, coalesce((SELECT max(n) FROM numbers b WHERE b.month = a.month), 0) + row_number() OVER (PARTITION BY month ORDER BY made, line), id
+  FROM (SELECT id, made, rowid AS line, CAST(substr(strftime('%Y%m', made, '+330 minutes'), 3) AS INTEGER) AS month
+    FROM places WHERE id NOT IN (SELECT place FROM numbers)) a`
+/** The digits of an inscription's id, where its line of `numbers` is n */
+export const NO = "printf('%04d%02d', n.month, n.n) AS no"
+
 // The tables, the same on the Mac and on Cloudflare; only the admins differ, since a password is checked differently there
 const SHARED = [
   `CREATE TABLE IF NOT EXISTS sessions (
@@ -14,6 +25,11 @@ const SHARED = [
     page TEXT NOT NULL, visitor TEXT NOT NULL, times INTEGER NOT NULL, PRIMARY KEY (page, visitor)) STRICT, WITHOUT ROWID`,
   `CREATE TABLE IF NOT EXISTS downloads (
     file TEXT NOT NULL, visitor TEXT NOT NULL, times INTEGER NOT NULL, PRIMARY KEY (file, visitor)) STRICT, WITHOUT ROWID`,
+  // Each view by itself (visit.js), for a year
+  `CREATE TABLE IF NOT EXISTS visits (
+    time TEXT NOT NULL, visitor TEXT NOT NULL, page TEXT NOT NULL, browser TEXT NOT NULL, system TEXT NOT NULL, device TEXT NOT NULL,
+    screen TEXT NOT NULL, language TEXT NOT NULL, source TEXT NOT NULL, country TEXT NOT NULL, region TEXT NOT NULL, city TEXT NOT NULL) STRICT`,
+  'CREATE INDEX IF NOT EXISTS visits_time ON visits (time)',
   'CREATE TABLE IF NOT EXISTS texts (key TEXT PRIMARY KEY, value TEXT NOT NULL) STRICT',
   // One photograph of an inscription, for the admins to compare. In parts, since a line of a copy of the database may not be long
   `CREATE TABLE IF NOT EXISTS photos (
@@ -26,6 +42,10 @@ const SHARED = [
   `CREATE TABLE IF NOT EXISTS devices (
     endpoint TEXT PRIMARY KEY, admin TEXT NOT NULL REFERENCES admins(name) ON DELETE CASCADE, made TEXT NOT NULL) STRICT`,
   'CREATE TABLE IF NOT EXISTS alert (id INTEGER PRIMARY KEY CHECK (id = 1), key TEXT NOT NULL) STRICT',
+  // The number of each inscription, which its link carries. A line stays when the inscription goes, so no number ever comes twice
+  `CREATE TABLE IF NOT EXISTS numbers (
+    month INTEGER NOT NULL, n INTEGER NOT NULL, place TEXT NOT NULL UNIQUE, PRIMARY KEY (month, n)) STRICT, WITHOUT ROWID`,
+  NUMBER_ALL,
   // How often someone tried lately. The key is a hash, and the row goes when its time is over
   'CREATE TABLE IF NOT EXISTS tries (key TEXT PRIMARY KEY, n INTEGER NOT NULL, ends INTEGER NOT NULL) STRICT',
 ]

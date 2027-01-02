@@ -53,6 +53,9 @@ export const onlyDetails = (more) => Object.fromEntries(KEYS.map((key) => [key, 
 
 export const tagsOf = (more) => (more?.tags ?? '').split(',').map((tag) => tag.trim()).filter(Boolean)
 
+/** Whether our letters, drawn after Chola stones, may stand for those on this one: not under another dynasty. Where none is told, they may */
+export const inCholaLetters = ({ dynasty = '' } = {}) => !dynasty.trim() || /சோழ|ch?ola/i.test(dynasty)
+
 // The Cholas from Vijayalaya to the third Rajendra
 export const CHOLAS = [850, 1279]
 /** The year as a number. Null where it is told in some other way, or counted otherwise: before the common era, or in Saka years */

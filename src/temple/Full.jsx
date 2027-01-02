@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { inCholaLetters } from '../details.js'
 import { carved } from '../ReadLetters.jsx'
 
 // The marked inscriptions near by, each opening as a full page
@@ -47,10 +48,11 @@ export function Full({ place, others = [], doubt, onChoose, onClose, onAgain }) 
     if (Math.abs(across) > 45 && Math.abs(across) > 1.5 * Math.abs(along)) turn(across < 0)
   }
   const rows = place.text.split('\n')
+  const both = inCholaLetters(place.more)
   return (
     <div className="full">
       <h1>{place.name}</h1>
-      {!about && (
+      {!about && both && (
         <div className="full-tabs" ref={tabs}>
           <button type="button" aria-pressed={!today} onClick={() => turn(false)}>
             சோழர் எழுத்து
@@ -79,14 +81,16 @@ export function Full({ place, others = [], doubt, onChoose, onClose, onAgain }) 
               <p className="full-doubt">படத்தில் உள்ள எழுத்துகள் இதனுடன் பொருந்தவில்லை. இது அருகில் உள்ள வேறு கல்வெட்டாக இருக்கலாம்</p>
             )}
             <div className={`full-words${today ? ' is-today' : ''}${from}`}>
-              <div>
-                <h2>கல்வெட்டில் உள்ளபடி</h2>
-                <div className="scan-carved">
-                  {rows.map((line, i) => (
-                    <p key={i}>{carved(line)}</p>
-                  ))}
+              {both && (
+                <div>
+                  <h2>கல்வெட்டில் உள்ளபடி</h2>
+                  <div className="scan-carved">
+                    {rows.map((line, i) => (
+                      <p key={i}>{carved(line)}</p>
+                    ))}
+                  </div>
                 </div>
-              </div>
+              )}
               <div>
                 <h2>இன்றைய தமிழில்</h2>
                 <div className="scan-today">

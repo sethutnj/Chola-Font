@@ -36,9 +36,11 @@ export const PEEK = { at: toPlace(10, -12), close: 16.55 }
 // From this nearness the inscriptions stand on their own places; from farther off one mark stands for them all
 export const INSIDE = 16.2
 /** Whether the map is near enough to the temple to draw it */
-export const atKovil = ({ x, y, z }, w, h) => {
+/** Whether the temple is in the middle of this view, or at most so many metres off it */
+export const atKovil = ({ x, y, z }, w, h, off = 0) => {
   const world = 256 * 2 ** z
-  return z >= 14.5 && Math.abs(MIDDLE[0] - x) * world < w * 0.6 && Math.abs(MIDDLE[1] - y) * world < h * 0.6
+  const more = (off / ROUND) * world
+  return z >= 14.5 && Math.abs(MIDDLE[0] - x) * world < w * 0.6 + more && Math.abs(MIDDLE[1] - y) * world < h * 0.6 + more
 }
 
 const NAMES = [

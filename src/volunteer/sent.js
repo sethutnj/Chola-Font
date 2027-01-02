@@ -5,14 +5,14 @@ const MANY = 30
 export function readSent() {
   try {
     const kept = JSON.parse(localStorage.getItem(KEY))
-    return Array.isArray(kept) ? kept.filter((one) => /^[\da-f-]{36}$/.test(one?.id) && typeof one.name === 'string').slice(0, MANY) : []
+    return Array.isArray(kept) ? kept.filter((one) => /^[\da-f-]{36}$/.test(one?.id) && typeof one.name === 'string' && /^\d{6,8}$/.test(one.no ?? '000000')).slice(0, MANY) : []
   } catch {
     return []
   }
 }
 
-export function addSent(id, name) {
-  const all = [{ id, name, time: Date.now() }, ...readSent()].slice(0, MANY)
+export function addSent({ id, no }, name) {
+  const all = [{ id, no, name, time: Date.now() }, ...readSent()].slice(0, MANY)
   try {
     localStorage.setItem(KEY, JSON.stringify(all))
   } catch {

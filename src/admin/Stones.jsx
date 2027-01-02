@@ -1,6 +1,8 @@
 import { Fragment, useState } from 'react'
 import { GROUPS, KEYS, LONGEST, TAGS } from '../details.js'
+import Suggest, { SUGGEST } from './Suggest.jsx'
 import { readCoordinates } from '../temple/near.js'
+import { codeOf, readCode } from '../temple/number.js'
 import { Peek } from '../temple/Picture.jsx'
 import Icon from './Icon.jsx'
 import Photo from './Photo.jsx'
@@ -87,7 +89,7 @@ function Editor({ w, lang, place, draft, setDraft, call, onPlaces }) {
   )
 
   const tongue = lang === 'ta' ? 0 : 1
-  const detail = (key, words) => <Fragment key={key}>{field(key, words[tongue], { maxLength: LONGEST, placeholder: words[2] && `${w.such} ${words[2]}` })}</Fragment>
+  const detail = (key, words) => <Fragment key={key}>{field(key, words[tongue], { list: SUGGEST[key] && `all-${key}`, maxLength: LONGEST, placeholder: words[2] && `${w.such} ${words[2]}` })}</Fragment>
 
   return (
     <form
@@ -101,9 +103,13 @@ function Editor({ w, lang, place, draft, setDraft, call, onPlaces }) {
         <a className="ad-back" href="#/admin/stones" aria-label={w.back}>
           <Icon name="back" />
         </a>
-        <h2>{place ? place.name : w.addTitle}</h2>
+        <h2>
+          {place ? place.name : w.addTitle}
+          {place?.no && <small lang="ta">{codeOf(place.no)}</small>}
+        </h2>
         {place && <State w={w} place={place} />}
       </header>
+      <Suggest />
       <div className="ad-fields">
         {field('name', w.name, { maxLength: 120 })}
         {at && (
@@ -173,7 +179,8 @@ export default function Stones({ w, lang, places, open, drafts, setDrafts, call,
   const [kind, setKind] = useState('')
   const wanted = search.trim().toLowerCase()
   const of = (which) => places.filter((p) => !which || stateOf(p) === which)
-  const shown = of(kind).filter((p) => !wanted || [p.name, p.text, p.by, ...Object.values(p.more ?? {})].some((words) => words?.toLowerCase().includes(wanted)))
+  const no = readCode(search)
+  const shown = of(kind).filter((p) => !wanted || (no && p.no === no) || [p.name, p.text, p.by, ...Object.values(p.more ?? {})].some((words) => words?.toLowerCase().includes(wanted)))
   const place = places.find(({ id }) => id === open)
   const editing = open === 'new' || Boolean(place)
   const setDraft = (draft) =>
@@ -197,7 +204,7 @@ export default function Stones({ w, lang, places, open, drafts, setDrafts, call,
               <a className="ad-row" href={`#/admin/stones/${p.id}`} aria-current={p.id === open || undefined}>
                 <span>
                   <b lang="ta">{p.name}</b>
-                  <small>{[!p.at && w.noPlace, p.by, day(p.made, lang)].filter(Boolean).join(' · ')}</small>
+                  <small>{[p.no && codeOf(p.no), !p.at && w.noPlace, p.by, day(p.made, lang)].filter(Boolean).join(' · ')}</small>
                 </span>
                 {drafts[p.id] && <i className="ad-dot" title={w.unsaved} />}
                 <State w={w} place={p} />

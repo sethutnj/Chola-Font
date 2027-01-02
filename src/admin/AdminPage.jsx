@@ -9,6 +9,7 @@ import Alert from './Alert.jsx'
 import Icon from './Icon.jsx'
 import Stones, { State, day, stateOf } from './Stones.jsx'
 import Texts from './Texts.jsx'
+import Visits from './Visits.jsx'
 import { WORDS, keepLang, readLang, wentWrong } from './words.js'
 import './admin.css'
 
@@ -189,7 +190,9 @@ function Overview({ w, lang, places, counts, search, call }) {
   )
 }
 
-function Views({ w, counts }) {
+const VIEWS = ['tally', 'insights', 'latest']
+
+function Tally({ w, counts }) {
   if (!counts) return null
   const table = (title, head, rows, total) => (
     <section className="ad-card">
@@ -228,6 +231,23 @@ function Views({ w, counts }) {
         <p className="ad-soft">{w.countNote}</p>
       </div>
     </div>
+  )
+}
+
+function Views({ w, lang, call, counts, onNote }) {
+  const [shown, setShown] = useState('tally')
+  const visits = useList(call, 'admin/visits', onNote)
+  return (
+    <>
+      <div className="ad-tabs" role="group">
+        {VIEWS.map((name) => (
+          <button key={name} type="button" aria-pressed={shown === name} onClick={() => setShown(name)}>
+            {w[name]}
+          </button>
+        ))}
+      </div>
+      {shown === 'tally' ? <Tally w={w} counts={counts} /> : <Visits key={shown} w={w} lang={lang} data={visits} latest={shown === 'latest'} />}
+    </>
   )
 }
 
@@ -405,7 +425,7 @@ function Panel({ me, w, lang, language, onOut }) {
           {section === 'home' && <Overview {...same} places={places} counts={counts} />}
           {section === 'texts' && <Texts {...same} page={open} drafts={texts} setDrafts={setTexts} />}
           {section === 'stones' && <Stones {...same} places={places} onPlaces={setPlaces} open={open} drafts={stones} setDrafts={setStones} />}
-          {section === 'views' && <Views {...same} counts={counts} />}
+          {section === 'views' && <Views {...same} counts={counts} onNote={setTrouble} />}
           {section === 'log' && <Log {...same} onNote={setTrouble} />}
           {section === 'admins' && <Admins {...same} me={me} onNote={setTrouble} />}
           {section === 'more' && (

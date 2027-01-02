@@ -99,7 +99,7 @@ export const SETS = [
       f('map.near', 'பட்டியலின் தலைப்பு', 'Heading of the list', 'அருகில் ஆராய்க', { max: 40 }),
       f('map.stone', 'கல்வெட்டுகளின் தலைப்பு', 'Heading of the inscriptions', 'கல்வெட்டுகள்', { max: 40 }),
       f('map.temple', 'கோவில்களின் தலைப்பு', 'Heading of the temples', 'கோவில்கள்', { max: 40 }),
-      f('map.city', 'நகரங்களின் தலைப்பு', 'Heading of the towns', 'சோழர் நகரங்கள்', { max: 40 }),
+      f('map.king', 'மன்னர்களின் தலைப்பு', 'Heading of the kings', 'தமிழ் மன்னர்கள்', { max: 40 }),
     ],
   },
 ]

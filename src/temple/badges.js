@@ -82,8 +82,18 @@ export function paintPoint(canvas, { tint, letter, many = 0, lit = false, lamp =
   brush.lineWidth = lamp ? 2 : 1.2
   round(31, 30, 22.4)
   brush.stroke()
-  write(brush, letter, 31, 30, 27, ink)
+  // A king's has his coin in place of the letter, several inscriptions their number
+  if (letter) write(brush, letter, 31, 30, 27, ink)
   if (!many) return
+  if (!letter) {
+    // Several inscriptions together: their number alone
+    brush.fillStyle = ink
+    brush.font = '700 21px system-ui, sans-serif'
+    brush.textAlign = 'center'
+    brush.textBaseline = 'middle'
+    brush.fillText(many, 31, 31.5, 36)
+    return
+  }
   const r = small ? 12 : 10.5
   const x = 62 - r - 0.5
   brush.fillStyle = '#ffb938'
