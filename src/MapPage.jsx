@@ -144,6 +144,12 @@ export default function MapPage({ onBack }) {
   const ofLine = (name) => allKings.filter((king) => !name || king.line === name)
   const kings = useMemo(() => ofLine(line), [allKings, line])
   const [ruler, setRuler] = useState(null)
+  // The nearest first, and last those whose place is not marked
+  const all = useMemo(() => {
+    const every = places.map((p) => stones.find(({ id }) => id === p.id) ?? p)
+    const near = from ? distances(every, from) : every.filter((p) => p.at).map((place) => ({ place }))
+    return [...near, ...every.filter((p) => !p.at).map((place) => ({ place }))]
+  }, [places, stones, from])
   const rows = useMemo(() => {
     if (tab === 'king') return kings.map((king) => ({ ...king, close: 12 }))
     if (tab === 'temple') {
@@ -151,9 +157,7 @@ export default function MapPage({ onBack }) {
       return all
         .map(({ place, far }) => ({ ...place, icon: 'temple', close: 13.4, sub: town ? `${town} · ${metres(far)}` : from ? metres(far) : beside(place.at) }))
     }
-    const all = places.map((p) => stones.find(({ id }) => id === p.id) ?? p)
-    const near = from ? distances(all, from) : all.filter((p) => p.at).map((place) => ({ place }))
-    return [...near, ...all.filter((p) => !p.at).map((place) => ({ place }))].map(({ place, far }) => ({
+    return all.map(({ place, far }) => ({
       ...place,
       icon: 'stone',
       close: CLOSE,
@@ -165,7 +169,7 @@ export default function MapPage({ onBack }) {
             ? (place.where ?? SEE)
             : metres(far),
     }))
-  }, [tab, holy, places, from, town, towns, stones, kings])
+  }, [tab, holy, from, town, towns, all, kings])
 
   // What a row and its point show: a temple in the list from above; else the first letter of the name,
   // each with a colour of its own. A temple with one inscription bears the letter of that one, with more its own
@@ -273,7 +277,11 @@ export default function MapPage({ onBack }) {
   const lensed = useRef(false)
   // On short screens the list folds down to its buttons for a card, and for a temple seen from above
   const low = useRef(false)
-  const choose = (row, near) => {
+  // Which others the one being read leads on to: of its king, of its temple, or all
+  const [by, setBy] = useState('all')
+  const choose = (row, near, others) => {
+    // As it was come upon
+    if (row.id) setBy(others ?? (ruler ? 'king' : within || tab === 'temple' || chosen?.group ? 'temple' : 'all'))
     carded.current = low.current = !row.id
     lensed.current = Boolean(row.group)
     setWithin(false)
@@ -360,6 +368,18 @@ export default function MapPage({ onBack }) {
     const middle = Math.min(under + need, high - bottom - 16)
     return { left: 0, right: 46, top: Math.max(under + 60, 2 * middle - (high - bottom)), bottom }
   }
+
+  // The others of the one being read, each with the temple or the town it is in
+  const onward = useMemo(() => {
+    if (!full) return null
+    const has = (list) => list.some(({ id }) => id === full.id)
+    const told = (p) => ({ ...p, where: homes.find(({ stones }) => stones.some(({ id }) => id === p.id))?.temple.name ?? (p.at ? beside(p.at) : '') })
+    return {
+      king: ([...reigns.values()].find(has) ?? NONE).map(told),
+      temple: (homes.find(({ stones }) => has(stones))?.stones ?? NONE).map(told),
+      all: all.map(({ place }) => told(place)),
+    }
+  }, [full, homes, reigns, all])
 
   let says = ''
   if (state === 'closed') says = 'உங்கள் இருப்பிடம் https முகவரியில் மட்டுமே தெரியும்'
@@ -620,13 +640,21 @@ export default function MapPage({ onBack }) {
               </div>
               {full && (
                 <Reader
-                  key={full.id}
                   place={stones.find(({ id }) => id === full.id) ?? full}
                   sub={rows.find(({ id }) => id === full.id && full.at)?.sub.replace(SEE, KINDS.stone) ?? KINDS.stone}
                   temple={homes.find((home) => home.stones.some(({ id }) => id === full.id))?.temple.name ?? ''}
-                  mates={homes.find((home) => home.stones.some(({ id }) => id === full.id))?.stones.filter(({ id }) => id !== full.id) ?? NONE}
                   shared={hasStore() || KNOWN.some(({ id }) => id === full.id)}
-                  onOpen={(mate) => choose(mate)}
+                  onward={{
+                    lists: onward,
+                    by,
+                    onBy: setBy,
+                    pictures,
+                    onGo: (other, among) => {
+                      // Beyond the open king the map shows the others too
+                      if (ruler && !reigns.get(ruler).some(({ id }) => id === other.id)) setRuler(null)
+                      choose({ ...places.find(({ id }) => id === other.id), icon: 'stone', sub: KINDS.stone }, CLOSE, among)
+                    },
+                  }}
                   onClose={() => {
                     setChosen(null)
                     close()

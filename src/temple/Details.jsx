@@ -9,7 +9,6 @@ const LINES = {
   ),
   writing: <path d="M5 20h14M7 16l8-11 3 2-8 11-4 1z" />,
   book: <path d="M12 7c-2-2-5-2-8-2v13c3 0 6 0 8 2 2-2 5-2 8-2V5c-3 0-6 0-8 2zM12 7v13" />,
-  others: <path d="M9 15l6-6M8 12l-2 2a3 3 0 0 0 4 4l2-2M16 12l2-2a3 3 0 0 0-4-4l-2 2" />,
 }
 const Line = ({ name }) => (
   <svg className="map-line" viewBox="0 0 24 24" aria-hidden="true">
@@ -18,18 +17,18 @@ const Line = ({ name }) => (
 )
 
 /** Whether there is something for the card, and something besides it */
-export function known({ about, by, more }, mates) {
+export function known({ about, by, more, where }) {
   const all = onlyDetails(more)
   const inCard = [...GROUPS.find(({ name }) => name === 'time').fields.map(([key]) => key), 'tags']
-  return [inCard.some((key) => all[key]), Boolean(about || by || mates.length || Object.keys(all).some((key) => !inCard.includes(key)))]
+  return [inCard.some((key) => all[key]), Boolean(about || by || where || Object.keys(all).some((key) => !inCard.includes(key)))]
 }
 
 /**
- * All that is known of an inscription: its king and time, its story, and the rest to be opened. mates: others of its temple.
+ * All that is known of an inscription: its king and time, its story, and the rest to be opened.
  * only: 'card' for the king and the tags, 'rest' for what is left; else all of it
  */
-export default function Details({ place, mates, onOpen, only }) {
-  const more = onlyDetails(place.more)
+export default function Details({ place, only }) {
+  const more = onlyDetails({ ...place.more, spot: place.more?.spot?.trim() || place.where })
   const [card, rest] = [only !== 'rest', only !== 'card']
   const year = bigYear(more)
   const rule = [more.reign && `ஆட்சி ஆண்டு ${more.reign}`, !year && more.year].filter(Boolean).join(' · ')
@@ -58,8 +57,8 @@ export default function Details({ place, mates, onOpen, only }) {
         </div>
       )}
       {rest && place.about && <p>{place.about}</p>}
-      {rest && groups.map(({ name, label, fields }, i) => (
-        <details key={name} open={!i}>
+      {rest && groups.map(({ name, label, fields }) => (
+        <details key={name} open>
           <summary>
             <Line name={name} />
             {label[0]}
@@ -74,19 +73,6 @@ export default function Details({ place, mates, onOpen, only }) {
           </dl>
         </details>
       ))}
-      {rest && mates.length > 0 && (
-        <details>
-          <summary>
-            <Line name="others" />
-            இதே கோயிலின் மற்ற கல்வெட்டுகள்
-          </summary>
-          {mates.map((mate) => (
-            <button key={mate.id} type="button" onClick={() => onOpen(mate)}>
-              {mate.name}
-            </button>
-          ))}
-        </details>
-      )}
       {card && tags.length > 0 && (
         <div className="map-tags">
           <small>சிறப்புச் சொற்கள்</small>

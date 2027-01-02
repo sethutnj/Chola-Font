@@ -37,7 +37,7 @@ export function useSlide(box, { what, at, count, onTurn }) {
       if (drag?.on) back()
       const [{ clientX: x, clientY: y }] = touches
       // The phone's own swipe back begins at the edge; and a row that itself goes sideways is left alone
-      const free = touches.length === 1 && x > 24 && x < window.innerWidth - 24 && !target.closest('.map-chips')
+      const free = touches.length === 1 && x > 24 && x < window.innerWidth - 24 && !target.closest('.map-chips, .map-foot, .map-menu')
       drag = free ? { x, y, last: [] } : null
     }
     const move = (event) => {
